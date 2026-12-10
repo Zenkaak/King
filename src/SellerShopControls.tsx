@@ -178,14 +178,14 @@ export function SellerShopControls({
 
   useEffect(() => {
     load();
-  }, [section, shopName, shopWhatsappNumber, shopContactEmail]);
+  }, [section]);
 
   async function savePolicies(e?: any) {
     e?.preventDefault();
     setSaving(true);
     setError('');
     try {
-      await responseData(
+      const d = await responseData(
         await fetch('/api/store?action=store-settings', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -193,6 +193,20 @@ export function SellerShopControls({
           body: JSON.stringify(policy),
         })
       );
+      if (d?.settings) {
+        const saved = d.settings;
+        setPolicy({
+          ...emptyPolicy,
+          ...saved,
+          contactPhone: saved.contactPhone || shopWhatsappNumber,
+          contactEmail: saved.contactEmail || shopContactEmail,
+          termsAndConditions:
+            saved.termsAndConditions || policyDefaults.termsAndConditions,
+          privacyPolicy: saved.privacyPolicy || policyDefaults.privacyPolicy,
+          returnPolicy: saved.returnPolicy || policyDefaults.returnPolicy,
+          deliveryPolicy: saved.deliveryPolicy || policyDefaults.deliveryPolicy,
+        });
+      }
       onNotice?.('Shop policies and contact details saved and published.');
     } catch (e: any) {
       setError(e.message || 'Could not save settings.');

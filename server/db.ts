@@ -232,10 +232,97 @@ export function ensureRuntimeSchema(sql: any): Promise<void> {
         ADD COLUMN IF NOT EXISTS verification_data jsonb NOT NULL DEFAULT '{}'::jsonb,
         ADD COLUMN IF NOT EXISTS last_checked_at timestamptz,
         ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now()`;
-      await sql`ALTER TABLE public.sites ADD COLUMN IF NOT EXISTS cash_on_delivery_enabled boolean NOT NULL DEFAULT false`;
-      await sql`ALTER TABLE public.sites ADD COLUMN IF NOT EXISTS cash_on_pickup_enabled boolean NOT NULL DEFAULT false`;
-      await sql`ALTER TABLE public.sites ADD COLUMN IF NOT EXISTS delivery_home_fee_minor bigint NOT NULL DEFAULT 0`;
-      await sql`ALTER TABLE public.sites ADD COLUMN IF NOT EXISTS delivery_pickup_fee_minor bigint NOT NULL DEFAULT 0`;
+      await sql`ALTER TABLE public.payment_configs
+        ADD COLUMN IF NOT EXISTS payout_method text NOT NULL DEFAULT 'till',
+        ADD COLUMN IF NOT EXISTS account_reference text,
+        ADD COLUMN IF NOT EXISTS till_party_b text,
+        ADD COLUMN IF NOT EXISTS paybill_party_b text,
+        ADD COLUMN IF NOT EXISTS default_payout_method text NOT NULL DEFAULT 'till'`;
+      await sql`UPDATE public.payment_configs
+        SET
+          default_payout_method = CASE
+            WHEN COALESCE(default_payout_method, payout_method, 'till') = 'paybill' OR account_type = 'CustomerPayBillOnline' THEN 'paybill'
+            ELSE 'till'
+          END,
+          payout_method = CASE
+            WHEN COALESCE(payout_method, default_payout_method, 'till') = 'paybill' OR account_type = 'CustomerPayBillOnline' THEN 'paybill'
+            ELSE 'till'
+          END,
+          till_party_b = COALESCE(
+            till_party_b,
+            CASE WHEN COALESCE(payout_method, 'till') <> 'paybill' AND account_type IS DISTINCT FROM 'CustomerPayBillOnline' THEN party_b ELSE NULL END
+          ),
+          paybill_party_b = COALESCE(
+            paybill_party_b,
+            CASE WHEN COALESCE(payout_method, 'till') = 'paybill' OR account_type = 'CustomerPayBillOnline' THEN party_b ELSE NULL END
+          )
+        WHERE party_b IS NOT NULL AND (till_party_b IS NULL OR paybill_party_b IS NULL)`;
+      await sql`ALTER TABLE public.sites
+        ADD COLUMN IF NOT EXISTS whatsapp_number text,
+        ADD COLUMN IF NOT EXISTS storefront_theme text NOT NULL DEFAULT '#e47a13',
+        ADD COLUMN IF NOT EXISTS contact_phone text,
+        ADD COLUMN IF NOT EXISTS contact_email text,
+        ADD COLUMN IF NOT EXISTS terms_and_conditions text NOT NULL DEFAULT '',
+        ADD COLUMN IF NOT EXISTS privacy_policy text NOT NULL DEFAULT '',
+        ADD COLUMN IF NOT EXISTS return_policy text NOT NULL DEFAULT '',
+        ADD COLUMN IF NOT EXISTS delivery_policy text NOT NULL DEFAULT '',
+        ADD COLUMN IF NOT EXISTS storefront_faqs jsonb NOT NULL DEFAULT '[]'::jsonb,
+        ADD COLUMN IF NOT EXISTS cash_on_delivery_enabled boolean NOT NULL DEFAULT false,
+        ADD COLUMN IF NOT EXISTS cash_on_pickup_enabled boolean NOT NULL DEFAULT false,
+        ADD COLUMN IF NOT EXISTS delivery_home_fee_minor bigint NOT NULL DEFAULT 0,
+        ADD COLUMN IF NOT EXISTS delivery_pickup_fee_minor bigint NOT NULL DEFAULT 0`;
+      await sql`ALTER TABLE public.tenants ADD COLUMN IF NOT EXISTS billing_email text`;
+      await sql`ALTER TABLE public.users ADD COLUMN IF NOT EXISTS avatar_url text`;
+      await sql`CREATE TABLE IF NOT EXISTS public.support_tickets (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+        user_id uuid REFERENCES public.users(id) ON DELETE SET NULL,
+        ticket_number text NOT NULL,
+        subject text NOT NULL,
+        category text NOT NULL DEFAULT 'general',
+        priority text NOT NULL DEFAULT 'normal',
+        status text NOT NULL DEFAULT 'open',
+        message text NOT NULL,
+        response text,
+        created_at timestamptz NOT NULL DEFAULT now(),
+        updated_at timestamptz NOT NULL DEFAULT now(),
+        UNIQUE (tenant_id, ticket_number)
+      )`;
+      await sql`CREATE TABLE IF NOT EXISTS public.store_coupons (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
+        code text NOT NULL,
+        discount_type text NOT NULL CHECK (discount_type IN ('percentage','fixed')),
+        discount_value numeric(12,2) NOT NULL CHECK (discount_value > 0),
+        minimum_order_minor bigint NOT NULL DEFAULT 0 CHECK (minimum_order_minor >= 0),
+        max_uses integer CHECK (max_uses IS NULL OR max_uses > 0),
+        used_count integer NOT NULL DEFAULT 0 CHECK (used_count >= 0),
+        starts_at timestamptz,
+        expires_at timestamptz,
+        is_active boolean NOT NULL DEFAULT true,
+        created_at timestamptz NOT NULL DEFAULT now(),
+        updated_at timestamptz NOT NULL DEFAULT now(),
+        UNIQUE (tenant_id, code)
+      )`;
+      await sql`CREATE TABLE IF NOT EXISTS public.tenant_paystack_configs (
+        tenant_id uuid PRIMARY KEY REFERENCES public.tenants(id) ON DELETE CASCADE,
+        account_mode text NOT NULL DEFAULT 'central_subaccount',
+        encrypted_credentials jsonb NOT NULL DEFAULT '{}'::jsonb,
+        account_email text,
+        connection_status text NOT NULL DEFAULT 'not_connected',
+        paystack_subaccount_code text,
+        subaccount_status text NOT NULL DEFAULT 'not_created',
+        encrypted_bank_details jsonb NOT NULL DEFAULT '{}'::jsonb,
+        settlement_status text NOT NULL DEFAULT 'not_submitted',
+        connected_at timestamptz,
+        last_verified_at timestamptz,
+        last_error_code text,
+        created_at timestamptz NOT NULL DEFAULT now(),
+        updated_at timestamptz NOT NULL DEFAULT now()
+      )`;
+      await sql`ALTER TABLE public.tenant_paystack_configs
+        ADD COLUMN IF NOT EXISTS encrypted_bank_details jsonb NOT NULL DEFAULT '{}'::jsonb,
+        ADD COLUMN IF NOT EXISTS settlement_status text NOT NULL DEFAULT 'not_submitted'`;
       await sql`CREATE TABLE IF NOT EXISTS public.ai_cart_shares (
         id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
         tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,

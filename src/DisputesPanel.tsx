@@ -19,11 +19,13 @@ type Report = any;
 async function api(
   slug: string,
   method: 'GET' | 'POST',
-  payload: any = {}
+  payload: any = {},
+  role?: string
 ) {
   const url =
     '/api/disputes?slug=' +
     encodeURIComponent(slug) +
+    (role ? '&role=' + encodeURIComponent(role) : '') +
     (method === 'GET' && payload.id
       ? '&id=' + encodeURIComponent(payload.id)
       : '');
@@ -32,7 +34,10 @@ async function api(
     credentials: 'same-origin',
     headers:
       method === 'POST' ? { 'Content-Type': 'application/json' } : undefined,
-    body: method === 'POST' ? JSON.stringify({ ...payload, slug }) : undefined,
+    body:
+      method === 'POST'
+        ? JSON.stringify({ ...payload, slug, ...(role ? { role } : {}) })
+        : undefined,
   });
   const raw = await r.text();
   let d: any = {};
@@ -83,13 +88,19 @@ export function DisputesPanel({
   const [serverNow, setServerNow] = useState(Date.now());
   const [reportFilter, setReportFilter] = useState('all');
 
+  const callApi = useCallback(
+    (method: 'GET' | 'POST', payload: any = {}) =>
+      api(slug, method, payload, viewerRole),
+    [slug, viewerRole]
+  );
+
   const load = useCallback(async () => {
     if (!slug) return;
-    const d = await api(slug, 'GET');
+    const d = await callApi('GET');
     setReports(d.reports || []);
     setNotifications(d.notifications || []);
     setServerNow(Date.now());
-  }, [slug]);
+  }, [slug, callApi]);
 
   const reportsBase = () => {
     const path = window.location.pathname.replace(/\/$/, '');
@@ -122,7 +133,7 @@ export function DisputesPanel({
 
   const openCase = useCallback(
     async (id: string) => {
-      const d = await api(slug, 'GET', { id });
+      const d = await callApi('GET', { id });
       setActive(d.report);
       setMessages(d.messages || []);
       setAttachments(d.attachments || []);
@@ -134,7 +145,7 @@ export function DisputesPanel({
       setShowCreate(false);
       window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     },
-    [slug, viewerRole, onRouteChange]
+    [callApi, viewerRole, onRouteChange]
   );
 
   const closeCase = () => {
@@ -238,7 +249,7 @@ export function DisputesPanel({
 
   async function openNotification(n: any) {
     if (n.id) {
-      await api(slug, 'POST', {
+      await callApi('POST', {
         action: 'mark_notifications_read',
         notificationIds: [n.id],
       });
@@ -255,7 +266,7 @@ export function DisputesPanel({
   async function sendMessage() {
     if (!active || !draft.trim()) return;
     await run(async () => {
-      await api(slug, 'POST', {
+      await callApi('POST', {
         action: 'message',
         id: active.id,
         message: draft,
@@ -269,7 +280,7 @@ export function DisputesPanel({
   async function propose() {
     if (!active) return;
     await run(async () => {
-      await api(slug, 'POST', {
+      await callApi('POST', {
         action: 'propose_resolution',
         id: active.id,
         note: resolution,
@@ -283,7 +294,7 @@ export function DisputesPanel({
   async function respond(decision: 'accept' | 'reject') {
     if (!active) return;
     await run(async () => {
-      await api(slug, 'POST', {
+      await callApi('POST', {
         action: 'respond_resolution',
         id: active.id,
         decision,
@@ -300,7 +311,7 @@ export function DisputesPanel({
     }
     await run(async () => {
       const files = [...newFiles];
-      const d = await api(slug, 'POST', {
+      const d = await callApi('POST', {
         action: 'open',
         issueType,
         details: details.trim(),
@@ -323,7 +334,7 @@ export function DisputesPanel({
           '.'
       );
       for (const file of files) {
-        const signed = await api(slug, 'POST', {
+        const signed = await callApi('POST', {
           action: 'attachment-upload',
           id: reportId,
           fileName: file.name,
@@ -341,7 +352,7 @@ export function DisputesPanel({
               file.name +
               '. Open the report and retry the attachment.'
           );
-        await api(slug, 'POST', {
+        await callApi('POST', {
           action: 'attachment-complete',
           id: reportId,
           attachmentId: signed.attachmentId,
@@ -363,7 +374,7 @@ export function DisputesPanel({
   async function upload(file: File) {
     if (!active) return;
     await run(async () => {
-      const d = await api(slug, 'POST', {
+      const d = await callApi('POST', {
         action: 'attachment-upload',
         id: active.id,
         fileName: file.name,
@@ -376,7 +387,7 @@ export function DisputesPanel({
         body: file,
       });
       if (!put.ok) throw Error('Evidence upload failed.');
-      await api(slug, 'POST', {
+      await callApi('POST', {
         action: 'attachment-complete',
         id: active.id,
         attachmentId: d.attachmentId,
@@ -526,7 +537,7 @@ export function DisputesPanel({
                   run(async () => {
                     if (compactNotifications) {
                       if (n.id) {
-                        await api(slug, 'POST', {
+                        await callApi('POST', {
                           action: 'mark_notifications_read',
                           notificationIds: [n.id],
                         });

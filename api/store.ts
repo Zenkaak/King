@@ -15,7 +15,8 @@ if(!warningProcess.__dasnetDep0169Trace){
 const env=(k:string)=>(process.env[k]||'').trim();
 const send=(res:any,s:number,b:unknown)=>res.status(s).json(b);
 const hash=(s:string)=>crypto.createHash('sha256').update(s).digest('hex');
-function credentialsKey():Buffer{const raw=(env('KINGSLEY_CREDENTIALS_ENCRYPTION_KEY')||env('DASNET_CREDENTIALS_ENCRYPTION_KEY')).replace(/^hex:/i,'').trim();const key=/^[a-f0-9]{64}$/i.test(raw)?Buffer.from(raw,'hex'):Buffer.from(raw.replace(/^base64:/i,''),'base64');if(key.length!==32)throw Error('Kingsley credential encryption key must decode to exactly 32 bytes.');return key;}
+function rawCredentialsEncryptionSecret():string{return env('KINGSLEY_CREDENTIALS_ENCRYPTION_KEY')||env('DASNET_CREDENTIALS_ENCRYPTION_KEY');}
+function credentialsKey():Buffer{const raw=rawCredentialsEncryptionSecret().replace(/^hex:/i,'').trim();const key=/^[a-f0-9]{64}$/i.test(raw)?Buffer.from(raw,'hex'):Buffer.from(raw.replace(/^base64:/i,''),'base64');if(key.length!==32)throw Error('Kingsley credential encryption key must decode to exactly 32 bytes.');return key;}
 function encryptPrivate(value:any){const iv=crypto.randomBytes(12),cipher=crypto.createCipheriv('aes-256-gcm',credentialsKey(),iv),data=Buffer.concat([cipher.update(JSON.stringify(value),'utf8'),cipher.final()]);return {v:1,iv:iv.toString('base64'),tag:cipher.getAuthTag().toString('base64'),data:data.toString('base64')};}
 function decryptPrivate(blob:any){if(!blob?.iv||!blob?.tag||!blob?.data)return {};const decipher=crypto.createDecipheriv('aes-256-gcm',credentialsKey(),Buffer.from(blob.iv,'base64'));decipher.setAuthTag(Buffer.from(blob.tag,'base64'));return JSON.parse(Buffer.concat([decipher.update(Buffer.from(blob.data,'base64')),decipher.final()]).toString('utf8'));}
 async function sendKycOtp(phone:string,code:string){
@@ -43,6 +44,7 @@ async function buyerSession(sql:any,req:any,tenantId:string){
 }
 async function seller(sql:any,req:any){
  const t=token(req);if(!t)return null;
+ await ensureRuntimeSchema(sql);
  const identity=await sql`SELECT m.tenant_id FROM public.auth_sessions ss JOIN public.memberships m ON m.user_id=ss.user_id WHERE ss.token_hash=${hash(t)} AND ss.expires_at>now() AND (SELECT count(*) FROM public.memberships mx WHERE mx.user_id=m.user_id)=1 ORDER BY m.created_at LIMIT 1`;
  if(!identity.length)return null;
  await sql`UPDATE public.tenants t SET status='past_due',updated_at=now() WHERE t.id=${identity[0].tenant_id} AND t.status IN ('trial','active') AND EXISTS (SELECT 1 FROM public.subscriptions s WHERE s.tenant_id=t.id AND ((s.status='trialing' AND COALESCE(s.trial_ends_at,s.current_period_end)<=now()) OR (s.status='active' AND s.current_period_end<=now())))`;
@@ -577,7 +579,7 @@ export default async function handler(req:any,res:any){
    // particular, never release inventory based only on an untrusted cancellation
    // callback; Safaricom's STK query must confirm the same result code first.
    let darajaResult:any;
-   try{const credentials=paymentDarajaCredentials(p,env('DASNET_CREDENTIALS_ENCRYPTION_KEY'));darajaResult=await verifyStk(credentials,checkout);}
+   try{const credentials=paymentDarajaCredentials(p,rawCredentialsEncryptionSecret());darajaResult=await verifyStk(credentials,checkout);}
    catch(verificationError:any){
     logPaymentCallbackFailure({provider:'mpesa_daraja',stage:'daraja_callback',checkoutId:checkout,paymentId:String(p.id),orderId:p.order_id?String(p.order_id):null,tenantId:String(p.tenant_id),httpStatus:503,reason:'daraja_stk_query_failed',error:verificationError});
     return send(res,503,{ResultCode:1,ResultDesc:'Independent payment verification is temporarily unavailable. Retry callback.'});
@@ -681,7 +683,7 @@ export default async function handler(req:any,res:any){
        continue;
       }
       try{
-       const credentials=paymentDarajaCredentials(payment,env('DASNET_CREDENTIALS_ENCRYPTION_KEY'));
+       const credentials=paymentDarajaCredentials(payment,rawCredentialsEncryptionSecret());
        const verification=await verifyStk(credentials,String(payment.provider_checkout_id));
        const resultCode=String(verification.ResultCode??'');
        if(resultCode&&resultCode!=='0'){
@@ -841,7 +843,7 @@ export default async function handler(req:any,res:any){
      LEFT JOIN public.platform_payment_methods pm ON pm.method=CASE WHEN p.provider_result->>'paymentMethod'='paybill' THEN 'paybill' ELSE 'till' END
      WHERE p.id=${payment.id} AND p.tenant_id=${tenantId} LIMIT 1`;
     if(!config.length)throw Error('Payment configuration could not be loaded.');
-    const verification=await verifyStk(paymentDarajaCredentials(config[0],env('DASNET_CREDENTIALS_ENCRYPTION_KEY')),String(payment.provider_checkout_id));
+    const verification=await verifyStk(paymentDarajaCredentials(config[0],rawCredentialsEncryptionSecret()),String(payment.provider_checkout_id));
     const resultCode=String(verification.ResultCode??'');
     if(resultCode==='4999'||!resultCode){
      await sql`UPDATE public.payments SET provider_result=COALESCE(provider_result,'{}'::jsonb)||${JSON.stringify({queryResultCode:resultCode||null,queryResultDescription:String(verification.ResultDesc||'The transaction is still under processing')})}::jsonb,updated_at=now() WHERE id=${payment.id} AND status IN ('initiated','pending')`;
@@ -952,7 +954,7 @@ export default async function handler(req:any,res:any){
        LEFT JOIN public.platform_payment_methods pm ON pm.method=CASE WHEN p.provider_result->>'paymentMethod'='paybill' THEN 'paybill' ELSE 'till' END
        WHERE p.id=${prior[0].id} AND p.tenant_id=${tenantId} LIMIT 1`;
       if(!checkRows.length)throw Error('Payment configuration could not be loaded.');
-      const verification=await verifyStk(paymentDarajaCredentials(checkRows[0],env('DASNET_CREDENTIALS_ENCRYPTION_KEY')),String(prior[0].provider_checkout_id));
+      const verification=await verifyStk(paymentDarajaCredentials(checkRows[0],rawCredentialsEncryptionSecret()),String(prior[0].provider_checkout_id));
       const resultCode=String(verification.ResultCode??'');
       if(resultCode&&resultCode!=='0'){
        const terminalStatus=resultCode==='1032'?'cancelled':'failed';
@@ -1029,7 +1031,7 @@ export default async function handler(req:any,res:any){
     }
    }
    const configs=await sql`SELECT pc.*,pt.shortcode AS central_till_shortcode,pt.environment AS central_till_environment,pt.encrypted_credentials AS central_till_credentials,pb.shortcode AS central_paybill_shortcode,pb.environment AS central_paybill_environment,pb.encrypted_credentials AS central_paybill_credentials FROM public.tenants t LEFT JOIN public.payment_configs pc ON pc.tenant_id=t.id LEFT JOIN public.platform_payment_methods pt ON pt.method='till' LEFT JOIN public.platform_payment_methods pb ON pb.method='paybill' WHERE t.id=${tenantId} LIMIT 1`;
-   const cfg=configs[0]||{},key=env('DASNET_CREDENTIALS_ENCRYPTION_KEY');
+   const cfg=configs[0]||{},key=rawCredentialsEncryptionSecret();
    const method=String(cfg.default_payout_method||cfg.payout_method||'till')==='paybill'?'paybill':'till';let payment:any=null;
    try{
     if(method==='till'&&!((cfg.till_party_b)||(cfg.payout_method==='till'&&cfg.party_b)))return send(res,409,{error:'The shop Till destination is not configured.'});
@@ -1208,7 +1210,7 @@ export default async function handler(req:any,res:any){
    await sql`ALTER TABLE public.sites ADD COLUMN IF NOT EXISTS cash_on_delivery_enabled boolean NOT NULL DEFAULT false`;
    await sql`ALTER TABLE public.sites ADD COLUMN IF NOT EXISTS cash_on_pickup_enabled boolean NOT NULL DEFAULT false`;
    const configs=await sql`SELECT pc.*,s.delivery_home_fee_minor,s.delivery_pickup_fee_minor,s.cash_on_delivery_enabled,s.cash_on_pickup_enabled,pt.shortcode AS central_till_shortcode,pt.environment AS central_till_environment,pt.encrypted_credentials AS central_till_credentials,pb.shortcode AS central_paybill_shortcode,pb.environment AS central_paybill_environment,pb.encrypted_credentials AS central_paybill_credentials FROM public.tenants t LEFT JOIN public.payment_configs pc ON pc.tenant_id=t.id LEFT JOIN public.sites s ON s.tenant_id=t.id LEFT JOIN public.platform_payment_methods pt ON pt.method='till' LEFT JOIN public.platform_payment_methods pb ON pb.method='paybill' WHERE t.id=${tenantId} LIMIT 1`;
-   const cfg=configs[0]||{},key=env('DASNET_CREDENTIALS_ENCRYPTION_KEY');let payment:any=null;
+   const cfg=configs[0]||{},key=rawCredentialsEncryptionSecret();let payment:any=null;
    if(requestedMethod==='delivery'&&!(deliveryMethod==='home'?cfg.cash_on_delivery_enabled:cfg.cash_on_pickup_enabled))return send(res,409,{error:deliveryMethod==='home'?'This shop is not accepting cash on delivery. Choose M-PESA instead.':'This shop is not accepting cash on pickup. Choose M-PESA instead.'});
    const method=requestedMethod==='paybill'?'paybill':requestedMethod==='till'?'till':((cfg.default_payout_method||cfg.payout_method||'till')==='paybill'?'paybill':'till');
    const deliveryFeeMinor=Math.max(0,Number(deliveryMethod==='pickup'?cfg.delivery_pickup_fee_minor:cfg.delivery_home_fee_minor)||0),payableTotal=total-discountMinor+deliveryFeeMinor;
@@ -1478,9 +1480,10 @@ export default async function handler(req:any,res:any){
    const homeFeeMinor=Math.round(homeFee*100),pickupFeeMinor=Math.round(pickupFee*100);
    if(phoneRaw&&!contactPhone)return send(res,400,{error:'Enter a valid Kenyan customer support phone number.'});
    if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return send(res,400,{error:'Enter a valid support email address.'});
+   await sql`INSERT INTO public.sites(tenant_id,title) VALUES(${me.tenant_id},${String(me.shop_name||'Your shop').slice(0,140)}) ON CONFLICT(tenant_id) DO NOTHING`;
    await sql`UPDATE public.sites SET contact_phone=${contactPhone||null},whatsapp_number=${contactPhone||null},contact_email=${email||null},terms_and_conditions=${terms},privacy_policy=${privacy},return_policy=${returns},delivery_policy=${delivery},delivery_home_fee_minor=${homeFeeMinor},delivery_pickup_fee_minor=${pickupFeeMinor},cash_on_delivery_enabled=${b.cashOnDeliveryEnabled===true},cash_on_pickup_enabled=${b.cashOnPickupEnabled===true},storefront_faqs=${JSON.stringify(faqs)}::jsonb,updated_at=now() WHERE tenant_id=${me.tenant_id}`;
    await audit(sql,me.tenant_id,me.user_id,'shop.buyer_policies.updated','shop',me.tenant_id,{termsPublished:!!terms,privacyPublished:!!privacy,returnsPublished:!!returns,deliveryPublished:!!delivery,faqCount:faqs.length});
-   return send(res,200,{ok:true});
+   return send(res,200,{ok:true,settings:{contactPhone:contactPhone||'',contactEmail:email||'',termsAndConditions:terms,privacyPolicy:privacy,returnPolicy:returns,deliveryPolicy:delivery,deliveryHomeFee:homeFeeMinor/100,deliveryPickupFee:pickupFeeMinor/100,cashOnDeliveryEnabled:b.cashOnDeliveryEnabled===true,cashOnPickupEnabled:b.cashOnPickupEnabled===true,faqs}});
   }
   if(req.method==='GET'&&action==='coupons'){
    const rows=await sql`SELECT id,code,discount_type,discount_value,minimum_order_minor,max_uses,used_count,starts_at,expires_at,is_active,created_at FROM public.store_coupons WHERE tenant_id=${me.tenant_id} ORDER BY created_at DESC LIMIT 200`;
@@ -1506,7 +1509,7 @@ export default async function handler(req:any,res:any){
    return r.length?send(res,200,{ok:true}):send(res,404,{error:'Coupon not found.'});
   }
   if(req.method==='GET'&&action==='paystack-seller'){
-   const rows=await sql`SELECT account_mode,account_email,connection_status,subaccount_status,paystack_subaccount_code,last_verified_at,updated_at,encrypted_credentials FROM public.tenant_paystack_configs WHERE tenant_id=${me.tenant_id} LIMIT 1`;
+   const rows=await sql`SELECT account_mode,account_email,connection_status,subaccount_status,settlement_status,paystack_subaccount_code,last_verified_at,updated_at,encrypted_credentials FROM public.tenant_paystack_configs WHERE tenant_id=${me.tenant_id} LIMIT 1`;
     const commissionRows=await sql`SELECT commission_percent FROM public.platform_paystack_config WHERE id='central' LIMIT 1`;
    const c=rows[0]||{};
    return send(res,200,{paystack:{accountMode:c.account_mode||'central_subaccount',accountEmail:c.account_email||'',connectionStatus:c.connection_status||'not_connected',subaccountStatus:c.subaccount_status||'not_created',settlementStatus:c.settlement_status||'not_submitted',subaccountCode:c.paystack_subaccount_code||null,lastVerifiedAt:c.last_verified_at||null,ownCredentialsConfigured:!!c.encrypted_credentials?.data,centralCommissionPercent:Number(commissionRows[0]?.commission_percent??5),updatedAt:c.updated_at||null,webhookUrl:(env('APP_URL')||env('DASNET_PUBLIC_URL')||'https://blackhole.co.ke').replace(/\/$/,'')+'/api/paystack/seller-webhook?shop='+encodeURIComponent(String(me.slug||'')),callbackUrl:(env('APP_URL')||env('DASNET_PUBLIC_URL')||'https://blackhole.co.ke').replace(/\/$/,'')+'/api/paystack/seller-callback?shop='+encodeURIComponent(String(me.slug||''))}});
@@ -1515,14 +1518,18 @@ export default async function handler(req:any,res:any){
    if(!['owner','admin'].includes(me.role))return send(res,403,{error:'Only the shop owner can manage Paystack settings.'});
    const mode=String(req.body?.accountMode||'central_subaccount');
    if(!['central_subaccount','own_paystack'].includes(mode))return send(res,400,{error:'Choose a valid Paystack account mode.'});
-   const existing=await sql`SELECT encrypted_credentials FROM public.tenant_paystack_configs WHERE tenant_id=${me.tenant_id} LIMIT 1`;
+   const existing=await sql`SELECT encrypted_credentials,connection_status FROM public.tenant_paystack_configs WHERE tenant_id=${me.tenant_id} LIMIT 1`;
    if(mode==='central_subaccount'){
     await sql`INSERT INTO public.tenant_paystack_configs(tenant_id,account_mode,connection_status,updated_at) VALUES(${me.tenant_id},'central_subaccount','not_connected',now()) ON CONFLICT(tenant_id) DO UPDATE SET account_mode='central_subaccount',encrypted_credentials='{}'::jsonb,account_email=NULL,connection_status='not_connected',updated_at=now()`;
     await audit(sql,me.tenant_id,me.user_id,'seller.paystack.mode_changed','paystack_config',me.tenant_id,{accountMode:mode});
     return send(res,200,{ok:true,accountMode:mode});
    }
-   const email=String(req.body?.accountEmail||'').trim().toLowerCase(),secretKey=String(req.body?.secretKey||'').trim();
+   const email=String(req.body?.accountEmail||'').trim().toLowerCase(),suppliedSecret=String(req.body?.secretKey||'').trim();
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return send(res,400,{error:'Enter the email address registered with your Paystack account.'});
+   let secretKey=suppliedSecret;
+   if(!secretKey&&existing[0]?.encrypted_credentials?.data){
+    try{const saved=decryptPrivate(existing[0].encrypted_credentials);if(typeof saved?.secretKey==='string'&&/^sk_(test|live)_[A-Za-z0-9]+$/.test(saved.secretKey))secretKey=saved.secretKey;}catch{}
+   }
    if(!/^sk_(test|live)_[A-Za-z0-9]+$/.test(secretKey))return send(res,400,{error:'Enter a valid Paystack secret key. Do not use your public key.'});
    const response=await fetch('https://api.paystack.co/balance',{headers:{Authorization:'Bearer '+secretKey,Accept:'application/json'},signal:AbortSignal.timeout(12000)});
    const verified:any=await response.json().catch(()=>({}));
@@ -1530,7 +1537,7 @@ export default async function handler(req:any,res:any){
    const encrypted=encryptPrivate({secretKey,environment:secretKey.startsWith('sk_live_')?'live':'test'});
    await sql`INSERT INTO public.tenant_paystack_configs(tenant_id,account_mode,encrypted_credentials,account_email,connection_status,connected_at,last_verified_at,updated_at) VALUES(${me.tenant_id},'own_paystack',${JSON.stringify(encrypted)}::jsonb,${email},'connected',now(),now(),now()) ON CONFLICT(tenant_id) DO UPDATE SET account_mode='own_paystack',encrypted_credentials=EXCLUDED.encrypted_credentials,account_email=EXCLUDED.account_email,connection_status='connected',connected_at=COALESCE(public.tenant_paystack_configs.connected_at,now()),last_verified_at=now(),last_error_code=NULL,updated_at=now()`;
    await audit(sql,me.tenant_id,me.user_id,'seller.paystack.connected','paystack_config',me.tenant_id,{accountMode:mode,environment:secretKey.startsWith('sk_live_')?'live':'test',credentialEncrypted:true});
-   return send(res,200,{ok:true,accountMode:mode,connectionStatus:'connected'});
+   return send(res,200,{ok:true,accountMode:mode,accountEmail:email,connectionStatus:'connected'});
   }
   if(req.method==='POST'&&action==='card-kyc-otp'){
    if(!['owner','admin'].includes(me.role))return send(res,403,{error:'Only the shop owner can verify the KYC phone.'});
@@ -1647,31 +1654,39 @@ export default async function handler(req:any,res:any){
    const c=rows[0]||{};
    let credentialFlags:any={consumerKey:false,consumerSecret:false,passkey:false};
    if(c.encrypted_credentials&&c.encrypted_credentials.ciphertext)credentialFlags={consumerKey:true,consumerSecret:true,passkey:true};
-   return send(res,200,{payoutMethod:c.payout_method||'till',partyB:c.party_b||'',accountReference:c.account_reference||'',tillPartyB:c.till_party_b||((c.payout_method||'till')==='till'?c.party_b||'':''),paybillPartyB:c.paybill_party_b||((c.payout_method||'till')==='paybill'?c.party_b||'':''),defaultPayoutMethod:c.default_payout_method||c.payout_method||'till',shortcode:c.shortcode||'',accountType:c.account_type||null,environment:c.environment||'production',credentialsConfigured:credentialFlags});
+   const tillPartyB=String(c.till_party_b||((c.payout_method||'till')==='till'?c.party_b||'':''));
+   const paybillPartyB=String(c.paybill_party_b||((c.payout_method||'till')==='paybill'?c.party_b||'':''));
+   const defaultPayoutMethod=(c.default_payout_method||c.payout_method||'till')==='paybill'?'paybill':'till';
+   return send(res,200,{payoutMethod:c.payout_method||defaultPayoutMethod,partyB:c.party_b||'',accountReference:c.account_reference||'',tillPartyB,paybillPartyB,defaultPayoutMethod,shortcode:c.shortcode||'',accountType:c.account_type||null,environment:c.environment||'production',credentialsConfigured:credentialFlags});
   }
   if(req.method==='POST'&&action==='payout-settings'){
    if(!['owner','admin'].includes(me.role))return send(res,403,{error:'Only the shop owner or admin can update payout settings.'});
-   const b=req.body||{},till=String(b.tillPartyB||'').replace(/\s/g,'').slice(0,20),paybill=String(b.paybillPartyB||'').replace(/\s/g,'').slice(0,20),account=String(b.accountReference||'').trim().slice(0,32),method=b.defaultPayoutMethod==='paybill'?'paybill':'till';
+   const b=req.body||{},till=String(b.tillPartyB||'').replace(/\s+/g,'').slice(0,20),paybill=String(b.paybillPartyB||'').replace(/\s+/g,'').slice(0,20),account=String(b.accountReference||'').trim().slice(0,32),method=b.defaultPayoutMethod==='paybill'?'paybill':'till';
    if(till&&!/^\d{5,12}$/.test(till))return send(res,400,{error:'Enter a valid Till number (5–12 digits).'});
    if(paybill&&!/^\d{5,12}$/.test(paybill))return send(res,400,{error:'Enter a valid PayBill number (5–12 digits).'});
    if(!till&&!paybill)return send(res,400,{error:'Enter at least one Till or PayBill destination.'});
-   if(paybill&&!/^[A-Za-z0-9-]{1,32}$/.test(account))return send(res,400,{error:'Enter the account number/reference required by the PayBill.'});
+   if(paybill&&!/^[A-Za-z0-9-]{1,32}$/.test(account))return send(res,400,{error:'Enter the account number/reference required by the PayBill (letters, numbers or hyphens only).'});
    if(method==='till'&&!till)return send(res,400,{error:'Add a Till number or choose PayBill as the default.'});
    if(method==='paybill'&&!paybill)return send(res,400,{error:'Add a PayBill number or choose Till as the default.'});
    const partyB=method==='paybill'?paybill:till,type=method==='paybill'?'CustomerPayBillOnline':'CustomerBuyGoodsOnline';
-   await sql`INSERT INTO public.payment_configs(tenant_id,provider,environment,party_b,account_reference,payout_method,account_type,till_party_b,paybill_party_b,default_payout_method,is_enabled) VALUES(${me.tenant_id},'mpesa_daraja','production',${partyB},${paybill?account:null},${method},${type},${till||null},${paybill||null},${method},true) ON CONFLICT(tenant_id) DO UPDATE SET party_b=EXCLUDED.party_b,account_reference=EXCLUDED.account_reference,payout_method=EXCLUDED.payout_method,account_type=EXCLUDED.account_type,till_party_b=COALESCE(EXCLUDED.till_party_b,payment_configs.till_party_b),paybill_party_b=COALESCE(EXCLUDED.paybill_party_b,payment_configs.paybill_party_b),default_payout_method=EXCLUDED.default_payout_method,updated_at=now()`;
+   const savedAccountRef=paybill?account:null;
+   await sql`INSERT INTO public.payment_configs(tenant_id,provider,environment,party_b,account_reference,payout_method,account_type,till_party_b,paybill_party_b,default_payout_method,is_enabled) VALUES(${me.tenant_id},'mpesa_daraja','production',${partyB},${savedAccountRef},${method},${type},${till||null},${paybill||null},${method},true) ON CONFLICT(tenant_id) DO UPDATE SET party_b=EXCLUDED.party_b,account_reference=EXCLUDED.account_reference,payout_method=EXCLUDED.payout_method,account_type=EXCLUDED.account_type,till_party_b=EXCLUDED.till_party_b,paybill_party_b=EXCLUDED.paybill_party_b,default_payout_method=EXCLUDED.default_payout_method,is_enabled=true,updated_at=now()`;
    await audit(sql,me.tenant_id,me.user_id,'payout.destination.updated','payment_config',me.tenant_id,{defaultMethod:method,tillConfigured:!!till,paybillConfigured:!!paybill});
-   return send(res,200,{ok:true,defaultPayoutMethod:method,accountType:type});
+   return send(res,200,{ok:true,defaultPayoutMethod:method,payoutMethod:method,accountType:type,partyB,tillPartyB:till,paybillPartyB:paybill,accountReference:savedAccountRef||''});
   }
   if(['email-credentials','email-test'].includes(action)){
    // Provisioned by db/migrations/0029_tenant_resend_email.sql and 0031_tenant_email_notification_recipient.sql.
    if(req.method==='GET'&&action==='email-credentials'){
-    const rows=await sql`SELECT ec.from_email,ec.reply_to_email,ec.notification_email,ec.enabled,ec.updated_at,u.email AS owner_email FROM public.tenant_email_configs ec LEFT JOIN public.users u ON u.id=${me.user_id} WHERE ec.tenant_id=${me.tenant_id} LIMIT 1`;
+    const rows=await sql`SELECT ec.encrypted_config,ec.from_email,ec.reply_to_email,ec.notification_email,ec.enabled,ec.updated_at,u.email AS owner_email FROM public.tenant_email_configs ec LEFT JOIN public.users u ON u.id=${me.user_id} WHERE ec.tenant_id=${me.tenant_id} LIMIT 1`;
     const row=rows[0];
-    return send(res,200,{configured:!!row?.enabled,fromEmail:row?.from_email||'',replyToEmail:row?.reply_to_email||'',notificationEmail:row?.notification_email||row?.owner_email||'',updatedAt:row?.updated_at||null,apiKeyConfigured:!!row?.enabled});
+    let fromName=String(me.shop_name||'');
+    if(row?.encrypted_config?.ciphertext){
+     try{const dec=decryptTenantEmailConfig(row.encrypted_config);if(String(dec?.fromName||'').trim())fromName=String(dec.fromName).trim();}catch{}
+    }
+    return send(res,200,{configured:!!row?.enabled,fromName,fromEmail:row?.from_email||'',replyToEmail:row?.reply_to_email||'',notificationEmail:row?.notification_email||row?.owner_email||'',updatedAt:row?.updated_at||null,apiKeyConfigured:Boolean(row?.enabled&&row?.encrypted_config?.ciphertext)});
    }
    if(!['owner','admin'].includes(me.role))return send(res,403,{error:'Only the shop owner or admin can manage email credentials.'});
-   const encryptionKey=env('DASNET_CREDENTIALS_ENCRYPTION_KEY');
+   const encryptionKey=rawCredentialsEncryptionSecret();
    if(!encryptionKey)return send(res,503,{error:'Secure credential storage is not configured. Contact KINGSLEY COLLECTION support.'});
    if(action==='email-credentials'&&req.method==='POST'){
     const b=req.body||{},fromEmail=String(b.fromEmail||'').trim().toLowerCase(),replyToEmail=String(b.replyToEmail||'').trim().toLowerCase(),fromName=String(b.fromName||me.shop_name||'').trim().slice(0,100),notificationEmail=String(b.notificationEmail||'').trim().toLowerCase().slice(0,254);
@@ -1688,7 +1703,7 @@ export default async function handler(req:any,res:any){
     const encrypted=encryptTenantEmailConfig(secret);
     await sql`INSERT INTO public.tenant_email_configs(tenant_id,encrypted_config,from_email,reply_to_email,notification_email,enabled,updated_at) VALUES(${me.tenant_id},${JSON.stringify(encrypted)}::jsonb,${fromEmail},${replyToEmail},${notificationEmail||null},true,now()) ON CONFLICT(tenant_id) DO UPDATE SET encrypted_config=EXCLUDED.encrypted_config,from_email=EXCLUDED.from_email,reply_to_email=EXCLUDED.reply_to_email,notification_email=EXCLUDED.notification_email,enabled=true,updated_at=now()`;
     await audit(sql,me.tenant_id,me.user_id,'email.resend.credentials.updated','email_config',me.tenant_id,{fromEmail,replyToEmail,apiKeyStoredEncrypted:true});
-    return send(res,200,{ok:true,configured:true,fromEmail,replyToEmail,notificationEmail,apiKeyConfigured:true,message:'Resend credentials encrypted and saved.'});
+    return send(res,200,{ok:true,configured:true,fromName,fromEmail,replyToEmail,notificationEmail,apiKeyConfigured:true,message:'Resend credentials encrypted and saved.'});
    }
    if(action==='email-test'&&req.method==='POST'){
     const rows=await sql`SELECT encrypted_config,from_email,reply_to_email,enabled FROM public.tenant_email_configs WHERE tenant_id=${me.tenant_id} LIMIT 1`;
@@ -1707,7 +1722,7 @@ export default async function handler(req:any,res:any){
   if(req.method==='GET'&&action==='api-credentials'){
    const rows=await sql`SELECT encrypted_credentials,shortcode,environment,account_type FROM public.payment_configs WHERE tenant_id=${me.tenant_id} LIMIT 1`;
    const row=rows[0]||{};let bundle:any={};
-   if(row.encrypted_credentials?.ciphertext){try{bundle=decryptBundle(row.encrypted_credentials,env('DASNET_CREDENTIALS_ENCRYPTION_KEY'),'seller')}catch(e:any){console.error('Daraja metadata decrypt failed',e?.message||e);}}
+   if(row.encrypted_credentials?.ciphertext){try{bundle=decryptBundle(row.encrypted_credentials,rawCredentialsEncryptionSecret(),'seller')}catch(e:any){console.error('Daraja metadata decrypt failed',e?.message||e);}}
    const saved=bundle.credentialsByType||{};
    const legacyKey=row.account_type==='CustomerPayBillOnline'?'paybill':'till';
    const legacy=!bundle.credentialsByType&&bundle.consumerKey?{[legacyKey]:{...bundle,shortcode:row.shortcode,environment:row.environment}}:{};
@@ -1717,7 +1732,7 @@ export default async function handler(req:any,res:any){
   if(req.method==='POST'&&action==='api-credentials'){
    if(!['owner','admin'].includes(me.role))return send(res,403,{error:'Only the shop owner or admin can update API credentials.'});
    const b=req.body||{},type=b.accountType==='CustomerPayBillOnline'?'CustomerPayBillOnline':'CustomerBuyGoodsOnline',shortcode=String(b.shortcode||'').trim().slice(0,20),environment=b.environment==='sandbox'?'sandbox':'production';
-   const key=env('KINGSLEY_CREDENTIALS_ENCRYPTION_KEY')||env('DASNET_CREDENTIALS_ENCRYPTION_KEY');
+   const key=rawCredentialsEncryptionSecret();
    if(!key)return send(res,503,{error:'Secure credential storage is not configured. Contact KINGSLEY COLLECTION support.'});
    const normalized=String(key).replace(/^hex:/i,'').trim();const raw=/^[a-f0-9]{64}$/i.test(normalized)?Buffer.from(normalized,'hex'):Buffer.from(normalized.replace(/^base64:/i,''),'base64');if(raw.length!==32)return send(res,503,{error:'Credential encryption configuration is invalid.'});
    const current=await sql`SELECT encrypted_credentials,account_type,shortcode,environment FROM public.payment_configs WHERE tenant_id=${me.tenant_id} LIMIT 1`;
@@ -1750,7 +1765,7 @@ export default async function handler(req:any,res:any){
    const count=await sql`SELECT count(*)::int AS n FROM public.support_tickets WHERE tenant_id=${me.tenant_id} AND created_at>now()-interval '1 hour'`;
    if(Number(count[0]?.n||0)>=10)return send(res,429,{error:'Ticket limit reached. Please try again later.'});
    const ticket='DS-'+Date.now().toString(36).toUpperCase();
-   const row=await sql`INSERT INTO public.support_tickets(tenant_id,user_id,ticket_number,subject,category,priority,message) VALUES(${me.tenant_id},${me.user_id},${ticket},${subject},${category},'normal',${message}) RETURNING id,ticket_number,subject,status,created_at`;
+   const row=await sql`INSERT INTO public.support_tickets(tenant_id,user_id,ticket_number,subject,category,priority,message) VALUES(${me.tenant_id},${me.user_id},${ticket},${subject},${category},'normal',${message}) RETURNING id,ticket_number,subject,category,priority,status,message,response,created_at`;
    await audit(sql,me.tenant_id,me.user_id,'support.ticket.created','ticket',row[0].id,{ticketNumber:ticket,category});
    try{
     const owner=await sql`SELECT email,display_name FROM public.users WHERE id=${me.user_id} LIMIT 1`;
@@ -1848,7 +1863,7 @@ if(req.method==='POST'&&action==='subscription-paystack'){
    ]);
    if(!plans.length)return send(res,404,{error:'That subscription plan is no longer available.'});
    if(!settings[0]?.setting_value?.method||!settings[0]?.setting_value?.destination)return send(res,503,{error:'Subscription M-PESA collection is not configured yet.'});
-   const cfg=settings[0].setting_value,method=cfg.method==='paybill'?'paybill':'till',key=env('DASNET_CREDENTIALS_ENCRYPTION_KEY');
+   const cfg=settings[0].setting_value,method=cfg.method==='paybill'?'paybill':'till',key=rawCredentialsEncryptionSecret();
    const credentials=await sql`SELECT shortcode,environment,encrypted_credentials FROM public.platform_payment_methods WHERE method=${method} LIMIT 1`;
    if(!credentials.length||!credentials[0].encrypted_credentials?.data)return send(res,503,{error:'The selected Daraja credentials have not been configured in payment settings.'});
    let secret:any;try{secret=decryptBundle(credentials[0].encrypted_credentials,key,'platform')}catch(e:any){console.error('Subscription Daraja credentials could not be decrypted',e?.message||e);return send(res,503,{error:'M-PESA credentials could not be loaded securely.'});}
@@ -1890,13 +1905,13 @@ if(req.method==='POST'&&action==='subscription-paystack'){
     const email=String(b.email||'').trim().toLowerCase().slice(0,254);
     if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))errors.email='Enter a valid email address.';
     else try{await sql`UPDATE public.users SET email=${email||null},updated_at=now() WHERE id=${me.user_id}`;savedFields.push('email');}
-    catch(e:any){errors.email=String(e?.message||'Could not save email address.').slice(0,180);}
+    catch(e:any){errors.email=e?.code==='23505'?'That email address is already in use by another account.':String(e?.message||'Could not save email address.').slice(0,180);}
    }
    if(has('phone')){
     const phoneRaw=String(b.phone||'').trim(),phone=phoneRaw?normalizePhone(phoneRaw):'';
     if(phoneRaw&&!phone)errors.phone='Enter a valid Kenyan mobile number.';
     else try{await sql`UPDATE public.users SET phone=${phone||null},updated_at=now() WHERE id=${me.user_id}`;savedFields.push('phone');}
-    catch(e:any){errors.phone=String(e?.message||'Could not save phone number.').slice(0,180);}
+    catch(e:any){errors.phone=e?.code==='23505'?'That phone number is already in use by another account.':String(e?.message||'Could not save phone number.').slice(0,180);}
    }
    if(has('avatarUrl')){
     const avatar=normalizeTenantMediaRef(String(b.avatarUrl||'').trim(),me.tenant_id);
@@ -1910,17 +1925,19 @@ if(req.method==='POST'&&action==='subscription-paystack'){
    }
    if(!savedFields.length&&!Object.keys(errors).length)return send(res,400,{error:'No profile fields were provided.'});
    if(savedFields.length){try{await audit(sql,me.tenant_id,me.user_id,'profile.updated','user',me.user_id,{savedFields});}catch{}}
-   return send(res,200,{ok:Object.keys(errors).length===0,savedFields,errors});
+   const latest=await sql`SELECT display_name,email,phone,avatar_url FROM public.users WHERE id=${me.user_id} LIMIT 1`;
+   return send(res,200,{ok:Object.keys(errors).length===0,savedFields,errors,profile:latest[0]?{displayName:latest[0].display_name||'',email:latest[0].email||'',phone:latest[0].phone||'',avatarUrl:resolveMediaUrl(String(latest[0].avatar_url||''))}:undefined});
   }
 
   if(req.method==='POST'&&action==='settings'){
    if(!['owner','admin'].includes(me.role))return send(res,403,{error:'Only the shop owner or admin can change settings.'});
    const b=req.body||{},savedFields:string[]=[],errors:Record<string,string>={};
    const has=(key:string)=>Object.prototype.hasOwnProperty.call(b,key);
+   await sql`INSERT INTO public.sites(tenant_id,title) VALUES(${me.tenant_id},${String(me.shop_name||'Shop')}) ON CONFLICT(tenant_id) DO NOTHING`;
    if(has('name')){
     const name=String(b.name||'').trim().slice(0,100);
     if(!name)errors.name='Shop name is required.';
-    else try{await sql`UPDATE public.tenants SET name=${name},updated_at=now() WHERE id=${me.tenant_id}`;savedFields.push('name');}
+    else try{await sql`UPDATE public.tenants SET name=${name},updated_at=now() WHERE id=${me.tenant_id}`;await sql`UPDATE public.sites SET title=${name},updated_at=now() WHERE tenant_id=${me.tenant_id}`;savedFields.push('name');}
     catch(e:any){errors.name=String(e?.message||'Could not save shop name.').slice(0,180);}
    }
    if(has('description')){
@@ -1950,7 +1967,9 @@ if(req.method==='POST'&&action==='subscription-paystack'){
    }
    if(!savedFields.length&&!Object.keys(errors).length)return send(res,400,{error:'No settings fields were provided.'});
    if(savedFields.length){try{await audit(sql,me.tenant_id,me.user_id,'shop.settings.updated','shop',me.tenant_id,{savedFields});}catch{}}
-   return send(res,200,{ok:Object.keys(errors).length===0,savedFields,errors});
+   const latestSite=await sql`SELECT t.name,si.description,si.logo_url,si.whatsapp_number,si.contact_phone,si.storefront_theme FROM public.tenants t LEFT JOIN public.sites si ON si.tenant_id=t.id WHERE t.id=${me.tenant_id} LIMIT 1`;
+   const sRow=latestSite[0];
+   return send(res,200,{ok:Object.keys(errors).length===0,savedFields,errors,shop:sRow?{name:sRow.name,description:sRow.description||'',logoUrl:resolveMediaUrl(String(sRow.logo_url||'')),whatsappNumber:sRow.contact_phone||sRow.whatsapp_number||'',contactPhone:sRow.contact_phone||sRow.whatsapp_number||'',theme:/^#[0-9a-f]{6}$/i.test(String(sRow.storefront_theme||''))?sRow.storefront_theme:'#e47a13'}:undefined});
   }
   if(req.method==='GET'&&action==='product-detail'){
    const id=String(req.query?.id||'').trim();
@@ -2286,7 +2305,7 @@ if(req.method==='POST'&&action==='subscription-paystack'){
   }
   if(req.method==='POST'&&action==='product'){
    if(!['owner','admin','editor'].includes(me.role))return send(res,403,{error:'You do not have permission to edit products.'});
-   const b=req.body||{},name=String(b.name||'').trim().slice(0,120),description=String(b.description||'').trim().slice(0,2000),type=['physical','data_bundle','digital'].includes(b.type)?b.type:'physical',price=Number(b.price),stock=b.stock===''||b.stock==null?500:Number(b.stock),sku=String(b.sku||'').trim().slice(0,80)||null,rawMeta=b.metadata&&typeof b.metadata==='object'?b.metadata:{};
+   const b=req.body||{},name=String(b.name||'').trim().slice(0,120),description=String(b.description||'').trim().slice(0,3000),type=['physical','data_bundle','digital'].includes(b.type)?b.type:'physical',price=Number(b.price),stock=b.stock===''||b.stock==null?null:Number(b.stock),sku=String(b.sku||'').trim().slice(0,80)||null,rawMeta=b.metadata&&typeof b.metadata==='object'?b.metadata:{};
    const purchaseCost=rawMeta.purchaseCost===''||rawMeta.purchaseCost==null?null:Number(rawMeta.purchaseCost),taxRate=rawMeta.taxRate===''||rawMeta.taxRate==null?null:Number(rawMeta.taxRate),reorderLevel=rawMeta.reorderLevel===''||rawMeta.reorderLevel==null?null:Number(rawMeta.reorderLevel);
    if(!name||!Number.isFinite(price)||price<0||price>100000000||(stock!==null&&(!Number.isInteger(stock)||stock<0))||(purchaseCost!==null&&(!Number.isFinite(purchaseCost)||purchaseCost<0||purchaseCost>100000000))||(taxRate!==null&&(!Number.isFinite(taxRate)||taxRate<0||taxRate>100))||(reorderLevel!==null&&(!Number.isInteger(reorderLevel)||reorderLevel<0)))return send(res,400,{error:'Enter valid product name, price, stock, purchase cost, tax rate and reorder level.'});
    const cleanVariants=Array.isArray(rawMeta.variants)
@@ -2403,14 +2422,14 @@ if(req.method==='POST'&&action==='subscription-paystack'){
    const prior=await sql`SELECT status FROM public.payments WHERE tenant_id=${me.tenant_id} AND order_id=${order.id} ORDER BY created_at DESC LIMIT 1`;
    if(prior[0]?.status==='succeeded')return send(res,409,{error:'This order is already paid. No new prompt was sent.'});if(['initiated','pending'].includes(String(prior[0]?.status||'')))return send(res,409,{error:'A payment request is already awaiting a result for this order. Wait for it to complete or fail before sending another prompt.'});
    const configs=await sql`SELECT pc.*,pt.shortcode AS central_till_shortcode,pt.environment AS central_till_environment,pt.encrypted_credentials AS central_till_credentials,pb.shortcode AS central_paybill_shortcode,pb.environment AS central_paybill_environment,pb.encrypted_credentials AS central_paybill_credentials FROM public.tenants t LEFT JOIN public.payment_configs pc ON pc.tenant_id=t.id LEFT JOIN public.platform_payment_methods pt ON pt.method='till' LEFT JOIN public.platform_payment_methods pb ON pb.method='paybill' WHERE t.id=${me.tenant_id} LIMIT 1`;
-   const cfg=configs[0]||{},key=env('DASNET_CREDENTIALS_ENCRYPTION_KEY');let payment:any=null;
+   const cfg=configs[0]||{},key=rawCredentialsEncryptionSecret();let payment:any=null;
    const method=requestedMethod==='paybill'?'paybill':requestedMethod==='till'?'till':((cfg.default_payout_method||cfg.payout_method||'till')==='paybill'?'paybill':'till');
    if(method==='till'&&!((cfg.till_party_b)||(cfg.payout_method==='till'&&cfg.party_b)))return send(res,409,{error:'A Till / Buy Goods destination is not configured for this seller.'});
    if(method==='paybill'&&!((cfg.paybill_party_b)||(cfg.payout_method==='paybill'&&cfg.party_b)))return send(res,409,{error:'A PayBill destination is not configured for this seller.'});
    if(method==='paybill'&&!cfg.account_reference)return send(res,409,{error:'A PayBill account/reference is required before requesting payment.'});
    try{
     if(cfg.encrypted_credentials?.ciphertext){const bundle=decryptBundle(cfg.encrypted_credentials,key,'seller'),sec=bundle.credentialsByType?.[method]||{...bundle,shortcode:cfg.shortcode,environment:cfg.environment};payment={...sec,partyB:method==='paybill'?(cfg.paybill_party_b||((cfg.payout_method||cfg.default_payout_method)==='paybill'?cfg.party_b:'')):(cfg.till_party_b||((cfg.payout_method||cfg.default_payout_method)==='till'?cfg.party_b:'')),accountType:method==='paybill'?'CustomerPayBillOnline':'CustomerBuyGoodsOnline'};}
-    else {const centralBlob=method==='paybill'?cfg.central_paybill_credentials:cfg.central_till_credentials;if(centralBlob?.data){const sec=decryptBundle(centralBlob,key,'platform');payment={...sec,shortcode:method==='paybill'?cfg.central_paybill_shortcode:cfg.central_till_shortcode,partyB:method==='paybill'?cfg.paybill_party_b:cfg.till_party_b,environment:method==='paybill'?cfg.central_paybill_environment:cfg.central_till_environment,accountType:method==='paybill'?'CustomerPayBillOnline':'CustomerBuyGoodsOnline'};}}
+    else {const centralBlob=method==='paybill'?cfg.central_paybill_credentials:cfg.central_till_credentials;if(centralBlob?.data){const sec=decryptBundle(centralBlob,key,'platform');payment={...sec,shortcode:method==='paybill'?cfg.central_paybill_shortcode:cfg.central_till_shortcode,partyB:method==='paybill'?(cfg.paybill_party_b||((cfg.payout_method||cfg.default_payout_method)==='paybill'?cfg.party_b:'')):(cfg.till_party_b||((cfg.payout_method||cfg.default_payout_method)==='till'?cfg.party_b:'')),environment:method==='paybill'?cfg.central_paybill_environment:cfg.central_till_environment,accountType:method==='paybill'?'CustomerPayBillOnline':'CustomerBuyGoodsOnline'};}}
    }catch(e:any){console.error('Order payment prompt credentials failed',e?.message||e);return send(res,503,{error:'Payment credentials could not be loaded securely.'});}
    if(!payment?.consumerKey||!payment?.consumerSecret||!payment?.passkey||!payment?.shortcode||!payment?.partyB)return send(res,503,{error:'Complete the matching Daraja credentials and payout destination before requesting payment.'});
    if(payment.environment!=='production')return send(res,503,{error:'The selected Daraja credentials are in sandbox. Live payment prompts are disabled.'});

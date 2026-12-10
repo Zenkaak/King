@@ -6,8 +6,8 @@ export function escapeEmailHtml(value:unknown){
  return String(value??'').replace(/[&<>"']/g,(character)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[character] as string));
 }
 function encryptionKey(){
- const value=env('DASNET_CREDENTIALS_ENCRYPTION_KEY');
- const raw=/^[0-9a-f]{64}$/i.test(value)?Buffer.from(value,'hex'):Buffer.from(value,'base64');
+ const rawEnv=(env('KINGSLEY_CREDENTIALS_ENCRYPTION_KEY')||env('DASNET_CREDENTIALS_ENCRYPTION_KEY')).replace(/^hex:/i,'').trim();
+ const raw=/^[0-9a-f]{64}$/i.test(rawEnv)?Buffer.from(rawEnv,'hex'):Buffer.from(rawEnv.replace(/^base64:/i,''),'base64');
  if(raw.length!==32)throw Error('Email credential encryption is not configured correctly.');
  return raw;
 }

@@ -22,8 +22,14 @@ function storageUrl(key:string,method:'PUT'|'GET',mime='application/octet-stream
 function validSignature(b:Buffer,m:string){if(m==='application/pdf')return b.subarray(0,5).toString()==='%PDF-';if(m==='image/jpeg')return b[0]===255&&b[1]===216&&b[2]===255;if(m==='image/png')return b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]));if(m==='image/webp')return b.subarray(0,4).toString()==='RIFF'&&b.subarray(8,12).toString()==='WEBP';if(m==='text/plain')return !b.includes(0);if(m.includes('officedocument'))return b[0]===80&&b[1]===75;if(m==='application/msword'||m==='application/vnd.ms-excel')return b.subarray(0,4).equals(Buffer.from([208,207,17,224]));return false}
 async function validateObject(key:string,mime:string,size:number){const r=await fetch(storageUrl(key,'GET'));if(!r.ok)throw Error('UPLOAD_UNAVAILABLE');const b=Buffer.from(await r.arrayBuffer());if(b.length!==size||b.length<1||b.length>10485760||!validSignature(b,mime))throw Error('UPLOAD_INVALID')}
 async function actor(sql:any,req:any,tenantId:string){
+ const requestedRole=String(req.query?.role||req.body?.role||'').toLowerCase();
+ const global=cookie(req,'das_session');
+ if(requestedRole==='seller'&&global){
+  const s=await sql`SELECT u.id,u.display_name,u.phone,u.email,m.tenant_id,m.role,t.name AS shop_name FROM public.auth_sessions a JOIN public.users u ON u.id=a.user_id JOIN public.memberships m ON m.user_id=u.id JOIN public.tenants t ON t.id=m.tenant_id WHERE a.token_hash=${hash(global)} AND a.expires_at>now() AND m.tenant_id=${tenantId} AND t.status IN ('trial','active','past_due','banned') LIMIT 1`;
+  if(s.length)return {...s[0],role:'seller',senderRole:'seller',senderId:s[0].id,name:s[0].display_name};
+ }
  // An explicit buyer session must win over a seller session cookie on the same
- // browser/domain. Buyers and sellers can use the same storefront on one device.
+ // browser/domain unless the Seller Dashboard explicitly requested seller mode.
  const modernBuyer=cookie(req,'das_buyer_auth');
  const legacy=cookie(req,'das_buyer_session');
  const explicitBuyer=modernBuyer||legacy;
@@ -33,9 +39,8 @@ async function actor(sql:any,req:any,tenantId:string){
   const buyerProfile=b[0]||legacyBuyer[0];
   if(buyerProfile)return {...buyerProfile,role:'buyer',senderRole:'buyer',senderId:buyerProfile.id,name:buyerProfile.full_name};
  }
- const global=cookie(req,'das_session');
  if(global){
-  const s=await sql`SELECT u.id,u.display_name,u.phone,u.email,m.tenant_id,m.role,t.name AS shop_name FROM public.auth_sessions a JOIN public.users u ON u.id=a.user_id JOIN public.memberships m ON m.user_id=u.id JOIN public.tenants t ON t.id=m.tenant_id WHERE a.token_hash=${hash(global)} AND a.expires_at>now() AND m.tenant_id=${tenantId} AND t.status IN ('trial','active') LIMIT 1`;
+  const s=await sql`SELECT u.id,u.display_name,u.phone,u.email,m.tenant_id,m.role,t.name AS shop_name FROM public.auth_sessions a JOIN public.users u ON u.id=a.user_id JOIN public.memberships m ON m.user_id=u.id JOIN public.tenants t ON t.id=m.tenant_id WHERE a.token_hash=${hash(global)} AND a.expires_at>now() AND m.tenant_id=${tenantId} AND t.status IN ('trial','active','past_due','banned') LIMIT 1`;
   if(s.length)return {...s[0],role:'seller',senderRole:'seller',senderId:s[0].id,name:s[0].display_name};
   const adminPhones=env('DAS_PLATFORM_ADMIN_PHONES').split(',').map((x:string)=>phoneOf(x)).filter(Boolean);
   if(adminPhones.length){
@@ -76,7 +81,7 @@ export default async function handler(req:any,res:any){
  res.setHeader('Cache-Control','no-store');
  if(!['GET','POST'].includes(req.method))return send(res,405,{error:'Method not allowed'});
  try{
-  const b=req.body||{},slug=String(req.method==='GET'?req.query?.slug:b.slug||'kingsley').toLowerCase().trim()||'kingsley',sql=getDbForRequest(req,{slug}),shops=await sql`SELECT id,name,created_by FROM public.tenants WHERE slug=${slug} AND status IN ('trial','active','banned') LIMIT 1`;
+  const b=req.body||{},slug=String(req.method==='GET'?req.query?.slug:b.slug||'kingsley').toLowerCase().trim()||'kingsley',sql=getDbForRequest(req,{slug}),shops=await sql`SELECT id,name,created_by FROM public.tenants WHERE slug=${slug} AND status IN ('trial','active','past_due','banned') LIMIT 1`;
   if(!shops.length)return send(res,404,{error:'Shop not found.'});
   const tenantId=shops[0].id,who=await actor(sql,req,tenantId);if(!who)return send(res,401,{error:'Sign in to access dispute reports.'});
   await escalateExpired(sql,tenantId);

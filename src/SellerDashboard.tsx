@@ -401,7 +401,16 @@ export function SellerDashboard({
     paybillPartyB: "",
     accountReference: "",
     defaultPayoutMethod: "till",
+    partyB: "",
   });
+  const [savedPayout, setSavedPayout] = useState<{
+    tillPartyB: string;
+    paybillPartyB: string;
+    accountReference: string;
+    defaultPayoutMethod: string;
+    partyB: string;
+  } | null>(null);
+  const [payoutLoadError, setPayoutLoadError] = useState("");
   const [subscriptionData, setSubscriptionData] = useState<any>(null);
 
   const productsLoadedRef = useRef(false);
@@ -703,6 +712,7 @@ export function SellerDashboard({
     }
 
     try {
+      setPayoutLoadError("");
       const urls = [
         "profile",
         "payment-settings",
@@ -725,21 +735,32 @@ export function SellerDashboard({
         if (String(personalProfile.displayName || "").trim()) {
           setUser((current: any) => ({ ...current, displayName: personalProfile.displayName }));
         }
+      } else if (rs[0] && rs[0].status !== 401) {
+        console.warn("Seller profile could not be loaded:", ds[0]?.error || rs[0].status);
       }
       if (rs[1]?.ok) {
-        setPaymentPromptMethod(ds[1].defaultPayoutMethod || "till");
-        setPayoutForm({
+        const loadedPayout = {
           tillPartyB: ds[1].tillPartyB || "",
           paybillPartyB: ds[1].paybillPartyB || "",
           accountReference: ds[1].accountReference || "",
-          defaultPayoutMethod: ds[1].defaultPayoutMethod || "till",
-        });
+          defaultPayoutMethod: ds[1].defaultPayoutMethod === "paybill" ? "paybill" : "till",
+          partyB: ds[1].partyB || "",
+        };
+        setSavedPayout(loadedPayout);
+        setPayoutForm(loadedPayout);
+        setPayoutLoadError("");
+        setPaymentPromptMethod(loadedPayout.defaultPayoutMethod);
         setCredentialForm((v: any) => ({
           ...v,
           shortcode: ds[1].shortcode || "",
           accountType: ds[1].accountType || "CustomerBuyGoodsOnline",
           environment: ds[1].environment || "production",
         }));
+      } else {
+        setSavedPayout(null);
+        setPayoutLoadError(
+          ds[1]?.error || "Could not load saved payout settings. Refresh to try again."
+        );
       }
       if (rs[2]?.ok) setTickets(ds[2].tickets || []);
       if (rs[3]?.ok) {
@@ -758,7 +779,7 @@ export function SellerDashboard({
           paybill: { configured: false },
         };
         setCredentialStatus(status);
-        const selected = ds[1].defaultPayoutMethod === "paybill" ? "paybill" : "till";
+        const selected = ds[1]?.defaultPayoutMethod === "paybill" ? "paybill" : "till";
         setCredentialForm((v: any) => ({
           ...v,
           shortcode: status[selected]?.shortcode || "",
@@ -770,7 +791,7 @@ export function SellerDashboard({
         setEmailStatus(status);
         setEmailConfig((v: any) => ({
           ...v,
-          fromName: shop?.name || "",
+          fromName: status.fromName || d.shop?.name || "",
           fromEmail: status.fromEmail || "",
           replyToEmail: status.replyToEmail || "",
           notificationEmail: status.notificationEmail || ds[0]?.profile?.email || "",
@@ -975,6 +996,9 @@ export function SellerDashboard({
     if (window.location.pathname + window.location.search !== target) {
       window.history.pushState({ sellerTab: nextTab }, "", target);
     }
+    productDetailSeqRef.current++;
+    setLoadingProductDetail(false);
+    setEditing(null);
     setRouteMessage(false);
     setRouteOrderNumber("");
     setSelectedDetail(null);
@@ -1325,38 +1349,44 @@ export function SellerDashboard({
 
   async function removeProduct(id: string) {
     if (!window.confirm("Delete this product? This cannot be undone.")) return;
-    const r = await fetch("/api/merchant?action=product&id=" + encodeURIComponent(id), {
-      method: "DELETE",
-      credentials: "same-origin",
-    });
-    const d = await readApiResponse(r);
-    if (!r.ok) {
-      setError(d.error || "Delete failed");
-      return;
+    setError("");
+    setNotice("");
+    try {
+      const r = await fetch("/api/merchant?action=product&id=" + encodeURIComponent(id), {
+        method: "DELETE",
+        credentials: "same-origin",
+      });
+      const d = await readApiResponse(r);
+      if (!r.ok) throw Error(d.error || "Delete failed");
+      await fetchMerchantProductsPage(0, productSearch, false);
+      setNotice("Product deleted.");
+    } catch (e: any) {
+      setError(e?.message || "Delete failed");
     }
-    await fetchMerchantProductsPage(0, productSearch, false);
-    setNotice("Product deleted.");
   }
 
   async function setStatus(id: string, active: boolean) {
-    const r = await fetch("/api/merchant?action=product-status", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "same-origin",
-      body: JSON.stringify({ id, active }),
-    });
-    const d = await readApiResponse(r);
-    if (!r.ok) {
-      setError(d.error || "Update failed");
-      return;
+    setError("");
+    setNotice("");
+    try {
+      const r = await fetch("/api/merchant?action=product-status", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ id, active }),
+      });
+      const d = await readApiResponse(r);
+      if (!r.ok) throw Error(d.error || "Update failed");
+      setSelectedDetail((current: any) =>
+        current?.type === "product" && current.data.id === id
+          ? { ...current, data: { ...current.data, active } }
+          : current
+      );
+      await fetchMerchantProductsPage(0, productSearch, false);
+      setNotice(active ? "Product published." : "Product hidden from your shop.");
+    } catch (e: any) {
+      setError(e?.message || "Update failed");
     }
-    setSelectedDetail((current: any) =>
-      current?.type === "product" && current.data.id === id
-        ? { ...current, data: { ...current.data, active } }
-        : current
-    );
-    await fetchMerchantProductsPage(0, productSearch, false);
-    setNotice(active ? "Product published." : "Product hidden from your shop.");
   }
 
   function toggleProductSelection(id: string) {
@@ -1496,51 +1526,58 @@ export function SellerDashboard({
   }
 
   async function updateDeliveryStatus(id: string, deliveryStatus: string) {
-    const r = await fetch("/api/merchant?action=order-delivery-status", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "same-origin",
-      body: JSON.stringify({ id, deliveryStatus }),
-    });
-    const d = await readApiResponse(r);
-    if (!r.ok) {
-      setError(d.error || "Delivery update failed");
-      return;
+    setError("");
+    setNotice("");
+    try {
+      const r = await fetch("/api/merchant?action=order-delivery-status", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ id, deliveryStatus }),
+      });
+      const d = await readApiResponse(r);
+      if (!r.ok) throw Error(d.error || "Delivery update failed");
+      setSelectedDetail((current: any) =>
+        current?.type === "order" && current.data.id === id
+          ? { ...current, data: { ...current.data, delivery_status: deliveryStatus } }
+          : current
+      );
+      await load();
+      setNotice("Delivery status updated. The buyer can now see this update.");
+    } catch (e: any) {
+      setError(e?.message || "Delivery update failed");
     }
-    setSelectedDetail((current: any) =>
-      current?.type === "order" && current.data.id === id
-        ? { ...current, data: { ...current.data, delivery_status: deliveryStatus } }
-        : current
-    );
-    await load();
-    setNotice("Delivery status updated. The buyer can now see this update.");
   }
 
   async function updateOrder(id: string, status: string) {
-    const r = await fetch("/api/merchant?action=order-status", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "same-origin",
-      body: JSON.stringify({ id, status }),
-    });
-    const d = await readApiResponse(r);
-    if (!r.ok) {
-      setError(d.error || "Update failed");
-      return;
+    setError("");
+    setNotice("");
+    try {
+      const r = await fetch("/api/merchant?action=order-status", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ id, status }),
+      });
+      const d = await readApiResponse(r);
+      if (!r.ok) throw Error(d.error || "Update failed");
+      setSelectedDetail((current: any) =>
+        current?.type === "order" && current.data.id === id
+          ? { ...current, data: { ...current.data, status } }
+          : current
+      );
+      await load();
+      setNotice("Order status updated.");
+    } catch (e: any) {
+      setError(e?.message || "Update failed");
     }
-    setSelectedDetail((current: any) =>
-      current?.type === "order" && current.data.id === id
-        ? { ...current, data: { ...current.data, status } }
-        : current
-    );
-    await load();
-    setNotice("Order status updated.");
   }
 
   async function saveSettings(e: any) {
     e.preventDefault();
     setSaving(true);
     setError("");
+    setNotice("");
     try {
       const r = await fetch("/api/merchant?action=settings", {
         method: "POST",
@@ -1556,6 +1593,9 @@ export function SellerDashboard({
       });
       const d = await readApiResponse(r);
       if (!r.ok) throw Error(d.error || "Settings save failed");
+      if (d.shop) {
+        setShop((current: any) => (current ? { ...current, ...d.shop } : d.shop));
+      }
       const fieldErrors = d.errors && Object.keys(d.errors).length
         ? Object.entries(d.errors).map(([field, message]) => field + ": " + message).join(" · ")
         : "";
@@ -3712,7 +3752,7 @@ export function SellerDashboard({
                     <button
                       type="button"
                       className="seller-secondary-btn"
-                      onClick={() => load()}
+                      onClick={() => load().catch((e) => setError(e.message))}
                     >
                       <RefreshCw size={14} /> Refresh
                     </button>
@@ -3811,24 +3851,51 @@ export function SellerDashboard({
                     <article>
                       <Wallet />
                       <strong>Merchant collection destination</strong>
-                      {payoutForm.tillPartyB || payoutForm.paybillPartyB ? (
+                      {payoutLoadError ? (
+                        <>
+                          <span>{payoutLoadError}</span>
+                          <div style={{ marginTop: 8 }}>
+                            <button
+                              type="button"
+                              className="seller-secondary-btn"
+                              onClick={() => load().catch((e) => setError(e.message))}
+                            >
+                              <RefreshCw size={14} /> Retry
+                            </button>
+                          </div>
+                        </>
+                      ) : savedPayout && (savedPayout.tillPartyB || savedPayout.paybillPartyB) ? (
                         <>
                           <span>
-                            {payoutForm.tillPartyB
-                              ? "Till / Buy Goods: " + payoutForm.tillPartyB
+                            {savedPayout.tillPartyB
+                              ? "Till / Buy Goods: " + savedPayout.tillPartyB
                               : ""}
-                            {payoutForm.tillPartyB && payoutForm.paybillPartyB ? " · " : ""}
-                            {payoutForm.paybillPartyB
-                              ? "PayBill: " + payoutForm.paybillPartyB
+                            {savedPayout.tillPartyB && savedPayout.paybillPartyB ? " · " : ""}
+                            {savedPayout.paybillPartyB
+                              ? "PayBill: " +
+                                savedPayout.paybillPartyB +
+                                (savedPayout.accountReference
+                                  ? " (" + savedPayout.accountReference + ")"
+                                  : "")
                               : ""}
                           </span>
                           <span>
                             Default for new checkouts:{" "}
-                            {payoutForm.defaultPayoutMethod === "paybill"
+                            {savedPayout.defaultPayoutMethod === "paybill"
                               ? "PayBill"
                               : "Till / Buy Goods"}
                           </span>
-                          <em className="seller-configured-label">Destination saved</em>
+                          <em className="seller-configured-label">
+                            {savedPayout.tillPartyB !==
+                              String(payoutForm.tillPartyB || "").replace(/\s+/g, "") ||
+                            savedPayout.paybillPartyB !==
+                              String(payoutForm.paybillPartyB || "").replace(/\s+/g, "") ||
+                            savedPayout.accountReference !==
+                              String(payoutForm.accountReference || "").trim() ||
+                            savedPayout.defaultPayoutMethod !== payoutForm.defaultPayoutMethod
+                              ? "Destination saved (unsaved edits below)"
+                              : "Destination saved"}
+                          </em>
                         </>
                       ) : (
                         <>
@@ -3852,20 +3919,79 @@ export function SellerDashboard({
                     className="seller-editor"
                     onSubmit={async (e) => {
                       e.preventDefault();
-                      setSaving(true);
+                      const tillPartyB = String(payoutForm.tillPartyB || "").replace(/\s+/g, "");
+                      const paybillPartyB = String(payoutForm.paybillPartyB || "").replace(/\s+/g, "");
+                      const accountReference = String(payoutForm.accountReference || "").trim();
+                      const defaultPayoutMethod =
+                        payoutForm.defaultPayoutMethod === "paybill" ? "paybill" : "till";
                       setError("");
+                      setNotice("");
+                      if (!tillPartyB && !paybillPartyB) {
+                        setError("Enter at least one Till or PayBill destination.");
+                        return;
+                      }
+                      if (tillPartyB && !/^\d{5,12}$/.test(tillPartyB)) {
+                        setError("Enter a valid Till number (5–12 digits).");
+                        return;
+                      }
+                      if (paybillPartyB && !/^\d{5,12}$/.test(paybillPartyB)) {
+                        setError("Enter a valid PayBill number (5–12 digits).");
+                        return;
+                      }
+                      if (paybillPartyB && !/^[A-Za-z0-9-]{1,32}$/.test(accountReference)) {
+                        setError(
+                          "Enter the account number/reference required by the PayBill (letters, numbers or hyphens only)."
+                        );
+                        return;
+                      }
+                      if (defaultPayoutMethod === "till" && !tillPartyB) {
+                        setError("Add a Till number or choose PayBill as the default.");
+                        return;
+                      }
+                      if (defaultPayoutMethod === "paybill" && !paybillPartyB) {
+                        setError("Add a PayBill number or choose Till as the default.");
+                        return;
+                      }
+                      setSaving(true);
                       try {
                         const r = await fetch("/api/merchant?action=payout-settings", {
                           method: "POST",
                           headers: { "Content-Type": "application/json" },
                           credentials: "same-origin",
-                          body: JSON.stringify(payoutForm),
+                          body: JSON.stringify({
+                            tillPartyB,
+                            paybillPartyB,
+                            accountReference,
+                            defaultPayoutMethod,
+                          }),
                         });
                         const d = await readApiResponse(r);
                         if (!r.ok) throw Error(d.error || "Could not save payout destinations");
+                        const nextSaved = {
+                          tillPartyB: d.tillPartyB ?? tillPartyB,
+                          paybillPartyB: d.paybillPartyB ?? paybillPartyB,
+                          accountReference: d.accountReference ?? (paybillPartyB ? accountReference : ""),
+                          defaultPayoutMethod:
+                            d.defaultPayoutMethod === "paybill" ? "paybill" : "till",
+                          partyB:
+                            d.partyB ??
+                            (defaultPayoutMethod === "paybill" ? paybillPartyB : tillPartyB),
+                        };
+                        setSavedPayout(nextSaved);
+                        setPayoutForm(nextSaved);
+                        setPayoutLoadError("");
+                        setPaymentPromptMethod(nextSaved.defaultPayoutMethod);
+                        setCredentialForm((v: any) => ({
+                          ...v,
+                          accountType:
+                            d.accountType ||
+                            (nextSaved.defaultPayoutMethod === "paybill"
+                              ? "CustomerPayBillOnline"
+                              : "CustomerBuyGoodsOnline"),
+                        }));
                         setNotice(
                           "Payout destinations saved. Default: " +
-                            (d.defaultPayoutMethod === "paybill" ? "PayBill" : "Till") +
+                            (nextSaved.defaultPayoutMethod === "paybill" ? "PayBill" : "Till") +
                             "."
                         );
                       } catch (err: any) {
@@ -3883,11 +4009,13 @@ export function SellerDashboard({
                       Till Party B
                       <input
                         inputMode="numeric"
-                        pattern="[0-9]{5,12}"
                         placeholder="Enter merchant Till number"
                         value={payoutForm.tillPartyB}
                         onChange={(e) =>
-                          setPayoutForm({ ...payoutForm, tillPartyB: e.target.value })
+                          setPayoutForm({
+                            ...payoutForm,
+                            tillPartyB: e.target.value.replace(/\s+/g, ""),
+                          })
                         }
                       />
                       <small>Buy Goods destination. You can save this alongside a PayBill.</small>
@@ -3896,11 +4024,13 @@ export function SellerDashboard({
                       PayBill Party B
                       <input
                         inputMode="numeric"
-                        pattern="[0-9]{5,12}"
                         placeholder="Enter merchant PayBill number"
                         value={payoutForm.paybillPartyB}
                         onChange={(e) =>
-                          setPayoutForm({ ...payoutForm, paybillPartyB: e.target.value })
+                          setPayoutForm({
+                            ...payoutForm,
+                            paybillPartyB: e.target.value.replace(/\s+/g, ""),
+                          })
                         }
                       />
                       <small>PayBill destination. It does not overwrite the Till.</small>
@@ -4138,6 +4268,8 @@ export function SellerDashboard({
                     onSubmit={async (e) => {
                       e.preventDefault();
                       setSaving(true);
+                      setError("");
+                      setNotice("");
                       try {
                         const r = await fetch("/api/merchant?action=api-credentials", {
                           method: "POST",
@@ -4285,6 +4417,8 @@ export function SellerDashboard({
                     onSubmit={async (e) => {
                       e.preventDefault();
                       setSaving(true);
+                      setError("");
+                      setNotice("");
                       try {
                         const r = await fetch("/api/merchant?action=ticket", {
                           method: "POST",
@@ -4356,6 +4490,12 @@ export function SellerDashboard({
                           <small>
                             {t.category} · {t.status}
                           </small>
+                          {t.message && <p className="seller-muted">{t.message}</p>}
+                          {t.response && (
+                            <p className="seller-muted">
+                              <strong>Support response:</strong> {t.response}
+                            </p>
+                          )}
                         </div>
                         <time>{new Date(t.created_at).toLocaleString("en-KE")}</time>
                       </div>
@@ -4414,6 +4554,7 @@ export function SellerDashboard({
                           e.preventDefault();
                           setSaving(true);
                           setError("");
+                          setNotice("");
                           try {
                             const r = await fetch("/api/merchant?action=profile", {
                               method: "POST",
@@ -4423,10 +4564,13 @@ export function SellerDashboard({
                             });
                             const d = await readApiResponse(r);
                             if (!r.ok) throw Error(d.error || "Profile update failed");
+                            if (d.profile) {
+                              setProfile((current: any) => ({ ...current, ...d.profile }));
+                            }
                             setUser((current: any) => ({
                               ...current,
-                              displayName: profile.displayName ?? current?.displayName,
-                              phone: profile.phone ?? current?.phone,
+                              displayName: d.profile?.displayName ?? profile.displayName ?? current?.displayName,
+                              phone: d.profile?.phone ?? profile.phone ?? current?.phone,
                             }));
                             const fieldErrors = d.errors && Object.keys(d.errors).length
                               ? Object.entries(d.errors).map(([field, message]) => field + ": " + message).join(" · ")
@@ -4522,8 +4666,13 @@ export function SellerDashboard({
                           e.preventDefault();
                           const form = e.currentTarget;
                           const data = new FormData(form);
-                          setSaving(true);
                           setError("");
+                          setNotice("");
+                          if (data.get("newPassword") !== data.get("confirmPassword")) {
+                            setError("New password and confirmation do not match.");
+                            return;
+                          }
+                          setSaving(true);
                           try {
                             const r = await fetch("/api/auth?action=change-password", {
                               method: "POST",
@@ -5017,15 +5166,19 @@ export function SellerDashboard({
                   checkoutPlanId={subscriptionCheckoutPlanId}
                   onCheckout={openSubscriptionCheckout}
                   onBack={closeSubscriptionCheckout}
-                  onRefresh={() =>
-                    fetch("/api/merchant?action=subscription", {
-                      credentials: "same-origin",
-                      cache: "no-store",
-                    })
-                      .then(readApiResponse)
-                      .then((d) => setSubscriptionData(d))
-                      .catch((e) => setError(e.message))
-                  }
+                  onRefresh={async () => {
+                    try {
+                      const r = await fetch("/api/merchant?action=subscription", {
+                        credentials: "same-origin",
+                        cache: "no-store",
+                      });
+                      const d = await readApiResponse(r);
+                      if (!r.ok) throw Error(d.error || "Could not refresh subscription status.");
+                      setSubscriptionData(d);
+                    } catch (e: any) {
+                      setError(e.message);
+                    }
+                  }}
                 />
               )}
 

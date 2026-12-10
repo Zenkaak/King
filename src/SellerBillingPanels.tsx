@@ -152,6 +152,7 @@ export function SellerSubscriptionsPanel({
       if (!r.ok) throw Error(d.error || "Could not save billing email.");
       setBillingEmail(d.billingEmail || value);
       setMessage("Billing email saved for this shop.");
+      onRefresh();
     } catch (e: any) {
       setError(e.message || "Could not save billing email.");
     } finally {
@@ -723,14 +724,19 @@ export function SellerPaystackPanel() {
               <input
                 type="password"
                 autoComplete="off"
-                required
+                required={!config?.ownCredentialsConfigured}
                 value={secret}
                 onChange={(e) => setSecret(e.target.value)}
-                placeholder="sk_test_… or sk_live_…"
+                placeholder={
+                  config?.ownCredentialsConfigured
+                    ? "Saved securely — enter a new key only to replace it"
+                    : "sk_test_… or sk_live_…"
+                }
               />
               <small>
                 Stored encrypted. The key is checked using Paystack&apos;s balance endpoint; no
-                payment or transfer is initiated. Never share this key in chat.
+                payment or transfer is initiated. Leave blank to keep your saved key when updating
+                your email.
               </small>
             </label>
           </>
