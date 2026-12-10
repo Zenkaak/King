@@ -1909,7 +1909,7 @@ if(req.method==='POST'&&action==='subscription-paystack'){
     catch(e:any){errors.avatarUrl=String(e?.message||'Could not save profile photo.').slice(0,180);}
    }
    if(!savedFields.length&&!Object.keys(errors).length)return send(res,400,{error:'No profile fields were provided.'});
-   if(savedFields.length)await audit(sql,me.tenant_id,me.user_id,'profile.updated','user',me.user_id,{savedFields});
+   if(savedFields.length){try{await audit(sql,me.tenant_id,me.user_id,'profile.updated','user',me.user_id,{savedFields});}catch{}}
    return send(res,200,{ok:Object.keys(errors).length===0,savedFields,errors});
   }
 
