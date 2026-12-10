@@ -4,7 +4,7 @@ import { storefrontCategories } from './storefrontCatalog';
 import { type LiveProduct } from './storefrontMedia';
 import { StorefrontImage } from './StorefrontImage';
 import { StorefrontHeroCarousel } from './StorefrontHeroCarousel';
-import { MobileFullscreenPwaBanner, OfflineIndicator, PWAInstallButton } from './PwaInstall';
+import { MobileFullscreenPwaBanner, OfflineIndicator, PWAInstallButton, useIsStandaloneApp } from './PwaInstall';
 import './storefront-redesign.css';
 import { FloatingAssistant } from './FloatingAssistant';
 import { applyStorefrontSeo } from './storefrontSeo';
@@ -108,13 +108,22 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
     document.addEventListener('keydown',closeOnEscape);
     return()=>document.removeEventListener('keydown',closeOnEscape);
   },[mobileSidebarOpen,desktopSidebarOpen,buyerMobileNavOpen]);
-  const [isFullscreen,setIsFullscreen]=useState(false);
+  const isStandaloneApp=useIsStandaloneApp();
+  const [isFullscreen,setIsFullscreen]=useState(true);
+  const effectiveFullscreen=isStandaloneApp||isFullscreen;
   useEffect(()=>{
-    const syncFullscreen=()=>setIsFullscreen(Boolean(document.fullscreenElement));
+    const syncFullscreen=()=>{
+      if(isStandaloneApp){
+        setIsFullscreen(true);
+        return;
+      }
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
     document.addEventListener('fullscreenchange',syncFullscreen);
     return()=>document.removeEventListener('fullscreenchange',syncFullscreen);
-  },[]);
+  },[isStandaloneApp]);
   const toggleFullscreen=async()=>{
+    if(isStandaloneApp)return;
     const next=!isFullscreen;
     setIsFullscreen(next);
     try{
@@ -747,6 +756,11 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
       </form>
      )}
      <div className="sf-header-actions">
+      {!isStandaloneApp&&(
+       <button type="button" className="sf-header-action sf-fullscreen-btn" onClick={()=>{void toggleFullscreen();}} aria-label={effectiveFullscreen?'Exit app mode':'App mode'} aria-pressed={effectiveFullscreen} title={effectiveFullscreen?'Exit app mode':'App mode'}>
+        {effectiveFullscreen?<Minimize2 size={18}/>:<Maximize2 size={18}/>}
+       </button>
+      )}
       <button type="button" className="sf-header-action" onClick={()=>{setBuyerReturnPage('account');navigateBuyerPage(buyerCustomer?'account':'buyer-login')}} aria-label={buyerCustomer?'My account':'Account'} title={buyerCustomer?'My account':'Sign in'}>
        {buyerCustomer?<UserCheck size={22}/>:<UserRound size={22}/>}
       </button>
@@ -759,7 +773,7 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
      </div>
     </div>
    </header>
-   <MobileFullscreenPwaBanner isFullscreen={isFullscreen} onEnterFullscreen={()=>{void toggleFullscreen();}} shopName={shop?.name}/>
+   <MobileFullscreenPwaBanner isFullscreen={effectiveFullscreen} onEnterFullscreen={isStandaloneApp?undefined:()=>{void toggleFullscreen();}} shopName={shop?.name}/>
    {buyerNotificationsOpen&&buyerCustomer&&(
     <section className="sf-popover" aria-label="Recent notifications">
      <div className="sf-popover-head">
@@ -928,8 +942,8 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
    onOpenChat={(token,orderNumber,orderId)=>{setChatToken(token||'');setChatOrderId(orderId||'');setChatOrderNumber(orderNumber);setChatMessages([]);setChatAttachments([]);setChatOrder(null);setChatDraft('');setChatError('');}}
    onOrderCreated={(token,orderNumber)=>{setChatToken(token);setChatOrderId('');setChatOrderNumber(orderNumber);setChatError('');}}
    theme={buyerTheme}
-   isFullscreen={isFullscreen}
-   onToggleFullscreen={()=>{void toggleFullscreen();}}
+   isFullscreen={effectiveFullscreen}
+   onToggleFullscreen={isStandaloneApp?undefined:()=>{void toggleFullscreen();}}
   />
  );
 
@@ -940,7 +954,7 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
  const totalCollectionCount=collectionKey==='featured-products'?collectionSorted.length:Math.max(collectionSorted.length,catalogueTotal);
 
  return (
-  <main className="sf-shell" data-store-theme="marketplace" data-sf-theme={buyerTheme} data-fullscreen={isFullscreen?'true':undefined} style={{'--store-accent':(!shop?.theme||['#7c3aed','#e47a13','#c85a17'].includes(shop.theme.toLowerCase()))?'#0068B5':shop.theme} as any}>
+  <main className="sf-shell" data-store-theme="marketplace" data-sf-theme={buyerTheme} data-fullscreen={effectiveFullscreen?'true':undefined} style={{'--store-accent':(!shop?.theme||['#7c3aed','#e47a13','#c85a17'].includes(shop.theme.toLowerCase()))?'#0068B5':shop.theme} as any}>
    {isBuyerAccountRoute?(
     <>
      <header className="sf-account-topbar">
@@ -954,9 +968,11 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
        </button>
       </div>
       <div className="sf-account-topbar-right">
-       <button type="button" className="sf-header-action sf-fullscreen-btn" onClick={()=>{void toggleFullscreen();}} aria-label={isFullscreen?'Exit full screen':'Full screen display'} aria-pressed={isFullscreen} title={isFullscreen?'Exit full screen':'Full screen display'}>
-        {isFullscreen?<Minimize2 size={18}/>:<Maximize2 size={18}/>}
-       </button>
+       {!isStandaloneApp&&(
+        <button type="button" className="sf-header-action sf-fullscreen-btn" onClick={()=>{void toggleFullscreen();}} aria-label={effectiveFullscreen?'Exit app mode':'App mode'} aria-pressed={effectiveFullscreen} title={effectiveFullscreen?'Exit app mode':'App mode'}>
+         {effectiveFullscreen?<Minimize2 size={18}/>:<Maximize2 size={18}/>}
+        </button>
+       )}
        <button type="button" className="sf-btn sf-btn-secondary sf-account-back-btn" onClick={()=>navigateBuyerPage('store')} aria-label="Back to shop">
         <Store size={15}/>
         <span className="sf-account-back-full">Back to shop</span>
@@ -977,7 +993,7 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
        </button>
       </div>
      </header>
-     <MobileFullscreenPwaBanner isFullscreen={isFullscreen} onEnterFullscreen={()=>{void toggleFullscreen();}} shopName={shop?.name}/>
+     <MobileFullscreenPwaBanner isFullscreen={effectiveFullscreen} onEnterFullscreen={isStandaloneApp?undefined:()=>{void toggleFullscreen();}} shopName={shop?.name}/>
      {buyerMobileNavOpen&&<button type="button" className="sf-scrim" aria-label="Close account navigation" onClick={()=>setBuyerMobileNavOpen(false)}/>}
      <div className="sf-account-frame">
       <aside className={'sf-account-sidebar'+(buyerMobileNavOpen?' is-open':'')} aria-label="Buyer account navigation">

@@ -10,7 +10,7 @@ let capturedPrompt: BeforeInstallPromptEvent | null = null;
 let installedFlag = false;
 const listeners = new Set<() => void>();
 
-function isDisplayModeStandaloneOrFullscreen(): boolean {
+export function isDisplayModeStandaloneOrFullscreen(): boolean {
   if (typeof window === 'undefined') return false;
   try {
     return (
@@ -21,6 +21,25 @@ function isDisplayModeStandaloneOrFullscreen(): boolean {
   } catch {
     return false;
   }
+}
+
+export function useIsStandaloneApp(): boolean {
+  const [isStandalone, setIsStandalone] = useState<boolean>(() => isDisplayModeStandaloneOrFullscreen());
+
+  useEffect(() => {
+    const sync = () => setIsStandalone(isDisplayModeStandaloneOrFullscreen());
+    sync();
+    const standaloneMq = window.matchMedia?.('(display-mode: standalone)');
+    const fullscreenMq = window.matchMedia?.('(display-mode: fullscreen)');
+    standaloneMq?.addEventListener?.('change', sync);
+    fullscreenMq?.addEventListener?.('change', sync);
+    return () => {
+      standaloneMq?.removeEventListener?.('change', sync);
+      fullscreenMq?.removeEventListener?.('change', sync);
+    };
+  }, []);
+
+  return isStandalone;
 }
 
 function notifyListeners() {
