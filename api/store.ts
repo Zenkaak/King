@@ -1878,17 +1878,39 @@ if(req.method==='POST'&&action==='subscription-paystack'){
    return send(res,200,{profile:{displayName:rows[0]?.display_name||'',email:rows[0]?.email||'',phone:rows[0]?.phone||'',avatarUrl:resolveMediaUrl(String(rows[0]?.avatar_url||''))}});
   }
   if(req.method==='POST'&&action==='profile'){
-   const b=req.body||{},name=String(b.displayName||'').trim().slice(0,100),email=String(b.email||'').trim().toLowerCase().slice(0,254),avatar=normalizeTenantMediaRef(String(b.avatarUrl||'').trim(),me.tenant_id);
-   if(name.length<2)return send(res,400,{error:'Enter your full name.'});
-   if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return send(res,400,{error:'Enter a valid email address.'});
-   const isTenantObject=avatar.startsWith('neon-object:'+me.tenant_id+'/avatars/');
-   const isDataUrl=avatar.startsWith('data:image/');
-   if(isDataUrl&&avatar.length>280000)return send(res,400,{error:'Profile image is too large. Choose a smaller image.'});
-   if(avatar&&avatar.length>2048&&!isDataUrl)return send(res,400,{error:'Profile image URL is too long.'});
-   if(avatar&&!isTenantObject&&!/^https:\/\//.test(avatar)&&!/^data:image\/(png|jpeg|webp);base64,/.test(avatar))return send(res,400,{error:'Use a PNG, JPEG or WebP profile image.'});
-   await sql`UPDATE public.users SET display_name=${name},email=${email||null},avatar_url=${avatar||null},updated_at=now() WHERE id=${me.user_id}`;
-   await audit(sql,me.tenant_id,me.user_id,'profile.updated','user',me.user_id,{name,email:email||null,avatarUpdated:!!avatar});
-   return send(res,200,{ok:true});
+   const b=req.body||{},savedFields:string[]=[],errors:Record<string,string>={};
+   const has=(key:string)=>Object.prototype.hasOwnProperty.call(b,key);
+   if(has('displayName')){
+    const name=String(b.displayName||'').trim().slice(0,100);
+    if(name.length<2)errors.displayName='Enter your full name.';
+    else try{await sql`UPDATE public.users SET display_name=${name},updated_at=now() WHERE id=${me.user_id}`;savedFields.push('displayName');}
+    catch(e:any){errors.displayName=String(e?.message||'Could not save full name.').slice(0,180);}
+   }
+   if(has('email')){
+    const email=String(b.email||'').trim().toLowerCase().slice(0,254);
+    if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))errors.email='Enter a valid email address.';
+    else try{await sql`UPDATE public.users SET email=${email||null},updated_at=now() WHERE id=${me.user_id}`;savedFields.push('email');}
+    catch(e:any){errors.email=String(e?.message||'Could not save email address.').slice(0,180);}
+   }
+   if(has('phone')){
+    const phoneRaw=String(b.phone||'').trim(),phone=phoneRaw?normalizePhone(phoneRaw):'';
+    if(phoneRaw&&!phone)errors.phone='Enter a valid Kenyan mobile number.';
+    else try{await sql`UPDATE public.users SET phone=${phone||null},updated_at=now() WHERE id=${me.user_id}`;savedFields.push('phone');}
+    catch(e:any){errors.phone=String(e?.message||'Could not save phone number.').slice(0,180);}
+   }
+   if(has('avatarUrl')){
+    const avatar=normalizeTenantMediaRef(String(b.avatarUrl||'').trim(),me.tenant_id);
+    const isTenantObject=avatar.startsWith('neon-object:'+me.tenant_id+'/avatars/');
+    const isDataUrl=avatar.startsWith('data:image/');
+    if(isDataUrl&&avatar.length>280000)errors.avatarUrl='Profile image is too large. Choose a smaller image.';
+    else if(avatar&&avatar.length>2048&&!isDataUrl)errors.avatarUrl='Profile image URL is too long.';
+    else if(avatar&&!isTenantObject&&!/^https:\/\//.test(avatar)&&!/^data:image\/(png|jpeg|webp);base64,/.test(avatar))errors.avatarUrl='Use a PNG, JPEG or WebP profile image.';
+    else try{await sql`UPDATE public.users SET avatar_url=${avatar||null},updated_at=now() WHERE id=${me.user_id}`;savedFields.push('avatarUrl');}
+    catch(e:any){errors.avatarUrl=String(e?.message||'Could not save profile photo.').slice(0,180);}
+   }
+   if(!savedFields.length&&!Object.keys(errors).length)return send(res,400,{error:'No profile fields were provided.'});
+   if(savedFields.length)await audit(sql,me.tenant_id,me.user_id,'profile.updated','user',me.user_id,{savedFields});
+   return send(res,200,{ok:Object.keys(errors).length===0,savedFields,errors});
   }
 
   if(req.method==='POST'&&action==='settings'){
