@@ -8,7 +8,8 @@ const STALE_CACHE_PREFIX = 'dasnet-storefront-cache-';
 
 async function recoverStaleApp() {
   try {
-    if (sessionStorage.getItem(PRELOAD_RELOAD_KEY)) return;
+    const prev = Number(sessionStorage.getItem(PRELOAD_RELOAD_KEY) || 0);
+    if (prev && Date.now() - prev < 30000) return;
     sessionStorage.setItem(PRELOAD_RELOAD_KEY, String(Date.now()));
   } catch {
     window.location.reload();
@@ -32,13 +33,19 @@ async function recoverStaleApp() {
 
     if ('serviceWorker' in navigator) {
       const registrations = await navigator.serviceWorker.getRegistrations();
-      await Promise.all(registrations.map((registration) => registration.update().catch(() => undefined)));
+      await Promise.all(registrations.map((registration) => registration.unregister().catch(() => false)));
     }
   } catch (error) {
     console.warn('Automatic storefront recovery could not clear every cache:', error);
   }
 
-  window.location.reload();
+  try {
+    const url = new URL(window.location.href);
+    url.searchParams.set('_cb', String(Date.now()));
+    window.location.replace(url.toString());
+  } catch {
+    window.location.reload();
+  }
 }
 
 window.addEventListener('vite:preloadError', (event) => {
@@ -141,6 +148,22 @@ class AppErrorBoundary extends React.Component<{ children: React.ReactNode }, Er
     return this.props.children;
   }
 }
+
+(window as unknown as { __dasmarketBootMounted?: boolean }).__dasmarketBootMounted = true;
+document.documentElement.classList.remove('sf-boot');
+try {
+  const cleanUrl = new URL(window.location.href);
+  if (cleanUrl.searchParams.has('_cb')) {
+    cleanUrl.searchParams.delete('_cb');
+    window.history.replaceState(window.history.state, '', cleanUrl.toString());
+  }
+  window.setTimeout(() => {
+    try {
+      sessionStorage.removeItem('dasmarket-boot-retry');
+      sessionStorage.removeItem(PRELOAD_RELOAD_KEY);
+    } catch {}
+  }, 4000);
+} catch {}
 
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

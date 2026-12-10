@@ -12,11 +12,15 @@ const listeners = new Set<() => void>();
 
 function isDisplayModeStandaloneOrFullscreen(): boolean {
   if (typeof window === 'undefined') return false;
-  return (
-    window.matchMedia('(display-mode: standalone)').matches ||
-    window.matchMedia('(display-mode: fullscreen)').matches ||
-    (window.navigator as unknown as { standalone?: boolean }).standalone === true
-  );
+  try {
+    return (
+      Boolean(window.matchMedia?.('(display-mode: standalone)').matches) ||
+      Boolean(window.matchMedia?.('(display-mode: fullscreen)').matches) ||
+      (window.navigator as unknown as { standalone?: boolean }).standalone === true
+    );
+  } catch {
+    return false;
+  }
 }
 
 function notifyListeners() {

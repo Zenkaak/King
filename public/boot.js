@@ -99,7 +99,146 @@
       if (tc) tc.setAttribute('content', '#fafafa');
     }
 
+    var BOOT_RETRY_KEY = 'dasmarket-boot-retry';
+    var GOOGLE_FONTS_URL =
+      'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&family=Manrope:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap';
+
+    var loadFontsAsync = function () {
+      try {
+        if (document.querySelector('link[data-dasnet-fonts="1"]')) return;
+        var fontLink = document.createElement('link');
+        fontLink.rel = 'stylesheet';
+        fontLink.href = GOOGLE_FONTS_URL;
+        fontLink.setAttribute('data-dasnet-fonts', '1');
+        document.head.appendChild(fontLink);
+      } catch (e) {}
+    };
+
+    var clearSwAndCaches = function () {
+      var tasks = [];
+      try {
+        if ('caches' in window) {
+          tasks.push(
+            caches.keys().then(function (names) {
+              return Promise.all(
+                names
+                  .filter(function (name) {
+                    return /workbox-precache|workbox-runtime|vite-pwa/i.test(name);
+                  })
+                  .map(function (name) {
+                    return caches.delete(name);
+                  }),
+              );
+            }),
+          );
+        }
+      } catch (e) {}
+      try {
+        if ('serviceWorker' in navigator) {
+          tasks.push(
+            navigator.serviceWorker.getRegistrations().then(function (regs) {
+              return Promise.all(
+                regs.map(function (reg) {
+                  return reg.unregister().catch(function () {
+                    return false;
+                  });
+                }),
+              );
+            }),
+          );
+        }
+      } catch (e) {}
+      return Promise.all(tasks);
+    };
+
+    var hardRefreshApp = function () {
+      clearSwAndCaches().finally(function () {
+        try {
+          var url = new URL(window.location.href);
+          url.searchParams.set('_cb', String(Date.now()));
+          window.location.replace(url.toString());
+        } catch (e) {
+          window.location.reload();
+        }
+      });
+    };
+
+    var showBootRecoveryBanner = function (reasonText) {
+      try {
+        if (window.__dasmarketBootMounted) return;
+        var shell = document.querySelector('.sf-boot-shell');
+        if (!shell || shell.querySelector('.sf-boot-recovery')) return;
+        var bar = document.createElement('div');
+        bar.className = 'sf-boot-recovery';
+        bar.setAttribute('role', 'status');
+        bar.style.cssText =
+          'max-width:1280px;margin:12px auto 0;padding:12px 16px;background:#fff;border:1px solid rgba(15,23,42,.14);border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;box-shadow:0 6px 18px rgba(15,23,42,.08);font-size:13px;color:#0a1628';
+        var copy = document.createElement('span');
+        copy.textContent =
+          reasonText || 'Storefront is taking longer than usual to load. Refresh to get the latest version.';
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = 'Refresh store';
+        btn.style.cssText =
+          'border:0;border-radius:8px;background:#0068B5;color:#fff;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap';
+        btn.addEventListener('click', function () {
+          btn.disabled = true;
+          btn.textContent = 'Refreshing...';
+          hardRefreshApp();
+        });
+        bar.appendChild(copy);
+        bar.appendChild(btn);
+        var body = shell.querySelector('.sf-boot-body');
+        if (body) {
+          body.insertBefore(bar, body.firstChild);
+        } else {
+          shell.insertBefore(bar, shell.firstChild);
+        }
+      } catch (e) {}
+    };
+
+    var tryAutoRecoverBoot = function (reasonText) {
+      if (window.__dasmarketBootMounted) return;
+      try {
+        var lastRetry = Number(sessionStorage.getItem(BOOT_RETRY_KEY) || 0);
+        if (!lastRetry || Date.now() - lastRetry > 30000) {
+          sessionStorage.setItem(BOOT_RETRY_KEY, String(Date.now()));
+          hardRefreshApp();
+          return;
+        }
+      } catch (e) {}
+      showBootRecoveryBanner(reasonText);
+    };
+
+    window.addEventListener(
+      'error',
+      function (event) {
+        if (window.__dasmarketBootMounted) return;
+        var target = event && event.target;
+        var tag = target && target.tagName ? String(target.tagName).toUpperCase() : '';
+        var src = (target && (target.src || target.href)) || '';
+        if ((tag === 'SCRIPT' || tag === 'LINK') && /\/assets\//i.test(src)) {
+          tryAutoRecoverBoot('A new store update is ready. Tap Refresh to load it.');
+        }
+      },
+      true,
+    );
+
+    window.addEventListener('unhandledrejection', function (event) {
+      if (window.__dasmarketBootMounted) return;
+      var msg = String((event && event.reason && (event.reason.message || event.reason)) || '');
+      if (/dynamically imported module|failed to fetch|loading chunk|preload/i.test(msg)) {
+        tryAutoRecoverBoot('A new store update is ready. Tap Refresh to load it.');
+      }
+    });
+
+    window.setTimeout(function () {
+      if (window.__dasmarketBootMounted) return;
+      tryAutoRecoverBoot('Still loading KINGSLEY COLLECTION. Check your connection or tap Refresh.');
+    }, 10000);
+
     var mountSkeleton = function () {
+      loadFontsAsync();
       if (!document.documentElement.classList.contains('sf-boot')) return;
       var root = document.getElementById('root');
       if (!root || root.children.length) return;

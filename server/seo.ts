@@ -997,7 +997,7 @@ export async function handleSeoHtmlRequest(req: any, res: any): Promise<void> {
   const rawHtml = await fs.readFile(templatePath, 'utf-8');
   const html = await applyServerSeoToHtml(rawHtml, req);
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
+  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=0, must-revalidate');
   res.setHeader('Vary', 'Host');
   if (String(req?.method || 'GET').toUpperCase() === 'HEAD') {
     res.status(200).end();

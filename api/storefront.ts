@@ -369,8 +369,9 @@ export default async function handler(req:any,res:any){
   res.setHeader('Cache-Control',customHost?'private, max-age=30, stale-while-revalidate=120':'public, max-age=30, s-maxage=120, stale-while-revalidate=300');
   return send(res,200,payload);
  }catch(error:any){
-  if(error?.message==='DB_CONFIG'||/ECONNREFUSED|ETIMEDOUT|ENOTFOUND|CONNECT_TIMEOUT/i.test(String(error?.code||error?.message||''))){
-   console.warn('storefront API using in-memory fallback:',error?.message||error?.code||'DB unavailable');
+  const errSig=String(error?.code||error?.cause?.code||error?.message||error?.cause?.message||'');
+  if(error?.message==='DB_CONFIG'||/ECONNREFUSED|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|EHOSTUNREACH|ENETUNREACH|ECONNRESET|CONNECTION_ENDED|CONNECTION_CLOSED|CONNECT_TIMEOUT/i.test(errSig)){
+   console.warn('storefront API using in-memory fallback:',errSig||'DB unavailable');
    return handleMockStorefront(req,res);
   }
   console.error('storefront API error',error);
