@@ -882,18 +882,35 @@ export function StorefrontFlow({
       .then((data) => {
         if (!live || !data.preference) return;
         const p = data.preference;
-        setDeliveryMethod((current) => (deliveryCounty || deliveryAddress || pickupStation ? current : p.deliveryMethod === 'home' ? 'home' : 'pickup'));
+        const hasDraftLocation = Boolean(
+          initialDraft.deliveryCounty ||
+            initialDraft.deliverySubCounty ||
+            initialDraft.deliveryEstate ||
+            initialDraft.deliveryAddress ||
+            initialDraft.pickupStation,
+        );
+        if (!initialDraft.deliveryMethod && !hasDraftLocation) {
+          setDeliveryMethod(p.deliveryMethod === 'home' ? 'home' : 'pickup');
+          setAddrMethod(p.deliveryMethod === 'home' ? 'home' : 'pickup');
+        }
         setDeliveryCounty((current) => current || p.deliveryCounty || '');
         setDeliverySubCounty((current) => current || p.deliverySubCounty || '');
         setDeliveryEstate((current) => current || p.deliveryEstate || '');
-        setDeliveryAddress((current) => current || p.deliveryAddress || initialCustomerAddress);
+        setDeliveryAddress((current) =>
+          !initialDraft.deliveryAddress && p.deliveryAddress
+            ? p.deliveryAddress
+            : current || p.deliveryAddress || initialCustomerAddress,
+        );
         setDeliveryDirections((current) => current || p.deliveryDirections || '');
         setPickupStation((current) => current || p.pickupStation || '');
-        setAddrMethod((current) => (addrCounty || addrAddress || addrPickupStation ? current : p.deliveryMethod === 'home' ? 'home' : 'pickup'));
         setAddrCounty((current) => current || p.deliveryCounty || '');
         setAddrSubCounty((current) => current || p.deliverySubCounty || '');
         setAddrEstate((current) => current || p.deliveryEstate || '');
-        setAddrAddress((current) => current || p.deliveryAddress || initialCustomerAddress || '');
+        setAddrAddress((current) =>
+          !initialDraft.deliveryAddress && p.deliveryAddress
+            ? p.deliveryAddress
+            : current || p.deliveryAddress || initialCustomerAddress || '',
+        );
         setAddrDirections((current) => current || p.deliveryDirections || '');
         setAddrPickupStation((current) => current || p.pickupStation || '');
       })
@@ -1671,8 +1688,12 @@ export function StorefrontFlow({
       setCheckoutError('Complete your county, sub-county, estate/area and physical delivery address.');
       return;
     }
-    if (deliveryMethod === 'pickup' && !pickupStation.trim()) {
-      setCheckoutError('Enter your preferred pickup location so the seller can confirm collection arrangements.');
+    if (deliveryMethod === 'pickup' && (!deliveryCounty || !pickupStation.trim())) {
+      setCheckoutError(
+        !deliveryCounty
+          ? 'Select your pickup county before confirming your order.'
+          : 'Enter your preferred pickup location so the seller can confirm collection arrangements.',
+      );
       return;
     }
     setSubmitting(true);

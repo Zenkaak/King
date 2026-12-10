@@ -356,6 +356,29 @@ export function ensureRuntimeSchema(sql: any): Promise<void> {
       await sql`CREATE INDEX IF NOT EXISTS ai_pending_actions_expiry_idx ON public.ai_pending_actions (expires_at)`;
       await sql`CREATE TABLE IF NOT EXISTS public.tenant_email_configs (tenant_id uuid PRIMARY KEY REFERENCES public.tenants(id) ON DELETE CASCADE,encrypted_config jsonb NOT NULL,from_email text NOT NULL,reply_to_email text NOT NULL,notification_email text,enabled boolean NOT NULL DEFAULT true,updated_at timestamptz NOT NULL DEFAULT now())`;
       await sql`ALTER TABLE public.tenant_email_configs ADD COLUMN IF NOT EXISTS notification_email text`;
+      await sql`CREATE TABLE IF NOT EXISTS public.buyer_delivery_preferences (
+        buyer_user_id uuid PRIMARY KEY REFERENCES public.users(id) ON DELETE CASCADE,
+        delivery_method text NOT NULL CHECK (delivery_method IN ('home','pickup')),
+        delivery_county text NOT NULL,
+        delivery_sub_county text NOT NULL DEFAULT '',
+        delivery_estate text NOT NULL DEFAULT '',
+        delivery_address text NOT NULL DEFAULT '',
+        delivery_directions text,
+        pickup_station text,
+        created_at timestamptz NOT NULL DEFAULT now(),
+        updated_at timestamptz NOT NULL DEFAULT now()
+      )`;
+      await sql`ALTER TABLE public.orders
+        ADD COLUMN IF NOT EXISTS customer_email text,
+        ADD COLUMN IF NOT EXISTS delivery_method text NOT NULL DEFAULT 'home',
+        ADD COLUMN IF NOT EXISTS delivery_county text,
+        ADD COLUMN IF NOT EXISTS delivery_sub_county text,
+        ADD COLUMN IF NOT EXISTS delivery_estate text,
+        ADD COLUMN IF NOT EXISTS delivery_address text,
+        ADD COLUMN IF NOT EXISTS delivery_directions text,
+        ADD COLUMN IF NOT EXISTS pickup_station text,
+        ADD COLUMN IF NOT EXISTS coupon_code text,
+        ADD COLUMN IF NOT EXISTS discount_minor bigint NOT NULL DEFAULT 0`;
       await sql`CREATE INDEX IF NOT EXISTS products_tenant_active_created_idx ON public.products (tenant_id, is_active, created_at DESC, id DESC)`;
       await sql`CREATE INDEX IF NOT EXISTS products_tenant_created_idx ON public.products (tenant_id, created_at DESC, id DESC)`;
       await sql`CREATE INDEX IF NOT EXISTS products_tenant_sku_idx ON public.products (tenant_id, sku) WHERE sku IS NOT NULL`;

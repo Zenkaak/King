@@ -417,10 +417,12 @@ export default async function handler(req:any,res:any){
     }
    }
    if(action==='buyer-delivery-preference'&&req.method==='GET'){
+    await ensureRuntimeSchema(sql);
     const rows=await sql`SELECT delivery_method,delivery_county,delivery_sub_county,delivery_estate,delivery_address,delivery_directions,pickup_station,updated_at FROM public.buyer_delivery_preferences WHERE buyer_user_id=${userId} LIMIT 1`;
     const r=rows[0];return send(res,200,{preference:r?{deliveryMethod:r.delivery_method,deliveryCounty:r.delivery_county||'',deliverySubCounty:r.delivery_sub_county||'',deliveryEstate:r.delivery_estate||'',deliveryAddress:r.delivery_address||'',deliveryDirections:r.delivery_directions||'',pickupStation:r.pickup_station||'',updatedAt:r.updated_at}:null});
    }
    if(action==='buyer-delivery-preference'&&req.method==='POST'){
+    await ensureRuntimeSchema(sql);
     const method=String(b.deliveryMethod||'').trim(),county=String(b.deliveryCounty||'').trim().slice(0,80),subCounty=String(b.deliverySubCounty||'').trim().slice(0,100),estate=String(b.deliveryEstate||'').trim().slice(0,160),address=String(b.deliveryAddress||'').trim().slice(0,300),directions=String(b.deliveryDirections||'').trim().slice(0,500),pickup=String(b.pickupStation||'').trim().slice(0,200);
     if(!['home','pickup'].includes(method))return send(res,400,{error:'Choose a valid delivery method.'});
     if(!county)return send(res,400,{error:'Select your county.'});
@@ -1199,7 +1201,8 @@ export default async function handler(req:any,res:any){
    if(!/^[a-zA-Z0-9:_-]{12,100}$/.test(idempotency))return send(res,400,{error:'Checkout session expired. Refresh checkout and try again.'});
    if(!['home','pickup'].includes(deliveryMethod))return send(res,400,{error:'Choose a valid delivery method.'});
    if(deliveryMethod==='home'&&(!deliveryCounty||!deliverySubCounty||!deliveryEstate||!deliveryAddress))return send(res,400,{error:'Complete county, sub-county, estate/area and physical delivery address.'});
-   if(deliveryMethod==='pickup'&&(!pickupStation||!deliveryCounty||!deliverySubCounty||!deliveryEstate||!deliveryAddress))return send(res,400,{error:'Complete the pickup county, sub-county, estate, collection point and physical address.'});
+   if(deliveryMethod==='pickup'&&(!pickupStation||!deliveryCounty))return send(res,400,{error:'Select your pickup county and enter your preferred collection point.'});
+   await ensureRuntimeSchema(sql);
    const tenantId=shops[0].id,ids=items.map((x:any)=>String(x.id||'')).filter(Boolean);
    const ps=await sql`SELECT id,name,price_minor,stock_quantity FROM public.products WHERE tenant_id=${tenantId} AND is_active=true AND id=ANY(${ids}::uuid[])`;
    if(ps.length!==new Set(ids).size)return send(res,400,{error:'One or more products are no longer available.'});
