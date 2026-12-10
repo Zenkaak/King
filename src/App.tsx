@@ -5,7 +5,7 @@ import { marketplaceFaqs } from './marketplaceFaqs';
 import { type LiveProduct } from './storefrontMedia';
 import { StorefrontImage } from './StorefrontImage';
 import { StorefrontHeroCarousel } from './StorefrontHeroCarousel';
-import { OfflineIndicator, PWAInstallButton } from './PwaInstall';
+import { MobileFullscreenPwaBanner, OfflineIndicator, PWAInstallButton } from './PwaInstall';
 import './storefront-redesign.css';
 import { FloatingAssistant } from './FloatingAssistant';
 import { applyStorefrontSeo } from './storefrontSeo';
@@ -72,7 +72,6 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
  const [slug,setSlug]=useState(initialSlug);
  const slugRef=useRef<string>(initialSlug);
  slugRef.current=slug;
- useEffect(()=>{if(slug)window.dispatchEvent(new CustomEvent('dasmarket:shop-resolved',{detail:{slug}}));},[slug]);
  const initialCartScope=getCartScopeKey(initialSlug);
  const cartScopeRef=useRef<string>(initialCartScope);
  const cachedStorefront=useMemo(()=>readCachedStorefront(slug||('host:'+window.location.hostname.toLowerCase())),[slug]);
@@ -92,6 +91,7 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
  const previousPaymentStatus=useRef<string|null>(null);const [chatToken,setChatToken]=useState(''),[chatOrderId,setChatOrderId]=useState(''),[chatOrderNumber,setChatOrderNumber]=useState(''),[chatOrder,setChatOrder]=useState<any>(null),[chatMessages,setChatMessages]=useState<any[]>([]),[chatAttachments,setChatAttachments]=useState<any[]>([]),[chatDraft,setChatDraft]=useState(''),[chatSending,setChatSending]=useState(false),[paymentCelebration,setPaymentCelebration]=useState(false),[chatError,setChatError]=useState('');
  const [filter,setFilter]=useState('All products'),[search,setSearch]=useState(''),[sortOrder,setSortOrder]=useState('recommended'),[priceBand,setPriceBand]=useState<'all'|'under-1000'|'1000-5000'|'5000-15000'|'15000-plus'>('all'),[inStockOnly,setInStockOnly]=useState(false),[collectionSheet,setCollectionSheet]=useState<null|'sort'|'filter'>(null),[products,setProducts]=useState<LiveProduct[]>(()=>cachedStorefront?.products||[]);
  const [catalogueOffset,setCatalogueOffset]=useState(cachedStorefront?.products.length||0),[catalogueTotal,setCatalogueTotal]=useState(cachedStorefront?.totalProducts||0),[catalogueHasMore,setCatalogueHasMore]=useState(true),[loadingMore,setLoadingMore]=useState(false);const catalogueSentinelRef=useRef<HTMLDivElement|null>(null);const [shop,setShop]=useState<{name:string;description:string;logoUrl?:string;whatsappNumber?:string;contactPhone?:string;contactEmail?:string;termsAndConditions?:string;privacyPolicy?:string;returnPolicy?:string;deliveryPolicy?:string;deliveryHomeFee?:number;deliveryPickupFee?:number;cashOnDeliveryEnabled?:boolean;cashOnPickupEnabled?:boolean;faqs?:Array<{question:string;answer:string}>;theme?:string}|null>(()=>cachedStorefront?.shop||null),[loading,setLoading]=useState(!cachedStorefront),[error,setError]=useState(''),[notFound,setNotFound]=useState(false),[cart,setCart]=useState<Record<string,number>>({}),[cartHydrating,setCartHydrating]=useState(false),[selectedProduct,setSelectedProduct]=useState<LiveProduct|null>(null),[quickViewProduct,setQuickViewProduct]=useState<LiveProduct|null>(null),[mobileSidebarOpen,setMobileSidebarOpen]=useState(false),[desktopSidebarOpen,setDesktopSidebarOpen]=useState(false),[buyerMobileNavOpen,setBuyerMobileNavOpen]=useState(false);
+ useEffect(()=>{if(slug||shop)window.dispatchEvent(new CustomEvent('dasmarket:shop-resolved',{detail:{slug,whatsapp:shop?.whatsappNumber||'',phone:shop?.contactPhone||'',email:shop?.contactEmail||''}}));},[slug,shop]);
  const cartRef=useRef<Record<string,number>>({});
  const productsRef=useRef<LiveProduct[]>([]);
  useEffect(()=>{productsRef.current=products;},[products]);
@@ -477,34 +477,7 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
     return()=>{live=false};
   },[slug,reconnectTick]);
  useEffect(()=>{if(!buyerAuthChecked||buyerCustomer)return;const protectedPage=['account','profile','orders','order-detail','order-tracking','inbox','wishlist','recently-viewed','address-book','vouchers','reviews','notifications','my-reports','report-shop','followed-shops','newsletter','notification-settings','public-profile','account-management','close-account','checkout/delivery','checkout/payment','checkout/review'];if(protectedPage.includes(buyerPage)||buyerPage.startsWith('my-reports/')||buyerPage.startsWith('address-book/')){updateBuyerReturnPage(buyerPage);setBuyerPage('buyer-login');const next=buyerPath('buyer-login');if(window.location.pathname!==next)window.history.replaceState({buyerPage:'buyer-login'},'',next)}},[buyerAuthChecked,buyerCustomer,buyerPage]);
- useEffect(()=>{let live=true;const syncBuyerPage=()=>{const rawParts=window.location.pathname.replace(/^\/+|\/+$/g,'').split('/').filter(Boolean);const parts=(rawParts[0]||'').toLowerCase()==='kingsley'?rawParts.slice(1):rawParts;const hostIsScoped=isHostScopedDomain();const routeParts=hostIsScoped?parts:(parts[0]===slug?parts.slice(1):[]);if(routeParts.length>=3){const key=decodeURIComponent(routeParts[routeParts.length-1]);const found=products.find(p=>p.sku===key||p.id===key);if(found){setSelectedProduct(found);hydrateStorefrontProduct(found);setBuyerPage('product-detail');return}const detailUrl='/api/storefront?'+(slug?'slug='+encodeURIComponent(slug)+'&':'')+'limit=1&productKey='+encodeURIComponent(key);fetch(detailUrl,{cache:'no-store'}).then(async response=>{const data=await readApiResponse(response);if(!response.ok)throw Error(data.error||'Product unavailable');return data}).then((data:any)=>{const product=data.products?.[0] as LiveProduct|undefined;if(live&&product){if(data.shop){setShop(data.shop);if(data.shop.slug&&!slugRef.current)setSlug(data.shop.slug)}hydratedProductIdsRef.current.add(product.id);setProducts(current=>current.some(item=>item.id===product.id)?current:[...current,product]);setSelectedProduct(product);setBuyerPage('product-detail')}}).catch(error=>{console.warn('Direct product link could not be restored:',error);if(live){setBuyerPage('store');setSelectedProduct(null)}});return}if(routeParts.length>=1){const parent=storefrontCategories.find(c=>categorySlug(c.name)===routeParts[0]);if(parent){let resolvedCategory=parent.name;if(routeParts[1]){if(routeParts[1]==='all-'+routeParts[0]||routeParts[1]==='all-games'){resolvedCategory=parent.name;}else{const sub=parent.subcategories.find(s=>categorySlug(s)===routeParts[1]);if(sub)resolvedCategory=sub;}}setFilter(resolvedCategory);setBuyerPage('store');setSelectedProduct(null);return}}const routeKey=routeParts.map(part=>part.toLowerCase()).join('/');if(routeKey==='buyer-login'&&buyerCustomer?.phone){setBuyerPage('store');setSelectedProduct(null);const homePath=buyerPath('store');if(window.location.pathname!==homePath)window.history.replaceState({buyerPage:'store'},'',homePath);return}if(routeKey==='my-reports/reports/new'||routeKey==='my-reports/reports'){setBuyerInitialReportId('');setBuyerPage('my-reports');setSelectedProduct(null);return}const retiredBuyerRoutes:Record<string,string>={'recently-viewed':'account','followed-shops':'account','notification-settings':'account','public-profile':'account','newsletter':'account'};const canonicalRoute=retiredBuyerRoutes[routeKey]||routeKey;if(canonicalRoute!==routeKey)window.history.replaceState({buyerPage:canonicalRoute},'',buyerPath(canonicalRoute));if(!canonicalRoute)setFilter('All products');setBuyerPage(canonicalRoute==='orders/ongoing'||canonicalRoute==='orders/delivered'||canonicalRoute==='orders/cancelled'?canonicalRoute:canonicalRoute||'store');setSelectedProduct(null)};syncBuyerPage();window.addEventListener('popstate',syncBuyerPage);return()=>{live=false;window.removeEventListener('popstate',syncBuyerPage)}},[slug,buyerCustomer?.phone]); useEffect(()=>{if(!selectedProduct||cartScopeRef.current!==getCartScopeKey(slug))return;setRecentlyViewed(current=>{const next=[selectedProduct.id,...current.filter(id=>id!==selectedProduct.id)].slice(0,12);try{localStorage.setItem('dasnet-recently-viewed-'+cartScopeRef.current,JSON.stringify(next))}catch{}return next})},[selectedProduct?.id,slug]);
- // Check the floating WhatsApp shortcut after navigation and viewport changes.
- // Avoid a document-wide MutationObserver: scanning every link/button after every
- // React DOM mutation becomes expensive on stores with large catalogues.
- useEffect(()=>{
-  let rafId=0;
-  const checkOverlap=()=>{
-   rafId=0;
-   const floating=document.querySelector<HTMLElement>('.sf-whatsapp-float');
-   if(!floating)return;
-   const a=floating.getBoundingClientRect(),pad=5;
-   const targets=document.querySelectorAll<HTMLElement>('.sf-mobile-cartbar,.sf-collection-floating-bar,.sf-checkout-footer-bar,.sf-footer a,.sf-footer button');
-   const overlaps=Array.from(targets).some(el=>{
-    if(el===floating||floating.contains(el)||el.getAttribute('aria-hidden')==='true')return false;
-    const b=el.getBoundingClientRect();
-    if(b.width<=0||b.height<=0||a.left>=b.right+pad||a.right<=b.left-pad||a.top>=b.bottom+pad||a.bottom<=b.top-pad)return false;
-    const style=window.getComputedStyle(el);
-    return style.display!=='none'&&style.visibility!=='hidden'&&Number(style.opacity)!==0;
-   });
-   floating.classList.toggle('is-obscured',overlaps);
-  };
-  const scheduleCheck=()=>{if(!rafId)rafId=window.requestAnimationFrame(checkOverlap);};
-  scheduleCheck();
-  window.addEventListener('resize',scheduleCheck,{passive:true});
-  window.addEventListener('scroll',scheduleCheck,{passive:true});
-  window.addEventListener('dasmarket:cart-updated',scheduleCheck);
-  return()=>{if(rafId)window.cancelAnimationFrame(rafId);window.removeEventListener('resize',scheduleCheck);window.removeEventListener('scroll',scheduleCheck);window.removeEventListener('dasmarket:cart-updated',scheduleCheck)};
- },[buyerPage,shop?.whatsappNumber]);
+  useEffect(()=>{let live=true;const syncBuyerPage=()=>{const rawParts=window.location.pathname.replace(/^\/+|\/+$/g,'').split('/').filter(Boolean);const parts=(rawParts[0]||'').toLowerCase()==='kingsley'?rawParts.slice(1):rawParts;const hostIsScoped=isHostScopedDomain();const routeParts=hostIsScoped?parts:(parts[0]===slug?parts.slice(1):[]);if(routeParts.length>=3){const key=decodeURIComponent(routeParts[routeParts.length-1]);const found=products.find(p=>p.sku===key||p.id===key);if(found){setSelectedProduct(found);hydrateStorefrontProduct(found);setBuyerPage('product-detail');return}const detailUrl='/api/storefront?'+(slug?'slug='+encodeURIComponent(slug)+'&':'')+'limit=1&productKey='+encodeURIComponent(key);fetch(detailUrl,{cache:'no-store'}).then(async response=>{const data=await readApiResponse(response);if(!response.ok)throw Error(data.error||'Product unavailable');return data}).then((data:any)=>{const product=data.products?.[0] as LiveProduct|undefined;if(live&&product){if(data.shop){setShop(data.shop);if(data.shop.slug&&!slugRef.current)setSlug(data.shop.slug)}hydratedProductIdsRef.current.add(product.id);setProducts(current=>current.some(item=>item.id===product.id)?current:[...current,product]);setSelectedProduct(product);setBuyerPage('product-detail')}}).catch(error=>{console.warn('Direct product link could not be restored:',error);if(live){setBuyerPage('store');setSelectedProduct(null)}});return}if(routeParts.length>=1){const parent=storefrontCategories.find(c=>categorySlug(c.name)===routeParts[0]);if(parent){let resolvedCategory=parent.name;if(routeParts[1]){if(routeParts[1]==='all-'+routeParts[0]||routeParts[1]==='all-games'){resolvedCategory=parent.name;}else{const sub=parent.subcategories.find(s=>categorySlug(s)===routeParts[1]);if(sub)resolvedCategory=sub;}}setFilter(resolvedCategory);setBuyerPage('store');setSelectedProduct(null);return}}const routeKey=routeParts.map(part=>part.toLowerCase()).join('/');if(routeKey==='buyer-login'&&buyerCustomer?.phone){setBuyerPage('store');setSelectedProduct(null);const homePath=buyerPath('store');if(window.location.pathname!==homePath)window.history.replaceState({buyerPage:'store'},'',homePath);return}if(routeKey==='my-reports/reports/new'||routeKey==='my-reports/reports'){setBuyerInitialReportId('');setBuyerPage('my-reports');setSelectedProduct(null);return}const retiredBuyerRoutes:Record<string,string>={'recently-viewed':'account','followed-shops':'account','notification-settings':'account','public-profile':'account','newsletter':'account'};const canonicalRoute=retiredBuyerRoutes[routeKey]||routeKey;if(canonicalRoute!==routeKey)window.history.replaceState({buyerPage:canonicalRoute},'',buyerPath(canonicalRoute));if(!canonicalRoute)setFilter('All products');setBuyerPage(canonicalRoute==='orders/ongoing'||canonicalRoute==='orders/delivered'||canonicalRoute==='orders/cancelled'?canonicalRoute:canonicalRoute||'store');setSelectedProduct(null)};syncBuyerPage();window.addEventListener('popstate',syncBuyerPage);return()=>{live=false;window.removeEventListener('popstate',syncBuyerPage)}},[slug,buyerCustomer?.phone]); useEffect(()=>{if(!selectedProduct||cartScopeRef.current!==getCartScopeKey(slug))return;setRecentlyViewed(current=>{const next=[selectedProduct.id,...current.filter(id=>id!==selectedProduct.id)].slice(0,12);try{localStorage.setItem('dasnet-recently-viewed-'+cartScopeRef.current,JSON.stringify(next))}catch{}return next})},[selectedProduct?.id,slug]);
  // Customer conversations belong in the customer workspace, not on the public storefront.
  useEffect(()=>{if(!chatToken&&!chatOrderId)return;let live=true;const query=chatToken?'token='+encodeURIComponent(chatToken):'orderId='+encodeURIComponent(chatOrderId)+'&slug='+encodeURIComponent(slug);const refresh=()=>fetch('/api/buyer?action=customer-chat&'+query,{credentials:'same-origin',cache:'no-store'}).then(async r=>{const d=await readApiResponse(r);if(!r.ok)throw Error(d.error||'Could not load conversation');if(live){setChatMessages(d.messages||[]);setChatAttachments(d.attachments||[]);setChatOrder(d.order||null)}}).catch(e=>{if(live)setChatError(e.message)});refresh();const timer=window.setInterval(()=>{if(!document.hidden)refresh();},15000);const onVis=()=>{if(!document.hidden)refresh();};document.addEventListener('visibilitychange',onVis);return()=>{live=false;window.clearInterval(timer);document.removeEventListener('visibilitychange',onVis)}},[chatToken,chatOrderId,slug]);
  useEffect(()=>{const status=String(chatOrder?.paymentStatus||'');if(previousPaymentStatus.current&&previousPaymentStatus.current!=='succeeded'&&status==='succeeded'){setPaymentCelebration(true);const timer=window.setTimeout(()=>setPaymentCelebration(false),5200);previousPaymentStatus.current=status;return()=>window.clearTimeout(timer)}if(status)previousPaymentStatus.current=status},[chatOrder?.paymentStatus]);
@@ -762,9 +735,6 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
       </form>
      )}
      <div className="sf-header-actions">
-      <button type="button" className="sf-header-action sf-fullscreen-btn" onClick={()=>{void toggleFullscreen();}} aria-label={isFullscreen?'Exit full screen':'Full screen display'} aria-pressed={isFullscreen} title={isFullscreen?'Exit full screen':'Full screen display'}>
-       {isFullscreen?<Minimize2 size={20}/>:<Maximize2 size={20}/>}
-      </button>
       <button type="button" className="sf-header-action" onClick={()=>{setBuyerReturnPage('account');navigateBuyerPage(buyerCustomer?'account':'buyer-login')}} aria-label={buyerCustomer?'My account':'Account'} title={buyerCustomer?'My account':'Sign in'}>
        {buyerCustomer?<UserCheck size={22}/>:<UserRound size={22}/>}
       </button>
@@ -777,6 +747,7 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
      </div>
     </div>
    </header>
+   <MobileFullscreenPwaBanner isFullscreen={isFullscreen} onEnterFullscreen={()=>{void toggleFullscreen();}} shopName={shop?.name}/>
    {buyerNotificationsOpen&&buyerCustomer&&(
     <section className="sf-popover" aria-label="Recent notifications">
      <div className="sf-popover-head">
@@ -945,6 +916,8 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
    onOpenChat={(token,orderNumber,orderId)=>{setChatToken(token||'');setChatOrderId(orderId||'');setChatOrderNumber(orderNumber);setChatMessages([]);setChatAttachments([]);setChatOrder(null);setChatDraft('');setChatError('');}}
    onOrderCreated={(token,orderNumber)=>{setChatToken(token);setChatOrderId('');setChatOrderNumber(orderNumber);setChatError('');}}
    theme={buyerTheme}
+   isFullscreen={isFullscreen}
+   onToggleFullscreen={()=>{void toggleFullscreen();}}
   />
  );
 
@@ -992,6 +965,7 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
        </button>
       </div>
      </header>
+     <MobileFullscreenPwaBanner isFullscreen={isFullscreen} onEnterFullscreen={()=>{void toggleFullscreen();}} shopName={shop?.name}/>
      {buyerMobileNavOpen&&<button type="button" className="sf-scrim" aria-label="Close account navigation" onClick={()=>setBuyerMobileNavOpen(false)}/>}
      <div className="sf-account-frame">
       <aside className={'sf-account-sidebar'+(buyerMobileNavOpen?' is-open':'')} aria-label="Buyer account navigation">
@@ -1381,11 +1355,6 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
      <Deferred>{renderFlow()}</Deferred>
      {renderFooter()}
     </>
-   )}
-   {buyerPage!=='cart'&&!isCheckoutFlowRoute&&shop?.whatsappNumber&&shop.whatsappNumber.replace(/\D/g,'').length>=10&&(
-    <a className="sf-whatsapp-float" href={`https://wa.me/${shop.whatsappNumber.replace(/\D/g,'')}?text=Hello%2C%20I%20need%20help%20with%20this%20storefront.`} target="_blank" rel="noopener noreferrer" aria-label={`Contact ${shop?.name||'this shop'} on WhatsApp`}>
-     <MessageCircle size={18}/><span>Help</span>
-    </a>
    )}
    {quickViewProduct&&(
     <Suspense fallback={null}>

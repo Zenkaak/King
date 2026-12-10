@@ -63,8 +63,16 @@ export function FloatingAssistant() {
     return assistantForLocation() === 'jack' ? 'kingsley' : '';
   }, []);
   const [shopSlug,setShopSlug] = useState(initialShopSlug);
+  const [shopContact, setShopContact] = useState<AssistantContact | null>(null);
   useEffect(()=>{
-    const onShopResolved=(event:Event)=>{const resolved=String((event as CustomEvent<{slug?:string}>).detail?.slug||'').trim().toLowerCase();if(resolved)setShopSlug(resolved);};
+    const onShopResolved=(event:Event)=>{
+      const detail = (event as CustomEvent<{slug?:string;whatsapp?:string;phone?:string;email?:string}>).detail || {};
+      const resolved=String(detail.slug||'').trim().toLowerCase();
+      if(resolved)setShopSlug(resolved);
+      if(detail.whatsapp||detail.phone||detail.email){
+        setShopContact({whatsapp:detail.whatsapp||undefined,phone:detail.phone||undefined,email:detail.email||undefined});
+      }
+    };
     window.addEventListener('dasmarket:shop-resolved',onShopResolved);
     return()=>window.removeEventListener('dasmarket:shop-resolved',onShopResolved);
   },[]);
@@ -80,7 +88,6 @@ export function FloatingAssistant() {
   const [cartProductIds, setCartProductIds] = useState<string[]>([]);
   const [cartItemCount, setCartItemCount] = useState(0);
   const cartUpdateVersionRef = useRef(0);
-  const [shopContact, setShopContact] = useState<AssistantContact | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState<'login'|'signup'|'reset'>('login');
   const [authStep, setAuthStep] = useState<'details'|'password'|'verify'>('details');
@@ -354,11 +361,11 @@ export function FloatingAssistant() {
       if (!vw || !vh) return;
       const rightEdge = vw <= 640 ? 12 : 20;
       const measuredWidth = launcherRef.current?.getBoundingClientRect().width || 0;
-      const expectedWidth = isJack && vw <= 640 ? 50 : Math.max(measuredWidth, 56);
+      const expectedWidth = Math.max(measuredWidth, 108);
       const launcherRight = vw - rightEdge;
       const launcherLeft = launcherRight - expectedWidth;
       const obstacles = document.querySelectorAll<HTMLElement>(
-        '.sf-mobile-cartbar, .sf-checkout-footer-bar, .sf-collection-floating-bar, .sf-whatsapp-float'
+        '.sf-mobile-cartbar, .sf-checkout-footer-bar, .sf-collection-floating-bar'
       );
       let requiredBottom = 0;
       for (const el of Array.from(obstacles)) {
@@ -372,7 +379,7 @@ export function FloatingAssistant() {
         const candidate = Math.ceil(vh - rect.top + 10);
         if (candidate > requiredBottom) requiredBottom = candidate;
       }
-      const minMobileBottom = vw <= 767 ? 80 : 20;
+      const minMobileBottom = vw <= 767 ? 16 : 20;
       const next = requiredBottom > 0 ? Math.max(minMobileBottom, Math.min(requiredBottom, Math.max(88, Math.floor(vh * 0.32)))) : null;
       setBottomOffset(prev => (prev === next ? prev : next));
     };
@@ -649,10 +656,10 @@ export function FloatingAssistant() {
         </>
       )}
       {!open && (
-        <button ref={launcherRef} className="das-ai-launcher" type="button" title={'Chat with ' + name} onClick={() => setOpen(true)} aria-label={'Chat with ' + name}>
-          <span className="das-ai-launcher-avatar">{renderAvatarVisual(19)}</span>
-          <span className="das-ai-launcher-label">{name}</span>
-          <span className="das-ai-launcher-chat" aria-hidden="true"><MessageCircle size={isJack ? 12 : 16}/></span>
+        <button ref={launcherRef} className="das-ai-launcher" type="button" title={isJack ? 'Help & shopping assistant' : 'Chat with ' + name} onClick={() => setOpen(true)} aria-label={isJack ? 'Help and chat assistant' : 'Chat with ' + name}>
+          <span className="das-ai-launcher-avatar">{renderAvatarVisual(18)}</span>
+          <span className="das-ai-launcher-label">{isJack ? 'Help' : name}</span>
+          <span className="das-ai-launcher-chat" aria-hidden="true"><MessageCircle size={15}/></span>
         </button>
       )}
     </div>

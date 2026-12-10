@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Download, Share, WifiOff, X } from 'lucide-react';
+import { Download, Maximize2, Share, WifiOff, X } from 'lucide-react';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -10,15 +10,21 @@ let capturedPrompt: BeforeInstallPromptEvent | null = null;
 let installedFlag = false;
 const listeners = new Set<() => void>();
 
+function isDisplayModeStandaloneOrFullscreen(): boolean {
+  if (typeof window === 'undefined') return false;
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.matchMedia('(display-mode: fullscreen)').matches ||
+    (window.navigator as unknown as { standalone?: boolean }).standalone === true
+  );
+}
+
 function notifyListeners() {
   listeners.forEach((fn) => fn());
 }
 
 if (typeof window !== 'undefined') {
-  const isStandalone =
-    window.matchMedia('(display-mode: standalone)').matches ||
-    (window.navigator as unknown as { standalone?: boolean }).standalone === true;
-  installedFlag = isStandalone;
+  installedFlag = isDisplayModeStandaloneOrFullscreen();
 
   window.addEventListener('beforeinstallprompt', (e: Event) => {
     e.preventDefault();
@@ -39,14 +45,12 @@ export function usePWAInstall() {
   const [isIOS, setIsIOS] = useState(false);
 
   useEffect(() => {
-    const checkStandalone = () =>
-      window.matchMedia('(display-mode: standalone)').matches ||
-      (window.navigator as unknown as { standalone?: boolean }).standalone === true;
+    const checkStandalone = () => isDisplayModeStandaloneOrFullscreen();
 
     if (checkStandalone()) {
       installedFlag = true;
     }
-    setIsInstalled(installedFlag);
+    setIsInstalled(installedFlag || checkStandalone());
     setDeferredPrompt(capturedPrompt);
 
     const ua = window.navigator.userAgent.toLowerCase();
@@ -59,8 +63,14 @@ export function usePWAInstall() {
       setDeferredPrompt(capturedPrompt);
       setIsInstalled(installedFlag || checkStandalone());
     };
+    const standaloneMq = window.matchMedia('(display-mode: standalone)');
+    const fullscreenMq = window.matchMedia('(display-mode: fullscreen)');
+    standaloneMq.addEventListener?.('change', sync);
+    fullscreenMq.addEventListener?.('change', sync);
     listeners.add(sync);
     return () => {
+      standaloneMq.removeEventListener?.('change', sync);
+      fullscreenMq.removeEventListener?.('change', sync);
       listeners.delete(sync);
     };
   }, []);
@@ -317,3 +327,129 @@ export const OfflineIndicator: React.FC = () => {
     </div>
   );
 };
+
+const PWA_BANNER_DISMISS_KEY = 'dasnet-pwa-banner-dismissed';
+
+export const MobileFullscreenPwaBanner: React.FC<{
+  isFullscreen?: boolean;
+  onEnterFullscreen?: () => void;
+  shopName?: string;
+}> = ({ isFullscreen = false, onEnterFullscreen, shopName }) => {
+  const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
+  const [dismissed, setDismissed] = useState(() => {
+    try {
+      return localStorage.getItem(PWA_BANNER_DISMISS_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth <= 900 : false,
+  );
+  const [nativeFullscreen, setNativeFullscreen] = useState(() =>
+    typeof document !== 'undefined' ? Boolean(document.fullscreenElement) : false,
+  );
+  const [showIOSGuide, setShowIOSGuide] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 900px)');
+    const syncViewport = () => setIsMobileViewport(mq.matches);
+    syncViewport();
+    mq.addEventListener?.('change', syncViewport);
+
+    const syncFs = () => setNativeFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', syncFs);
+    return () => {
+      mq.removeEventListener?.('change', syncViewport);
+      document.removeEventListener('fullscreenchange', syncFs);
+    };
+  }, []);
+
+  if (dismissed || isInstalled || isFullscreen || nativeFullscreen || !isMobileViewport) {
+    return null;
+  }
+
+  const dismiss = () => {
+    setDismissed(true);
+    try {
+      localStorage.setItem(PWA_BANNER_DISMISS_KEY, '1');
+    } catch {}
+  };
+
+  const brand = (shopName || 'KINGSLEY COLLECTION').trim();
+
+  return (
+    <>
+      <div className="sf-app-banner" role="region" aria-label="Full-screen and app install prompt">
+        <div className="sf-app-banner-inner">
+          <p className="sf-app-banner-copy">
+            <strong>App mode</strong>
+            <span>Shop {brand} in full screen{isInstallable || isIOS ? ' or install the app' : ''}.</span>
+          </p>
+          <div className="sf-app-banner-actions">
+            {(isInstallable || isIOS) && (
+              <button
+                type="button"
+                className="sf-app-banner-btn sf-app-banner-btn-primary"
+                onClick={() => {
+                  if (isInstallable) void install();
+                  else if (isIOS) setShowIOSGuide(true);
+                }}
+              >
+                <Download size={13} />
+                <span>Install</span>
+              </button>
+            )}
+            {onEnterFullscreen && (
+              <button
+                type="button"
+                className={'sf-app-banner-btn ' + (isInstallable || isIOS ? 'sf-app-banner-btn-secondary' : 'sf-app-banner-btn-primary')}
+                onClick={onEnterFullscreen}
+              >
+                <Maximize2 size={13} />
+                <span>Full screen</span>
+              </button>
+            )}
+            <button
+              type="button"
+              className="sf-app-banner-close"
+              aria-label="Dismiss app prompt"
+              onClick={dismiss}
+            >
+              <X size={15} />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {showIOSGuide && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="pwa-banner-ios-title"
+          className="sf-app-ios-backdrop"
+          onClick={() => setShowIOSGuide(false)}
+        >
+          <div className="sf-app-ios-dialog" onClick={(e) => e.stopPropagation()}>
+            <div className="sf-app-ios-head">
+              <h3 id="pwa-banner-ios-title">Install on iPhone / iPad</h3>
+              <button type="button" aria-label="Close" onClick={() => setShowIOSGuide(false)}>
+                <X size={16} />
+              </button>
+            </div>
+            <p>
+              1. Tap the <Share size={14} style={{ display: 'inline', verticalAlign: '-2px' }} />{' '}
+              <strong>Share</strong> button in your Safari toolbar.
+              <br />
+              2. Scroll down and tap <strong>Add to Home Screen</strong> for full-screen app mode.
+            </p>
+            <button type="button" className="sf-btn sf-btn-accent" onClick={() => setShowIOSGuide(false)}>
+              Got it
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+};
+

@@ -20,7 +20,9 @@ import {
   Heart,
   Mail,
   MapPin,
+  Maximize2,
   MessageCircle,
+  Minimize2,
   Moon,
   Package,
   Phone,
@@ -222,6 +224,8 @@ type StorefrontFlowProps = {
   onProfileUpdated?: (customer: any) => void;
   theme?: 'light' | 'dark';
   onToggleTheme?: () => void;
+  isFullscreen?: boolean;
+  onToggleFullscreen?: () => void;
 };
 
 type CheckoutDraftState = {
@@ -396,11 +400,15 @@ function CheckoutTopBar({
   onBack,
   theme = 'light',
   onToggleTheme,
+  isFullscreen = false,
+  onToggleFullscreen,
 }: {
   title: string;
   onBack: () => void;
   theme?: 'light' | 'dark';
   onToggleTheme?: () => void;
+  isFullscreen?: boolean;
+  onToggleFullscreen?: () => void;
 }) {
   return (
     <header className="sf-checkout-topbar">
@@ -409,19 +417,32 @@ function CheckoutTopBar({
           <ArrowLeft size={20} strokeWidth={2} />
         </button>
         <h1>{title}</h1>
-        {onToggleTheme && (
-          <button
-            type="button"
-            className="sf-theme-toggle-chip"
-            style={{ marginLeft: 'auto' }}
-            onClick={onToggleTheme}
-            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            aria-pressed={theme === 'dark'}
-            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-          >
-            {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-          </button>
-        )}
+        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6 }}>
+          {onToggleFullscreen && (
+            <button
+              type="button"
+              className="sf-header-action sf-fullscreen-btn"
+              onClick={onToggleFullscreen}
+              aria-label={isFullscreen ? 'Exit full screen' : 'Full screen display'}
+              aria-pressed={isFullscreen}
+              title={isFullscreen ? 'Exit full screen' : 'Full screen display'}
+            >
+              {isFullscreen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+            </button>
+          )}
+          {onToggleTheme && (
+            <button
+              type="button"
+              className="sf-theme-toggle-chip"
+              onClick={onToggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              aria-pressed={theme === 'dark'}
+              title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            >
+              {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
+          )}
+        </div>
       </div>
     </header>
   );
@@ -581,6 +602,8 @@ export function StorefrontFlow({
   onProfileUpdated,
   theme = 'light',
   onToggleTheme,
+  isFullscreen = false,
+  onToggleFullscreen,
 }: StorefrontFlowProps) {
   const initialDraftScope = getCheckoutScopeKey(slug);
   const draftScopeRef = useRef(initialDraftScope);
@@ -2304,6 +2327,8 @@ export function StorefrontFlow({
             onBack={() => onNavigate('cart')}
             theme={theme}
             onToggleTheme={onToggleTheme}
+            isFullscreen={isFullscreen}
+            onToggleFullscreen={onToggleFullscreen}
           />
         )}
         <section className="sf-flow sf-flow-compact">
@@ -2608,6 +2633,8 @@ export function StorefrontFlow({
           title="Delivery details"
           theme={theme}
           onToggleTheme={onToggleTheme}
+          isFullscreen={isFullscreen}
+          onToggleFullscreen={onToggleFullscreen}
           onBack={() => {
             const backTarget = checkoutReturnToSummary ? 'checkout/review' : 'cart';
             setCheckoutReturnToSummary(false);
@@ -3085,6 +3112,8 @@ export function StorefrontFlow({
           title="Select payment"
           theme={theme}
           onToggleTheme={onToggleTheme}
+          isFullscreen={isFullscreen}
+          onToggleFullscreen={onToggleFullscreen}
           onBack={() => {
             const backTarget = checkoutReturnToSummary ? 'checkout/review' : 'checkout/delivery';
             setCheckoutReturnToSummary(false);
@@ -3352,6 +3381,8 @@ export function StorefrontFlow({
           title="Place your order"
           theme={theme}
           onToggleTheme={onToggleTheme}
+          isFullscreen={isFullscreen}
+          onToggleFullscreen={onToggleFullscreen}
           onBack={() => {
             setCheckoutReturnToSummary(false);
             onNavigate('cart');
@@ -3664,7 +3695,7 @@ export function StorefrontFlow({
     if (!activeOrder)
       return (
         <>
-          <CheckoutTopBar title="Payment status" theme={theme} onToggleTheme={onToggleTheme} onBack={() => onNavigate('cart')} />
+          <CheckoutTopBar title="Payment status" theme={theme} onToggleTheme={onToggleTheme} isFullscreen={isFullscreen} onToggleFullscreen={onToggleFullscreen} onBack={() => onNavigate('cart')} />
           <section className="sf-flow sf-flow-compact sf-poll-flow">
             <div className="sf-panel sf-poll-hero">
               <div className="sf-poll-ring-wrap">
@@ -3697,7 +3728,7 @@ export function StorefrontFlow({
 
     return (
       <>
-        <CheckoutTopBar title="Payment confirmation" theme={theme} onToggleTheme={onToggleTheme} onBack={() => onNavigate('orders')} />
+        <CheckoutTopBar title="Payment confirmation" theme={theme} onToggleTheme={onToggleTheme} isFullscreen={isFullscreen} onToggleFullscreen={onToggleFullscreen} onBack={() => onNavigate('orders')} />
         <section className="sf-flow sf-flow-compact sf-poll-flow">
           <article className={`sf-panel sf-poll-hero ${paymentSucceeded ? 'is-success' : paymentTerminal || paymentPollAuthError ? 'is-error' : 'is-waiting'}`}>
             <div className="sf-poll-top-row">
@@ -3957,7 +3988,7 @@ export function StorefrontFlow({
     if (!activeOrder) {
       return (
         <>
-          <CheckoutTopBar title="Order confirmed" theme={theme} onToggleTheme={onToggleTheme} onBack={() => onNavigate('store')} />
+          <CheckoutTopBar title="Order confirmed" theme={theme} onToggleTheme={onToggleTheme} isFullscreen={isFullscreen} onToggleFullscreen={onToggleFullscreen} onBack={() => onNavigate('store')} />
           <div className="sf-flow">
             <div className="sf-state-box">
               <h2>No preview order yet</h2>
@@ -3972,7 +4003,7 @@ export function StorefrontFlow({
 
     return (
       <>
-        <CheckoutTopBar title="Order confirmed" theme={theme} onToggleTheme={onToggleTheme} onBack={() => onNavigate('store')} />
+        <CheckoutTopBar title="Order confirmed" theme={theme} onToggleTheme={onToggleTheme} isFullscreen={isFullscreen} onToggleFullscreen={onToggleFullscreen} onBack={() => onNavigate('store')} />
         <section className="sf-flow">
         <div className="sf-panel" style={{ marginBottom: 20 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>

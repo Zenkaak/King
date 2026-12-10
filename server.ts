@@ -156,7 +156,7 @@ async function startServer() {
   const kingsleyIcons = [
     { src: '/kingsley-icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
     { src: '/kingsley-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-    { src: '/kingsley-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    { src: '/pwa-maskable-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
   ];
 
   async function resolveStoreMeta(host: string, explicitSlug: string) {
@@ -165,7 +165,7 @@ async function startServer() {
       shortName: 'KINGSLEY',
       description: 'Shop electronics, smartphones, laptops, fashion and home essentials at KINGSLEY COLLECTION.',
       slug: explicitSlug || 'kingsley',
-      themeColor: '#ea580c',
+      themeColor: '#0068B5',
     };
     try {
       const sql = getDbForHost(host, explicitSlug || 'kingsley');
