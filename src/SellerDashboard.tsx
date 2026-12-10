@@ -4418,9 +4418,18 @@ export function SellerDashboard({
                             if (!r.ok) throw Error(d.error || "Profile update failed");
                             setUser((current: any) => ({
                               ...current,
-                              displayName: profile.displayName,
+                              displayName: profile.displayName ?? current?.displayName,
+                              phone: profile.phone ?? current?.phone,
                             }));
-                            setNotice("Profile updated successfully.");
+                            const fieldErrors = d.errors && Object.keys(d.errors).length
+                              ? Object.entries(d.errors).map(([field, message]) => field + ": " + message).join(" · ")
+                              : "";
+                            setNotice(
+                              d.savedFields?.length
+                                ? "Saved: " + d.savedFields.join(", ") + (fieldErrors ? ". Other fields need attention." : ".")
+                                : "No profile fields were saved."
+                            );
+                            setError(fieldErrors);
                           } catch (err: any) {
                             setError(err.message);
                           } finally {
@@ -4455,11 +4464,16 @@ export function SellerDashboard({
                           />
                         </label>
                         <label>
-                          Verified phone number
-                          <input readOnly value={profile.phone || user?.phone || ""} />
-                          <small>
-                            For security, contact support to change your verified phone.
-                          </small>
+                          Phone number
+                          <input
+                            type="tel"
+                            inputMode="tel"
+                            autoComplete="tel"
+                            value={profile.phone || ""}
+                            onChange={(e) => setProfile((current: any) => ({ ...current, phone: e.target.value }))}
+                            placeholder="+254712345678"
+                          />
+                          <small>Use a Kenyan mobile number, e.g. 0712345678 or +254712345678.</small>
                         </label>
                         <label className="seller-account-upload">
                           Profile photo
