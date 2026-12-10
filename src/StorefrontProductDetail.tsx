@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, ChevronRight, Heart, ShieldCheck, Store } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, ChevronRight, Heart, Package, ShieldCheck, Store, Truck } from 'lucide-react';
 import { fallbackProductImage, type LiveProduct } from './storefrontMedia';
 import { StorefrontImage } from './StorefrontImage';
+import { buildEnrichedProductDetails } from './catalogPolish';
 
 export { fallbackProductImage, type LiveProduct };
 async function readJsonSafe(response: Response) {
@@ -93,6 +94,11 @@ export function StorefrontProductDetail({
     setQuantity((q) => Math.max(1, Math.min(q, Math.max(1, maxAdd))));
   }, [maxAdd]);
 
+  const enriched = buildEnrichedProductDetails({
+    ...product,
+    sku: activeSku || product.sku,
+    stockQuantity: effectiveStock,
+  });
   const images = (product.images?.length ? product.images : [product.imageUrl || '']).filter(Boolean);
   const related = products.filter((p) => p.id !== product.id && p.category === product.category).slice(0, 4);
   const relatedTrackRef = useRef<HTMLDivElement | null>(null);
@@ -263,9 +269,11 @@ export function StorefrontProductDetail({
               <div className="sf-pdp-eyebrow">
                 <span>{product.category || 'Product'}</span>
                 <span aria-hidden="true">·</span>
-                <span>{shopName || 'Shop'}</span>
+                <span>{enriched.condition}</span>
+                <span aria-hidden="true">·</span>
+                <span>{enriched.warranty}</span>
               </div>
-              <h1 style={{ fontSize: 16, fontWeight: 400, lineHeight: 1.3, letterSpacing: "-0.01em", margin: "3px 0 6px" }}>{product.name}</h1>
+              <h1>{enriched.title}</h1>
               <div className="sf-pdp-submeta">
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                   <Stars value={summary.average || product.catalogRating || 5} />
@@ -387,27 +395,43 @@ export function StorefrontProductDetail({
               </div>
             </section>
 
-            <section className="sf-pdp-block sf-pdp-description" style={{ padding: '14px 0 12px', borderTop: '1px solid #eceff1', borderBottom: '1px solid #eceff1' }}>
+            <section className="sf-pdp-block">
+              <h2>Key Highlights</h2>
+              <ul className="sf-pdp-highlights">
+                {enriched.highlights.map((item, idx) => (
+                  <li key={`${item.label}-${idx}`}>
+                    <CheckCircle2 size={15} className="sf-pdp-highlight-icon" aria-hidden="true" />
+                    <span>
+                      {item.label !== 'Highlight' && !item.value.toLowerCase().startsWith(item.label.toLowerCase()) ? (
+                        <>
+                          <strong>{item.label}:</strong> {item.value}
+                        </>
+                      ) : (
+                        item.value
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <section className="sf-pdp-block sf-pdp-description" style={{ padding: '14px 0 12px' }}>
               <button
                 type="button"
                 aria-expanded={detailsOpen}
                 onClick={() => setDetailsOpen(true)}
-                style={{ display: 'flex', width: '100%', alignItems: 'center', justifyContent: 'space-between', padding: '0 0 9px', border: 0, background: 'transparent', color: '#282d32', textAlign: 'left', font: 'inherit', cursor: 'pointer' }}
+                style={{ display: 'flex', width: '100%', alignItems: 'center', justifyContent: 'space-between', padding: '0 0 8px', border: 0, background: 'transparent', color: 'inherit', textAlign: 'left', font: 'inherit', cursor: 'pointer' }}
               >
-                <span style={{ fontSize: 14, fontWeight: 600 }}>Description</span>
-                <ChevronRight size={20} aria-hidden="true" />
+                <span style={{ fontSize: 15, fontWeight: 700 }}>Overview &amp; Full Details</span>
+                <ChevronRight size={19} aria-hidden="true" />
               </button>
               <button
                 type="button"
                 onClick={() => setDetailsOpen(true)}
                 aria-label="Read full product description"
-                style={{ display: '-webkit-box', width: '100%', maxHeight: 'none', overflow: 'hidden', padding: 0, border: 0, background: 'transparent', color: '#454c51', textAlign: 'left', fontFamily: 'inherit', fontSize: 14, fontWeight: 400, lineHeight: 1.5, WebkitBoxOrient: 'vertical', WebkitLineClamp: 4, cursor: 'pointer' } as React.CSSProperties}
+                style={{ display: '-webkit-box', width: '100%', maxHeight: 'none', overflow: 'hidden', padding: 0, border: 0, background: 'transparent', color: 'var(--sf-ink-2)', textAlign: 'left', fontFamily: 'inherit', fontSize: 14, fontWeight: 400, lineHeight: 1.55, WebkitBoxOrient: 'vertical', WebkitLineClamp: 3, cursor: 'pointer' } as React.CSSProperties}
               >
-                {(product.description || 'The seller has not added a product description yet.')
-                  .replace(/\*\*([^*]+)\*\*/g, '$1')
-                  .replace(/\r?\n+\s*(?:Key Features|Specifications)\s*\r?\n+/gi, ' ')
-                  .replace(/\s+/g, ' ')
-                  .trim()}
+                {enriched.overview}
               </button>
             </section>
 
@@ -424,28 +448,48 @@ export function StorefrontProductDetail({
                   </button>
                   <strong style={{ fontSize: 18, fontWeight: 600 }}>Product Details</strong>
                 </header>
-                <article style={{ padding: '18px 15px 30px', fontSize: 14, lineHeight: 1.42, color: '#33383d' }}>
-                  <h2 style={{ margin: '0 0 14px', fontSize: 14, fontWeight: 600 }}>Description</h2>
-                  {(product.description || 'The seller has not added a product description yet.')
-                    .split(/\r?\n/)
-                    .map((line) => line.trim())
-                    .filter(Boolean)
-                    .map((line, index) => {
-                      const clean = line.replace(/^\s*(?:(?:\d+[.)])\s*|[•*\-]|∨|◦|o|°|○)\s*/, '');
-                      const isBullet = /^\s*(?:(?:\d+[.)])\s*|[•*\-]|◦|o|°|○)\s*/.test(line);
-                      const isHeading = /^(specifications|key features|features|what.?s in the box|package contents)\s*:?$/i.test(clean);
-                      const parts = clean.split(/(\*\*[^*]+\*\*)/g);
-                      const formatted = parts.map((part, partIndex) => part.startsWith('**') && part.endsWith('**')
-                        ? <strong key={partIndex}>{part.slice(2, -2)}</strong>
-                        : part);
-                      if (isHeading) return <h3 key={index} style={{ margin: '15px 0 5px', fontSize: 14, fontWeight: 500 }}>{clean.replace(/:$/, '')}</h3>;
-                      if (isBullet) { const nested = /^\s*(?:◦|o|°|○)\s*/.test(line); return <div key={index} style={{ display: 'flex', gap: 7, margin: '1px 0', paddingLeft: nested ? 27 : 7 }}><span>{nested ? '◦' : '•'}</span><span>{formatted}</span></div>; }
-                      return <p key={index} style={{ margin: '0 0 12px' }}>{formatted}</p>;
-                    })}
+                <article style={{ padding: '18px 15px 30px', fontSize: 14, lineHeight: 1.48, color: '#33383d', maxWidth: 780, margin: '0 auto' }}>
+                  <h2 style={{ margin: '0 0 10px', fontSize: 17, fontWeight: 700 }}>{enriched.title}</h2>
+                  <p style={{ margin: '0 0 16px', color: '#475569' }}>{enriched.overview}</p>
+                  <h3 style={{ margin: '14px 0 8px', fontSize: 14, fontWeight: 700 }}>Key Highlights</h3>
+                  <ul style={{ margin: '0 0 16px', paddingLeft: 18, display: 'grid', gap: 4 }}>
+                    {enriched.highlights.map((item, idx) => (
+                      <li key={idx}>
+                        <strong>{item.label}:</strong> {item.value}
+                      </li>
+                    ))}
+                  </ul>
+                  {product.description && !/ by (?:Generic|Fashion|RENEWED|Smartraha life|Ladies Everything)\.?$/i.test(product.description.trim()) && (
+                    <>
+                      <h3 style={{ margin: '15px 0 6px', fontSize: 14, fontWeight: 700 }}>Detailed Notes</h3>
+                      {product.description
+                        .split(/\r?\n/)
+                        .map((line) => line.trim())
+                        .filter(Boolean)
+                        .map((line, index) => {
+                          const clean = line.replace(/^\s*(?:(?:\d+[.)])\s*|[•*\-]|∨|◦|o|°|○)\s*/, '');
+                          const isBullet = /^\s*(?:(?:\d+[.)])\s*|[•*\-]|◦|o|°|○)\s*/.test(line);
+                          const isHeading = /^(specifications|key features|features|what.?s in the box|package contents)\s*:?$/i.test(clean);
+                          const parts = clean.split(/(\*\*[^*]+\*\*)/g);
+                          const formatted = parts.map((part, partIndex) => part.startsWith('**') && part.endsWith('**')
+                            ? <strong key={partIndex}>{part.slice(2, -2)}</strong>
+                            : part);
+                          if (isHeading) return <h4 key={index} style={{ margin: '15px 0 5px', fontSize: 14, fontWeight: 600 }}>{clean.replace(/:$/, '')}</h4>;
+                          if (isBullet) { const nested = /^\s*(?:◦|o|°|○)\s*/.test(line); return <div key={index} style={{ display: 'flex', gap: 7, margin: '1px 0', paddingLeft: nested ? 27 : 7 }}><span>{nested ? '◦' : '•'}</span><span>{formatted}</span></div>; }
+                          return <p key={index} style={{ margin: '0 0 12px' }}>{formatted}</p>;
+                        })}
+                    </>
+                  )}
+                  <h3 style={{ margin: '16px 0 8px', fontSize: 14, fontWeight: 700 }}>What&apos;s in the Box</h3>
+                  <ul style={{ margin: '0 0 16px', paddingLeft: 18, display: 'grid', gap: 4 }}>
+                    {enriched.inTheBox.map((entry, idx) => (
+                      <li key={idx}>{entry}</li>
+                    ))}
+                  </ul>
                   {images.length > 0 && (
                     <div style={{ display: 'grid', gap: 12, marginTop: 18 }}>
                       {images.map((src, index) => (
-                        <StorefrontImage key={src + index} src={src} alt={`${product.name} detail ${index + 1}`} preferredWidth={900} responsiveWidths={[400, 640, 900, 1200]} sizes="100vw" />
+                        <StorefrontImage key={src + index} src={src} alt={`${enriched.title} detail ${index + 1}`} preferredWidth={900} responsiveWidths={[400, 640, 900, 1200]} sizes="100vw" />
                       ))}
                     </div>
                   )}
@@ -456,37 +500,45 @@ export function StorefrontProductDetail({
             <section className="sf-pdp-block">
               <h2>Specifications</h2>
               <div className="sf-specs-grid">
-                <div>
-                  <span>Condition</span>
-                  <strong>{product.condition || 'Not specified'}</strong>
-                </div>
-                <div>
-                  <span>Category</span>
-                  <strong>{product.category || 'Product'}</strong>
-                </div>
-                <div>
-                  <span>SKU</span>
-                  <strong className="sf-mono">{activeSku || product.id.slice(0, 8).toUpperCase()}</strong>
-                </div>
-                <div>
-                  <span>Availability</span>
-                  <strong>
-                    {effectiveStock === 0
-                      ? 'Out of stock'
-                      : effectiveStock === null
-                      ? 'Available'
-                      : `${effectiveStock} in stock`}
-                  </strong>
-                </div>
+                {enriched.specs.map((spec) => (
+                  <div key={spec.label}>
+                    <span>{spec.label}</span>
+                    <strong className={spec.label === 'SKU' ? 'sf-mono' : undefined}>{spec.value}</strong>
+                  </div>
+                ))}
               </div>
             </section>
 
             <section className="sf-pdp-block">
-              <h2>Delivery &amp; Returns</h2>
-              <p>
-                Delivery arrangements and charges are confirmed with {shopName || 'the shop'} before payment. Review the
-                shop's delivery and return policies before placing your order.
-              </p>
+              <h2>What&apos;s in the Box</h2>
+              <ul className="sf-pdp-box-list">
+                {enriched.inTheBox.map((entry, idx) => (
+                  <li key={idx}>
+                    <Package size={15} aria-hidden="true" />
+                    <span>{entry}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <section className="sf-pdp-block">
+              <h2>Kenya Delivery &amp; M-Pesa Payment</h2>
+              <div className="sf-pdp-delivery-grid">
+                <div className="sf-pdp-delivery-item">
+                  <Truck size={16} aria-hidden="true" />
+                  <div>
+                    <strong>Nationwide Kenya Fulfilment</strong>
+                    <p>{enriched.deliveryNote}</p>
+                  </div>
+                </div>
+                <div className="sf-pdp-delivery-item">
+                  <ShieldCheck size={16} aria-hidden="true" />
+                  <div>
+                    <strong>M-Pesa &amp; Card Protected Checkout</strong>
+                    <p>{enriched.paymentNote}</p>
+                  </div>
+                </div>
+              </div>
             </section>
 
             <section className="sf-pdp-block" id="customer-reviews">

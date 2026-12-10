@@ -9,6 +9,7 @@ import { MobileFullscreenPwaBanner, OfflineIndicator, PWAInstallButton } from '.
 import './storefront-redesign.css';
 import { FloatingAssistant } from './FloatingAssistant';
 import { applyStorefrontSeo } from './storefrontSeo';
+import { cleanProductTitle } from './catalogPolish';
 
 const StorefrontProductDetail = lazy(()=>import('./StorefrontProductDetail').then(m=>({default:m.StorefrontProductDetail})));
 const StorefrontQuickView = lazy(()=>import('./StorefrontQuickView').then(m=>({default:m.StorefrontQuickView})));
@@ -600,15 +601,16 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
   const ratingVal=Number((p.ratingCount??0)>0?p.ratingAverage:(p as any).catalogRating||5).toFixed(1);
   const ratingCountVal=Number((p.ratingCount??0)>0?p.ratingCount:(p as any).catalogRatingCount||0);
   const lowStock=p.stockQuantity!==null&&p.stockQuantity>0&&p.stockQuantity<=5;
+  const cardTitle=cleanProductTitle(p.name,{brand:p.brand,category:p.category,maxLength:74});
   return (
    <article className="sf-card" key={p.id}>
     <button type="button" className={'sf-card-fav'+(saved?' active':'')} aria-label="Toggle wishlist" aria-pressed={saved} onClick={()=>toggleWishlist(p.id)}>
      <Heart size={16} fill={saved?'currentColor':'none'}/>
     </button>
-    <button type="button" className="sf-card-media sf-card-thumb-btn" aria-label={`Quick view ${p.name}`} onClick={()=>openQuickView(p)}>
+    <button type="button" className="sf-card-media sf-card-thumb-btn" aria-label={`Quick view ${cardTitle}`} onClick={()=>openQuickView(p)}>
      <StorefrontImage
       src={p.images?.[0]||p.imageUrl}
-      alt={p.name}
+      alt={cardTitle}
       preferredWidth={360}
       responsiveWidths={[240,360,540,720]}
       sizes="(max-width: 520px) 46vw, (max-width: 960px) 31vw, 260px"
@@ -624,7 +626,7 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
        <span aria-hidden="true">·</span>
        <span className="sf-card-rating"><Star size={11} fill="currentColor"/> {ratingVal}{ratingCountVal>0?` (${ratingCountVal.toLocaleString()})`:''}</span>
       </div>
-      <span className="sf-card-title">{p.name}</span>
+      <span className="sf-card-title">{cardTitle}</span>
       <div className="sf-card-meta-row">
        <strong className="sf-card-price sf-num">KES {Number(p.price||0).toLocaleString('en-KE')}</strong>
        <small className={'sf-card-stock'+(p.stockQuantity===0?' out':lowStock?' low':'')}>
@@ -649,15 +651,16 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
    const saved=wishlistIds.includes(p.id);
    const lowStock=p.stockQuantity!==null&&p.stockQuantity>0&&p.stockQuantity<=5;
    const statusLabel=p.stockQuantity===0?'Out of stock':lowStock?`Only ${p.stockQuantity} left`:p.spotlight?'Featured':'';
+   const cardTitle=cleanProductTitle(p.name,{brand:p.brand,category:p.category,maxLength:74});
    return (
     <article className="sf-collection-card" key={p.id}>
      <button type="button" className={'sf-card-fav sf-collection-fav'+(saved?' active':'')} aria-label="Toggle wishlist" aria-pressed={saved} onClick={()=>toggleWishlist(p.id)}>
       <Heart size={16} fill={saved?'currentColor':'none'}/>
      </button>
-     <button type="button" className="sf-collection-card-media sf-card-thumb-btn" aria-label={`Quick view ${p.name}`} onClick={()=>openQuickView(p)}>
+     <button type="button" className="sf-collection-card-media sf-card-thumb-btn" aria-label={`Quick view ${cardTitle}`} onClick={()=>openQuickView(p)}>
       <StorefrontImage
        src={p.images?.[0]||p.imageUrl}
-       alt={p.name}
+       alt={cardTitle}
        preferredWidth={360}
        responsiveWidths={[240,360,540,720]}
        sizes="(max-width: 520px) 46vw, (max-width: 960px) 31vw, 240px"
@@ -675,7 +678,7 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
          {(p.ratingCount??0)>0?<span>({p.ratingCount})</span>:Number((p as any).catalogRatingCount||0)>0&&<span>({Number((p as any).catalogRatingCount).toLocaleString()})</span>}
         </span>
        </div>
-       <span className="sf-collection-card-title">{p.name}</span>
+       <span className="sf-collection-card-title">{cardTitle}</span>
        <strong className="sf-collection-card-price sf-num">KES {Number(p.price||0).toLocaleString('en-KE')}</strong>
       </div>
      </button>
@@ -1069,7 +1072,7 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
           aria-pressed={inStockOnly}
           onClick={()=>setInStockOnly(v=>!v)}
          >
-          <Package size={14}/>
+          <Package size={12}/>
           <span>In stock only</span>
          </button>
         </div>

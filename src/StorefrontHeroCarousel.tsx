@@ -2,6 +2,7 @@ import { memo, useEffect, useRef, useState } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight, ShoppingBag } from 'lucide-react';
 import { type LiveProduct } from './storefrontMedia';
 import { StorefrontImage } from './StorefrontImage';
+import { buildEnrichedProductDetails } from './catalogPolish';
 
 type StorefrontHeroCarouselProps = {
   slides: LiveProduct[];
@@ -61,6 +62,7 @@ export const StorefrontHeroCarousel = memo(function StorefrontHeroCarousel({
           {count ? (
             slides.map((slideProduct, index) => {
               const isCurrent = index === activeIndex;
+              const enriched = buildEnrichedProductDetails(slideProduct);
               return (
                 <div
                   className={'sf-hero-slide' + (isCurrent ? ' is-active' : '')}
@@ -78,9 +80,9 @@ export const StorefrontHeroCarousel = memo(function StorefrontHeroCarousel({
                         </span>
                       )}
                     </div>
-                    {isCurrent ? <h1>{slideProduct.name}</h1> : <h2>{slideProduct.name}</h2>}
+                    {isCurrent ? <h1>{enriched.title}</h1> : <h2>{enriched.title}</h2>}
                     <p className="sf-hero-desc">
-                      {slideProduct.description ||
+                      {enriched.overview ||
                         shopDescription ||
                         'Explore quality products with transparent pricing and direct seller coordination.'}
                     </p>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, Check, ChevronLeft, ChevronRight, Heart, ShieldCheck, Star, X } from 'lucide-react';
 import { type LiveProduct } from './storefrontMedia';
 import { StorefrontImage } from './StorefrontImage';
+import { buildEnrichedProductDetails } from './catalogPolish';
 export function StorefrontQuickView({
   product,
   shopName,
@@ -79,6 +80,7 @@ export function StorefrontQuickView({
 
   if (!product) return null;
 
+  const enriched = buildEnrichedProductDetails(product);
   const images = (product.images?.length ? product.images : [product.imageUrl || '']).filter(Boolean);
   const activeImage = images[imageIndex] || '';
   const outOfStock = maxAdd <= 0;
@@ -160,16 +162,17 @@ export function StorefrontQuickView({
           <div className="sf-qv-info">
             <div className="sf-qv-eyebrow">
               <span>{product.category || 'Shop product'}</span>
-              {activeSku ? <span className="sf-mono">{activeSku}</span> : null}
+              <span>· {enriched.condition} · {enriched.warranty}</span>
             </div>
 
-            <h2 id="sf-qv-title">{product.name}</h2>
+            <h2 id="sf-qv-title">{enriched.title}</h2>
 
             {(
               <div className="sf-qv-rating">
                 <Star size={14} fill="currentColor" />
                 <strong>{Number((product.ratingCount ?? 0) > 0 ? product.ratingAverage : product.catalogRating || 5).toFixed(1)}</strong>
                 <span>{(product.ratingCount ?? 0) > 0 ? `(${product.ratingCount} ${product.ratingCount === 1 ? 'review' : 'reviews'})` : 'Catalogue rating'}</span>
+                {activeSku ? <span className="sf-mono" style={{ marginLeft: 6 }}>· {activeSku}</span> : null}
               </div>
             )}
 
@@ -211,14 +214,9 @@ export function StorefrontQuickView({
 
             <div className="sf-qv-desc">
               {(() => {
-                const raw = (product.description || '')
-                  .replace(/\*\*([^*]+)\*\*/g, '$1')
-                  .replace(/\r?\n+\s*(?:Key Features|Specifications)\s*\r?\n+/gi, ' ')
-                  .replace(/\s+/g, ' ')
-                  .trim();
-                if (!raw) return `Sold by ${shopName}. Open full details for specifications and delivery options.`;
-                if (raw.length <= 140) return raw;
-                const slice = raw.slice(0, 140);
+                const raw = enriched.overview;
+                if (raw.length <= 155) return raw;
+                const slice = raw.slice(0, 155);
                 const lastSpace = slice.lastIndexOf(' ');
                 return (lastSpace > 80 ? slice.slice(0, lastSpace) : slice).replace(/[.,;:\-]+$/, '') + '…';
               })()}

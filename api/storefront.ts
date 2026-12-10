@@ -8,6 +8,11 @@ import {
   handleSeoHtmlRequest,
 } from '../server/seo.js';
 import { parseSearchIntent } from '../server/search.js';
+import {
+  cleanProductTitle,
+  normalizeBrandName,
+  resolveProductCondition,
+} from '../src/catalogPolish.js';
 
 const send=(res:any,s:number,b:unknown)=>res.status(s).json(b);
 const storageEnv=(k:string)=>(process.env[k]||'').trim();
@@ -62,7 +67,12 @@ function productOut(p:any,includeMetadata=false){
  }).filter(Boolean);
  const categoryPath=String(p.metadata?.category_path||'');
  const categoryParts=categoryPath.split('>').map((part:string)=>part.trim()).filter(Boolean);
- return {id:p.id,name:p.name,description:p.description,images,imageUrl:images[0]||'',category:String(p.metadata?.category||categoryParts[1]||(p.product_type==='data_bundle'?'Data bundles':p.product_type==='digital'?'Digital products':'Shop products')),parentCategory:String(p.metadata?.parent_category||categoryParts[0]||''),categoryPath,brand:String(p.metadata?.brand||p.metadata?.specifications?.brand||'').trim(),seoKeywords:String(p.metadata?.seo_keywords||'').trim(),spotlight:Boolean(p.metadata?.spotlight),testProduct:Boolean(p.metadata?.test_product),type:p.product_type,price:Number(p.price_minor)/100,currency:p.currency,stockQuantity:p.stock_quantity,active:p.is_active,sku:p.sku||'',ratingAverage:Number(p.rating_average||0),ratingCount:Number(p.rating_count||0),catalogRating:Number(p.metadata?.specifications?.rating||p.metadata?.rating||p.metadata?.market_rating||0),catalogRatingCount:Number(p.metadata?.specifications?.review_count||p.metadata?.review_count||0),condition:String(p.metadata?.condition||''),...(includeMetadata?{metadata:p.metadata||{}}:{})};
+ const category=String(p.metadata?.category||categoryParts[1]||(p.product_type==='data_bundle'?'Data bundles':p.product_type==='digital'?'Digital products':'Shop products'));
+ const rawBrand=String(p.metadata?.brand||p.metadata?.specifications?.brand||'').trim();
+ const cleanName=cleanProductTitle(String(p.name||''),{brand:rawBrand,category,maxLength:92});
+ const cleanBrand=normalizeBrandName(rawBrand,cleanName);
+ const cleanCondition=resolveProductCondition(p.metadata?.condition,String(p.name||''),String(p.description||''),rawBrand);
+ return {id:p.id,name:cleanName,description:p.description,images,imageUrl:images[0]||'',category,parentCategory:String(p.metadata?.parent_category||categoryParts[0]||''),categoryPath,brand:cleanBrand,seoKeywords:String(p.metadata?.seo_keywords||'').trim(),spotlight:Boolean(p.metadata?.spotlight),testProduct:Boolean(p.metadata?.test_product),type:p.product_type,price:Number(p.price_minor)/100,currency:p.currency,stockQuantity:p.stock_quantity,active:p.is_active,sku:p.sku||'',ratingAverage:Number(p.rating_average||0),ratingCount:Number(p.rating_count||0),catalogRating:Number(p.metadata?.specifications?.rating||p.metadata?.rating||p.metadata?.market_rating||0),catalogRatingCount:Number(p.metadata?.specifications?.review_count||p.metadata?.review_count||0),condition:cleanCondition,...(includeMetadata?{metadata:p.metadata||{}}:{})};
 }
 
 export default async function handler(req:any,res:any){
