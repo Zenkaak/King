@@ -576,7 +576,7 @@ export function SellerSubscriptionsPanel({
 
 export function SellerPaystackPanel() {
   const [config, setConfig] = useState<any>(null);
-  const [mode, setMode] = useState("central_subaccount");
+  const [mode, setMode] = useState("own_paystack");
   const [email, setEmail] = useState("");
   const [secret, setSecret] = useState("");
   const [busy, setBusy] = useState(false);
@@ -598,7 +598,7 @@ export function SellerPaystackPanel() {
     const ad = await readApiResponse(a);
     if (!a.ok) throw Error(ad.error || "Could not load Paystack settings");
     setConfig(ad.paystack);
-    setMode(ad.paystack?.accountMode || "central_subaccount");
+    setMode("own_paystack");
     setEmail(ad.paystack?.accountEmail || "");
   }
 
@@ -693,8 +693,8 @@ export function SellerPaystackPanel() {
         <div>
           <h2>Card payments · Paystack</h2>
           <p>
-            Connect your own Paystack account or create your seller settlement subaccount
-            automatically through the Paystack API.
+            KINGSLEY COLLECTION processes card payments directly through its own Paystack account.
+            No Central Paystack account or platform commission is used.
           </p>
         </div>
         <span className={"seller-sub-status " + (config?.connectionStatus === "connected" ? "active" : "")}>
@@ -703,15 +703,7 @@ export function SellerPaystackPanel() {
       </div>
 
       <form className="seller-editor" onSubmit={save}>
-        <label>
-          Paystack account mode
-          <select value={mode} onChange={(e) => setMode(e.target.value)}>
-            <option value="central_subaccount">
-              Central Paystack account (seller subaccount)
-            </option>
-            <option value="own_paystack">Connect my own Paystack account</option>
-          </select>
-        </label>
+        <input type="hidden" value="own_paystack" readOnly />
 
         {mode === "own_paystack" ? (
           <>
@@ -745,11 +737,10 @@ export function SellerPaystackPanel() {
         ) : (
           <>
             <div className="seller-feature-card">
-              <strong>Central Paystack settlement</strong>
+              <strong>KINGSLEY COLLECTION Paystack account</strong>
               <span>
-                Enter your settlement bank details here. The account is verified and your
-                subaccount is created through Paystack&apos;s API. Current processing fee:{" "}
-                {Number(config?.centralCommissionPercent ?? 5)}% of eligible card sales.
+                Card payments are processed directly by your own Paystack account. Kingsley does not
+                add a 5% Central Paystack commission. Paystack&apos;s own published processing charges may still apply.
               </span>
               <em>
                 {config?.settlementStatus === "verified"
