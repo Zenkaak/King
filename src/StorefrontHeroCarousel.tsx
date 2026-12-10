@@ -74,7 +74,7 @@ export const StorefrontHeroCarousel = memo(function StorefrontHeroCarousel({
                       </span>
                       {count > 1 && (
                         <span className="sf-hero-index">
-                          · {String(index + 1).padStart(2, '0')}/{String(count).padStart(2, '0')}
+                          · {String(index + 1).padStart(2, '0')} / {String(count).padStart(2, '0')}
                         </span>
                       )}
                     </div>
@@ -84,9 +84,12 @@ export const StorefrontHeroCarousel = memo(function StorefrontHeroCarousel({
                         shopDescription ||
                         'Explore quality products with transparent pricing and direct seller coordination.'}
                     </p>
-                    <strong className="sf-hero-price">
-                      KES {Number(slideProduct.price || 0).toLocaleString('en-KE')}
-                    </strong>
+                    <div className="sf-hero-price-row">
+                      <strong className="sf-hero-price">
+                        KES {Number(slideProduct.price || 0).toLocaleString('en-KE')}
+                      </strong>
+                      <span className="sf-hero-trust">M-PESA &amp; Card · Kenya delivery</span>
+                    </div>
                     <div className="sf-hero-actions">
                       <button
                         type="button"
@@ -94,7 +97,15 @@ export const StorefrontHeroCarousel = memo(function StorefrontHeroCarousel({
                         tabIndex={isCurrent ? 0 : -1}
                         onClick={() => onOpenProduct(slideProduct)}
                       >
-                        View product <ArrowRight size={14} />
+                        Shop deal <ArrowRight size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        className="sf-btn sf-btn-secondary"
+                        tabIndex={isCurrent ? 0 : -1}
+                        onClick={onShopCollection}
+                      >
+                        Browse catalogue
                       </button>
                     </div>
                   </div>

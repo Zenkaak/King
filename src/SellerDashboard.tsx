@@ -2081,6 +2081,51 @@ export function SellerDashboard({
                     </div>
                   </section>
 
+                  {(pending.length > 0 || lowStockCount > 0 || outOfStockCount > 0) && (
+                    <section className="sd-action-strip" aria-label="Priority merchant actions">
+                      <div className="sd-action-strip-copy">
+                        <CircleAlert size={16} aria-hidden="true" />
+                        <span>
+                          <strong>Attention needed:</strong>{" "}
+                          {pending.length > 0 && (
+                            <span className="sd-num">
+                              {pending.length} {pending.length === 1 ? "order" : "orders"} awaiting fulfilment
+                            </span>
+                          )}
+                          {pending.length > 0 && (lowStockCount > 0 || outOfStockCount > 0) && " · "}
+                          {(lowStockCount > 0 || outOfStockCount > 0) && (
+                            <span className="sd-num">
+                              {lowStockCount + outOfStockCount} {lowStockCount + outOfStockCount === 1 ? "listing" : "listings"} low or out of stock
+                            </span>
+                          )}
+                        </span>
+                      </div>
+                      <div className="sd-action-strip-btns">
+                        {pending.length > 0 && (
+                          <button
+                            type="button"
+                            className="seller-primary-btn"
+                            onClick={() => navigateSellerTab("orders")}
+                          >
+                            Fulfil pending orders <ArrowRight size={14} />
+                          </button>
+                        )}
+                        {(lowStockCount > 0 || outOfStockCount > 0) && (
+                          <button
+                            type="button"
+                            className="seller-secondary-btn"
+                            onClick={() => {
+                              setProductStockFilter(outOfStockCount > 0 ? "out_of_stock" : "low_stock");
+                              navigateSellerTab("products");
+                            }}
+                          >
+                            Review stock
+                          </button>
+                        )}
+                      </div>
+                    </section>
+                  )}
+
                   {/* Unified Architectural 4-Column KPI Strip */}
                   <section className="sd-kpi-strip" aria-label="Store metrics summary">
                     <button

@@ -6486,4 +6486,51 @@ body:has(.seller-app) {
   }
 }
 
+/* Action-First Seller Priority Strip */
+.sd-action-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 18px;
+  margin-bottom: 16px;
+  background: var(--sd-surface, #ffffff);
+  border: 1px solid var(--sd-border, #e2e8f0);
+  border-radius: var(--sd-radius, 10px);
+}
+
+.sd-action-strip-copy {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+  color: var(--sd-ink-secondary, #334155);
+  min-width: 0;
+}
+
+.sd-action-strip-copy svg {
+  color: var(--sd-accent, #0068b5);
+  flex-shrink: 0;
+}
+
+.sd-action-strip-copy strong {
+  color: var(--sd-ink, #0a1628);
+  font-weight: 700;
+}
+
+.sd-action-strip-btns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.seller-table th.sd-num,
+.seller-table td.sd-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+
 

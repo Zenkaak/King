@@ -496,7 +496,7 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
  const normalizedSearch=search.trim().toLocaleLowerCase();
  const categoryMatches=(productCategoryValue:string,selectedValue:string,parentCategoryValue='',categoryPathValue='',brandValue='',productNameValue='')=>{const productName=String(productNameValue||'').toLocaleLowerCase();const productCategory=String(productCategoryValue||'').trim().toLocaleLowerCase();const parentCategory=String(parentCategoryValue||'').trim().toLocaleLowerCase();const brand=String(brandValue||'').trim().toLocaleLowerCase();const selected=String(selectedValue||'').trim().toLocaleLowerCase();const categoryParts=[...String(categoryPathValue||'').split('>'),...productCategory.split('>')].map(part=>part.trim().toLocaleLowerCase()).filter(Boolean);if(!selected||selected==='all products')return true;const group=storefrontCategories.find(item=>item.name.toLocaleLowerCase()===selected||item.subcategories.some(child=>child.toLocaleLowerCase()===selected));if(group&&group.name.toLocaleLowerCase()===selected){const allowed=[group.name,...group.subcategories.filter(child=>!child.startsWith('All '))].map(value=>value.toLocaleLowerCase());return allowed.includes(parentCategory)||allowed.includes(productCategory)||categoryParts.some(part=>allowed.includes(part));}if(group&&selected.startsWith('all '))return parentCategory===group.name.toLocaleLowerCase();const aliases:Record<string,string>={smartphones:'mobile phones',"men's fashion":"men's clothing","women's fashion":"women's clothing",watches:'jewellery & accessories','all games':'video games'};const alias=aliases[selected]||'';const brandLabel=selected==='iphones'?'apple':selected.endsWith(' phones')?selected.slice(0,-7).trim():'';return parentCategory===selected||productCategory===selected||categoryParts.includes(selected)||(Boolean(alias)&&(productCategory===alias||categoryParts.includes(alias)))||(Boolean(brandLabel)&&brand===brandLabel&&parentCategory==='mobile phones'&&!/(lcd|digitizer|screen replacement|replacement screen|tempered glass|screen protector|phone case|back cover|phone cover|battery replacement|charging port|flex cable|repair part|spare part|phone holder|phone stand|phone charger|charging cable|camera lens)/i.test(productName));};
  const matchesSearchTokens=(p:LiveProduct,query:string)=>{const q=query.trim().toLocaleLowerCase();if(!q)return true;const haystack=[p.name,p.description,p.category,p.parentCategory,p.brand,p.seoKeywords,p.sku].filter(Boolean).join(' ').toLocaleLowerCase();if(haystack.includes(q))return true;const stop=new Set(['buy','best','cheap','for','in','kenya','nairobi','online','price','under','below','kes','ksh']);const cleaned=q.replace(/\b(?:under|below|above|over)\s*(?:kes|ksh|sh\.?)?\s*\d[\d,]*\s*k?\b/gi,' ').split(/\s+/).map(t=>t.trim()).filter(t=>t.length>=2&&!stop.has(t));if(!cleaned.length)return true;return cleaned.every(t=>haystack.includes(t));};
- const visible=useMemo(()=>products.filter(p=>categoryMatches(p.category,normalizedFilter,p.parentCategory,(p as any).categoryPath,p.brand,p.name)&&matchesSearchTokens(p,normalizedSearch)),[products,normalizedFilter,normalizedSearch]);
+ const visible=useMemo(()=>products.filter(p=>(!inStockOnly||p.stockQuantity!==0)&&categoryMatches(p.category,normalizedFilter,p.parentCategory,(p as any).categoryPath,p.brand,p.name)&&matchesSearchTokens(p,normalizedSearch)),[products,inStockOnly,normalizedFilter,normalizedSearch]);
  const sortedVisible=useMemo(()=>[...visible].sort((a,b)=>sortOrder==='price-low'?a.price-b.price:sortOrder==='price-high'?b.price-a.price:sortOrder==='name'?a.name.localeCompare(b.name):0),[visible,sortOrder]);
  const mixedProducts=sortedVisible;
  const collectionKey=buyerPage.startsWith('collection/')?buyerPage.slice('collection/'.length):'';
@@ -597,6 +597,9 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
   const outOfStock=p.stockQuantity===0||(p.stockQuantity!==null&&(cart[p.id]||0)>=p.stockQuantity);
   const inCart=Boolean(cart[p.id]);
   const saved=wishlistIds.includes(p.id);
+  const ratingVal=Number((p.ratingCount??0)>0?p.ratingAverage:(p as any).catalogRating||5).toFixed(1);
+  const ratingCountVal=Number((p.ratingCount??0)>0?p.ratingCount:(p as any).catalogRatingCount||0);
+  const lowStock=p.stockQuantity!==null&&p.stockQuantity>0&&p.stockQuantity<=5;
   return (
    <article className="sf-card" key={p.id}>
     <button type="button" className={'sf-card-fav'+(saved?' active':'')} aria-label="Toggle wishlist" aria-pressed={saved} onClick={()=>toggleWishlist(p.id)}>
@@ -611,23 +614,29 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
       sizes="(max-width: 520px) 46vw, (max-width: 960px) 31vw, 260px"
       eager={eager}
      />
-     {tag&&<span className="sf-card-tag">{tag}</span>}
      <span className="sf-thumb-qv" aria-hidden="true">Quick view</span>
     </button>
     <button type="button" className="sf-card-open sf-card-body-btn" onClick={()=>openProduct(p)}>
      <div className="sf-card-body">
-      <span className="sf-card-cat">{p.category||'Shop'}</span>
+      <div className="sf-card-meta-inline">
+       {tag&&<><span className="sf-card-kicker-accent">{tag}</span><span aria-hidden="true">·</span></>}
+       <span className="sf-card-cat">{p.category||'Shop'}</span>
+       <span aria-hidden="true">·</span>
+       <span className="sf-card-rating"><Star size={11} fill="currentColor"/> {ratingVal}{ratingCountVal>0?` (${ratingCountVal.toLocaleString()})`:''}</span>
+      </div>
       <span className="sf-card-title">{p.name}</span>
-      <span className="sf-card-rating"><Star size={12} fill="currentColor"/> {Number((p.ratingCount??0)>0?p.ratingAverage:(p as any).catalogRating||5).toFixed(1)}{(p.ratingCount??0)>0?` (${p.ratingCount})`:Number((p as any).catalogRatingCount||0)>0?` (${Number((p as any).catalogRatingCount).toLocaleString()})`:``}</span>
       <div className="sf-card-meta-row">
-       <strong className="sf-card-price">KES {Number(p.price||0).toLocaleString('en-KE')}</strong>
-       <small className={'sf-card-stock'+(p.stockQuantity===0?' out':'')}>{p.stockQuantity===0?'Out of stock':p.stockQuantity===null?'Available':`${p.stockQuantity} left`}</small>
+       <strong className="sf-card-price sf-num">KES {Number(p.price||0).toLocaleString('en-KE')}</strong>
+       <small className={'sf-card-stock'+(p.stockQuantity===0?' out':lowStock?' low':'')}>
+        {p.stockQuantity===0?'Out of stock':lowStock?`Only ${p.stockQuantity} left`:p.stockQuantity===null?'In stock':`${p.stockQuantity} left`}
+       </small>
       </div>
      </div>
     </button>
     <div className="sf-card-foot">
      <button type="button" className={'sf-card-add'+(inCart?' in-cart':'')} disabled={outOfStock} onClick={()=>addSingleToCart(p.id,p.stockQuantity)}>
-      {p.stockQuantity===0?'Out of stock':inCart?`In cart (${cart[p.id]})`:'Add to cart'}
+      {inCart&&<Check size={14} strokeWidth={2.4}/>}
+      <span>{p.stockQuantity===0?'Out of stock':inCart?`In cart (${cart[p.id]})`:'Add to cart'}</span>
      </button>
     </div>
    </article>
@@ -638,7 +647,8 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
    const outOfStock=p.stockQuantity===0||(p.stockQuantity!==null&&(cart[p.id]||0)>=p.stockQuantity);
    const qtyInCart=cart[p.id]||0;
    const saved=wishlistIds.includes(p.id);
-   const cardBadge=p.stockQuantity===0?'Out of stock':p.stockQuantity!==null&&p.stockQuantity<=5?`Only ${p.stockQuantity} left`:p.spotlight?'Featured':'';
+   const lowStock=p.stockQuantity!==null&&p.stockQuantity>0&&p.stockQuantity<=5;
+   const statusLabel=p.stockQuantity===0?'Out of stock':lowStock?`Only ${p.stockQuantity} left`:p.spotlight?'Featured':'';
    return (
     <article className="sf-collection-card" key={p.id}>
      <button type="button" className={'sf-card-fav sf-collection-fav'+(saved?' active':'')} aria-label="Toggle wishlist" aria-pressed={saved} onClick={()=>toggleWishlist(p.id)}>
@@ -653,26 +663,26 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
        sizes="(max-width: 520px) 46vw, (max-width: 960px) 31vw, 240px"
        eager={eager}
       />
-      {cardBadge&&<span className={'sf-collection-media-tag'+(p.stockQuantity===0?' is-out':'')}>{cardBadge}</span>}
       <span className="sf-thumb-qv" aria-hidden="true">Quick view</span>
      </button>
      <button type="button" className="sf-collection-card-open sf-card-body-btn" onClick={()=>openProduct(p)}>
       <div className="sf-collection-card-body">
-       <span className="sf-collection-card-title">{p.name}</span>
-       {(
+       <div className="sf-card-meta-inline">
+        {statusLabel&&<><span className={p.stockQuantity===0?'sf-card-kicker-danger':'sf-card-kicker-accent'}>{statusLabel}</span><span aria-hidden="true">·</span></>}
         <span className="sf-collection-card-rating">
-         <Star size={12} fill="currentColor"/>
+         <Star size={11} fill="currentColor"/>
          <strong>{Number((p.ratingCount??0)>0?p.ratingAverage:(p as any).catalogRating||5).toFixed(1)}</strong>
          {(p.ratingCount??0)>0?<span>({p.ratingCount})</span>:Number((p as any).catalogRatingCount||0)>0&&<span>({Number((p as any).catalogRatingCount).toLocaleString()})</span>}
         </span>
-       )}
+       </div>
+       <span className="sf-collection-card-title">{p.name}</span>
        <strong className="sf-collection-card-price sf-num">KES {Number(p.price||0).toLocaleString('en-KE')}</strong>
       </div>
      </button>
      <div className="sf-collection-card-foot">
       <div className="sf-collection-card-meta">
        <span className="sf-collection-card-store">{p.category||shop?.name||'Store'}</span>
-       <small className={p.stockQuantity===0?'is-out':''}>
+       <small className={p.stockQuantity===0?'is-out':lowStock?'is-low':''}>
         {p.stockQuantity===0?'Out of stock':p.stockQuantity===null?'In stock':`${p.stockQuantity} available`}
        </small>
       </div>
@@ -715,12 +725,12 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
        <Menu size={22}/>
       </button>
       <a className="sf-brand" href={buyerPath('store')} aria-label={shop?.name||'Store home'} title={shop?.name||'Store'} onClick={e=>{e.preventDefault();navigateBuyerPage('store')}}>
-       <strong className="sf-brand-name">{(()=>{const words=String(shop?.name||'').trim().split(/\s+/).filter(Boolean);if(!words.length)return 'STORE';return words[0].toLowerCase()==='the'&&words.length>1?words[1]:words[0];})()}</strong>
-       {(()=>{const headerLogo=shop?.logoUrl||(slug==='kingsley'||isHostScoped?'/kingsley-logo.jpg':'');return (
-        <span className={'sf-brand-badge'+(headerLogo?' has-logo':'')} aria-hidden="true">
-         {headerLogo?<img src={headerLogo} alt="" referrerPolicy="no-referrer"/>:<Star size={12} fill="#ffffff" strokeWidth={2}/>}
+       {(()=>{const headerLogo=shop?.logoUrl||(slug==='kingsley'||isHostScoped?'/kingsley-logo.jpg':'');const brandInitial=(shop?.name||'K').trim().charAt(0).toUpperCase();return (
+        <span className="sf-brand-mark" aria-hidden="true">
+         {headerLogo?<img src={headerLogo} alt="" referrerPolicy="no-referrer"/>:brandInitial}
         </span>
        );})()}
+       <strong className="sf-brand-name">{shop?.name||'Kingsley Collection'}</strong>
       </a>
      </div>
      {!compact&&(
@@ -921,7 +931,7 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
   />
  );
 
- const homeCatalogueList=filter==='All products'&&!search.trim()&&sortOrder==='recommended'&&!buyerPage.startsWith('collection/')
+ const homeCatalogueList=filter==='All products'&&!search.trim()&&sortOrder==='recommended'&&!inStockOnly&&!buyerPage.startsWith('collection/')
   ?storePreviewProducts
   :mixedProducts;
  const totalMatchingCount=Math.max(homeCatalogueList.length,catalogueTotal);
@@ -1053,6 +1063,15 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
           <option value="price-high">Price: High to Low</option>
           <option value="name">Name: A to Z</option>
          </select>
+         <button
+          type="button"
+          className={'sf-toolbar-filter-btn'+(inStockOnly?' is-active':'')}
+          aria-pressed={inStockOnly}
+          onClick={()=>setInStockOnly(v=>!v)}
+         >
+          <Package size={14}/>
+          <span>In stock only</span>
+         </button>
         </div>
         <p className="sf-result-count">{totalMatchingCount>homeCatalogueList.length?`${homeCatalogueList.length} of ${totalMatchingCount.toLocaleString('en-KE')}`:`${homeCatalogueList.length.toLocaleString('en-KE')} products`}</p>
        </div>

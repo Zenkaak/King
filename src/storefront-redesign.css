@@ -9030,3 +9030,253 @@ button.sf-progress-step:hover {
   }
 }
 
+/* ==========================================================================
+   High-Trust Editorial Retail Refinements
+   ========================================================================== */
+.sf-shell .sf-brand {
+  gap: 9px;
+}
+
+.sf-shell .sf-brand-mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  border: 1px solid var(--sf-line);
+}
+
+.sf-shell .sf-brand-name {
+  font-size: clamp(14.5px, 1.5vw, 17.5px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-transform: none;
+  max-width: clamp(140px, 24vw, 260px);
+}
+
+/* Editorial Hero Polish */
+.sf-shell .sf-hero {
+  background: radial-gradient(circle at 18% 15%, rgba(0, 104, 181, 0.24) 0%, transparent 55%),
+    linear-gradient(135deg, #0a1628 0%, #102445 58%, #16325f 100%);
+  border: 1px solid rgba(15, 23, 42, 0.22);
+  box-shadow: 0 14px 30px -16px rgba(10, 22, 40, 0.34);
+}
+
+.sf-shell .sf-hero-copy {
+  padding: clamp(18px, 2.4vw, 30px) clamp(18px, 2.8vw, 36px);
+  gap: 8px;
+}
+
+.sf-shell .sf-hero-meta {
+  text-transform: none;
+  letter-spacing: 0.01em;
+  font-size: 12px;
+  font-weight: 600;
+  color: #93c5fd;
+}
+
+.sf-shell .sf-hero-copy h1,
+.sf-shell .sf-hero-copy h2 {
+  text-wrap: balance;
+  font-size: clamp(20px, 2.4vw, 28px);
+  line-height: 1.18;
+  max-width: 28ch;
+}
+
+.sf-shell .sf-hero-desc {
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  color: #dbeafe;
+  font-size: 13.5px;
+}
+
+.sf-shell .sf-hero-price-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 12px;
+  margin-top: 2px;
+}
+
+.sf-shell .sf-hero-trust {
+  font-size: 12px;
+  color: #bfdbfe;
+  font-weight: 500;
+}
+
+.sf-shell .sf-hero-actions .sf-btn-secondary {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+.sf-shell .sf-hero-actions .sf-btn-secondary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.42);
+}
+
+.sf-shell[data-sf-theme='dark'] .sf-hero-media-col,
+.sf-shell[data-sf-theme='dark'] .sf-hero-media {
+  background: #162032;
+}
+
+.sf-shell[data-sf-theme='dark'] .sf-hero-media > img {
+  mix-blend-mode: normal;
+}
+
+/* Toolbar In-Stock Filter Toggle */
+.sf-shell .sf-toolbar-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--sf-line-strong);
+  border-radius: var(--sf-radius-sm);
+  background: var(--sf-surface);
+  color: var(--sf-ink-2);
+  font-family: var(--sf-font-display);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.sf-shell .sf-toolbar-filter-btn:hover {
+  border-color: var(--sf-accent);
+  color: var(--sf-accent);
+  background: var(--sf-accent-soft);
+}
+
+.sf-shell .sf-toolbar-filter-btn.is-active {
+  background: var(--sf-accent);
+  border-color: var(--sf-accent);
+  color: var(--sf-accent-ink);
+}
+
+/* Zero-Pill Unboxed Product Card Metadata & Crisp Contrast */
+.sf-shell .sf-card-media,
+.sf-shell .sf-collection-card-media {
+  background: var(--sf-media-bg);
+}
+
+.sf-shell .sf-card-meta-inline {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--sf-muted);
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sf-shell .sf-card-cat {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--sf-muted);
+}
+
+.sf-shell .sf-card-kicker-accent {
+  font-family: var(--sf-font-display);
+  font-weight: 600;
+  color: var(--sf-accent);
+  flex-shrink: 0;
+}
+
+.sf-shell .sf-card-kicker-danger {
+  font-family: var(--sf-font-display);
+  font-weight: 600;
+  color: var(--sf-danger);
+  flex-shrink: 0;
+}
+
+.sf-shell .sf-card-stock.low,
+.sf-shell .sf-collection-card-meta small.is-low {
+  color: var(--sf-warn);
+  font-weight: 600;
+}
+
+.sf-shell .sf-card-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+/* Compact 3-Step Checkout Header Indicator */
+.sf-shell .sf-checkout-mini-steps {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 10px;
+  font-size: 12px;
+  color: var(--sf-muted);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.sf-shell .sf-checkout-mini-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--sf-muted);
+  font-weight: 500;
+}
+
+.sf-shell .sf-checkout-mini-sep {
+  opacity: 0.45;
+  margin-right: 2px;
+}
+
+.sf-shell .sf-checkout-mini-num {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--sf-stone);
+  color: var(--sf-ink-2);
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-grid;
+  place-items: center;
+}
+
+.sf-shell .sf-checkout-mini-step.is-current {
+  color: var(--sf-ink);
+  font-weight: 600;
+}
+
+.sf-shell .sf-checkout-mini-step.is-current .sf-checkout-mini-num {
+  background: var(--sf-accent);
+  color: var(--sf-accent-ink);
+}
+
+.sf-shell .sf-checkout-mini-step.is-complete {
+  color: var(--sf-success);
+}
+
+.sf-shell .sf-checkout-mini-step.is-complete .sf-checkout-mini-num {
+  background: var(--sf-success);
+  color: #ffffff;
+}
+
+.sf-shell .sf-summary-row strong,
+.sf-shell .sf-summary-total strong {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 760px) {
+  .sf-shell .sf-checkout-mini-steps {
+    display: none;
+  }
+
+  .sf-shell .sf-mobile-cartbar {
+    padding: 8px 12px;
+    bottom: 8px;
+  }
+}
+
+

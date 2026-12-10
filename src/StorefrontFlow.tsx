@@ -398,6 +398,7 @@ function ProductThumb({ product }: { product: StoreProduct }) {
 function CheckoutTopBar({
   title,
   onBack,
+  step,
   theme = 'light',
   onToggleTheme,
   isFullscreen = false,
@@ -405,11 +406,17 @@ function CheckoutTopBar({
 }: {
   title: string;
   onBack: () => void;
+  step?: 1 | 2 | 3;
   theme?: 'light' | 'dark';
   onToggleTheme?: () => void;
   isFullscreen?: boolean;
   onToggleFullscreen?: () => void;
 }) {
+  const steps: Array<{ n: 1 | 2 | 3; label: string }> = [
+    { n: 1, label: 'Delivery' },
+    { n: 2, label: 'Payment' },
+    { n: 3, label: 'Review' },
+  ];
   return (
     <header className="sf-checkout-topbar">
       <div className="sf-checkout-topbar-inner">
@@ -417,6 +424,20 @@ function CheckoutTopBar({
           <ArrowLeft size={20} strokeWidth={2} />
         </button>
         <h1>{title}</h1>
+        {step && (
+          <nav className="sf-checkout-mini-steps" aria-label="Checkout progress">
+            {steps.map((item, idx) => {
+              const state = item.n < step ? 'complete' : item.n === step ? 'current' : 'upcoming';
+              return (
+                <span key={item.n} className={`sf-checkout-mini-step is-${state}`}>
+                  {idx > 0 && <span className="sf-checkout-mini-sep" aria-hidden="true">/</span>}
+                  <span className="sf-checkout-mini-num sf-num">{item.n}</span>
+                  <span className="sf-checkout-mini-label">{item.label}</span>
+                </span>
+              );
+            })}
+          </nav>
+        )}
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6 }}>
           {onToggleFullscreen && (
             <button
@@ -2633,6 +2654,7 @@ export function StorefrontFlow({
       <>
         <CheckoutTopBar
           title="Delivery details"
+          step={1}
           theme={theme}
           onToggleTheme={onToggleTheme}
           isFullscreen={isFullscreen}
@@ -3112,6 +3134,7 @@ export function StorefrontFlow({
       <>
         <CheckoutTopBar
           title="Select payment"
+          step={2}
           theme={theme}
           onToggleTheme={onToggleTheme}
           isFullscreen={isFullscreen}
@@ -3381,6 +3404,7 @@ export function StorefrontFlow({
       <>
         <CheckoutTopBar
           title="Place your order"
+          step={3}
           theme={theme}
           onToggleTheme={onToggleTheme}
           isFullscreen={isFullscreen}
