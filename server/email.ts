@@ -43,6 +43,8 @@ async function sendWithResend(input:EmailInput){
 export async function sendTransactionalEmail(input:EmailInput){return sendWithResend(input);}
 export async function sendUsingResendConfig(apiKey:string,fromEmail:string,fromName:string,replyTo:string,input:EmailInput){return sendWithResend({...input,apiKey,from:fromName.trim()?fromName.trim()+' <'+fromEmail+'>':fromEmail,replyTo});}
 export async function sendTenantTransactionalEmail(sql:any,tenantId:string,input:EmailInput){
+ let shopInput=input;
+ let shopFallbackFrom='';
  try{
   await sql`CREATE TABLE IF NOT EXISTS public.tenant_email_configs (
    tenant_id uuid PRIMARY KEY REFERENCES public.tenants(id) ON DELETE CASCADE,
@@ -54,14 +56,13 @@ export async function sendTenantTransactionalEmail(sql:any,tenantId:string,input
   )`;
   const rows=await sql`SELECT encrypted_config,from_email,reply_to_email,enabled FROM public.tenant_email_configs WHERE tenant_id=${tenantId} LIMIT 1`;
   const row=rows[0];
-  let shopInput=input;
   try{
    const branding=await sql`SELECT t.name AS shop_name,s.logo_url,s.contact_email FROM public.tenants t LEFT JOIN public.sites s ON s.tenant_id=t.id WHERE t.id=${tenantId} LIMIT 1`;
    const logo=safeHttpUrl(String(branding[0]?.logo_url||''));
    const shopLabel=String(branding[0]?.shop_name||'Shop').replace(/[<>\\r\\n]/g,'').slice(0,80);
    const configuredFrom=env('RESEND_FROM_EMAIL')||'KINGSLEY COLLECTION <notification@blackhole.co.ke>';
    const senderAddress=configuredFrom.match(/<([^>]+)>/)?.[1]||configuredFrom;
-   var shopFallbackFrom=shopLabel+' via KINGSLEY COLLECTION <'+senderAddress+'>';
+   shopFallbackFrom=shopLabel+' via KINGSLEY COLLECTION <'+senderAddress+'>';
    if(logo&&shopInput.html.includes('<!--SHOP_LOGO_SLOT-->')){
     const logoMarkup='<img src="'+escapeEmailHtml(logo)+'" alt="'+escapeEmailHtml(shopLabel)+' logo" width="34" height="34" style="display:inline-block;width:34px;height:34px;object-fit:contain;vertical-align:middle;border-radius:7px;border:1px solid #e5eaf3;background:#fff">';
     shopInput={...shopInput,html:shopInput.html.replace('<!--SHOP_LOGO_SLOT-->',logoMarkup)};
