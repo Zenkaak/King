@@ -1,10 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, CheckCircle2, ChevronRight, Heart, Package, Plus, ShieldCheck, Store, Truck } from 'lucide-react';
+import {
+  ArrowLeft,
+  Check,
+  CheckCircle2,
+  ChevronRight,
+  Heart,
+  List,
+  Package,
+  Plus,
+  Share2,
+  ShieldCheck,
+  Star,
+  Store,
+  Truck,
+} from 'lucide-react';
 import { fallbackProductImage, type LiveProduct } from './storefrontMedia';
 import { StorefrontImage } from './StorefrontImage';
 import { buildEnrichedProductDetails } from './catalogPolish';
 
 export { fallbackProductImage, type LiveProduct };
+
 async function readJsonSafe(response: Response) {
   const raw = await response.text();
   let data: any = {};
@@ -21,6 +36,55 @@ async function readJsonSafe(response: Response) {
   return data;
 }
 
+const SWATCH_COLOR_MAP: Record<string, string> = {
+  black: '#18181b',
+  charcoal: '#27272a',
+  graphite: '#3f3f46',
+  white: '#ffffff',
+  ivory: '#fafaf9',
+  cream: '#f5f0e6',
+  beige: '#d6c6b0',
+  sand: '#d4be9e',
+  silver: '#cbd5e1',
+  grey: '#94a3b8',
+  gray: '#94a3b8',
+  blue: '#2563eb',
+  navy: '#1e3a5f',
+  cobalt: '#1d4ed8',
+  sky: '#38bdf8',
+  teal: '#0d9488',
+  green: '#15803d',
+  emerald: '#059669',
+  olive: '#4d7c0f',
+  mint: '#6ee7b7',
+  red: '#dc2626',
+  crimson: '#b91c1c',
+  burgundy: '#7f1d1d',
+  maroon: '#881337',
+  pink: '#ec4899',
+  rose: '#f43f5e',
+  purple: '#7c3aed',
+  violet: '#6d28d9',
+  orange: '#ea580c',
+  amber: '#d97706',
+  gold: '#ca8a04',
+  champagne: '#e2c992',
+  yellow: '#eab308',
+  brown: '#78350f',
+  cognac: '#9a4d1e',
+  tan: '#b47b48',
+};
+
+function resolveSwatchColor(label: string): string | null {
+  const trimmed = label.trim().toLowerCase();
+  if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(trimmed)) return trimmed;
+  if (SWATCH_COLOR_MAP[trimmed]) return SWATCH_COLOR_MAP[trimmed];
+  for (const [key, hex] of Object.entries(SWATCH_COLOR_MAP)) {
+    if (trimmed.includes(key)) return hex;
+  }
+  return null;
+}
+
 export function StorefrontProductDetail({
   product,
   products,
@@ -30,10 +94,13 @@ export function StorefrontProductDetail({
   cartQuantity,
   onBack,
   onAdd,
+  onBuyNow,
   onQuickAdd,
   onOpen,
   saved,
+  wishlistIds = [],
   onToggleSaved,
+  onToggleWishlist,
 }: {
   product: LiveProduct;
   products: LiveProduct[];
@@ -43,10 +110,13 @@ export function StorefrontProductDetail({
   cartQuantity: number;
   onBack: () => void;
   onAdd: (quantity: number) => void;
+  onBuyNow?: (quantity: number) => void;
   onQuickAdd?: (p: LiveProduct) => void;
   onOpen: (p: LiveProduct) => void;
   saved: boolean;
+  wishlistIds?: string[];
   onToggleSaved: () => void;
+  onToggleWishlist?: (productId: string) => void;
 }) {
   const [imageIndex, setImageIndex] = useState(0);
   const [summary, setSummary] = useState({ average: 0, count: 0 });
@@ -57,6 +127,7 @@ export function StorefrontProductDetail({
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
   const [reviewStatus, setReviewStatus] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
   const [addedFeedback, setAddedFeedback] = useState(false);
+  const [shareFeedback, setShareFeedback] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({});
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -92,6 +163,7 @@ export function StorefrontProductDetail({
   useEffect(() => {
     setQuantity(1);
     setAddedFeedback(false);
+    setShareFeedback(false);
   }, [product.id]);
 
   useEffect(() => {
@@ -176,12 +248,42 @@ export function StorefrontProductDetail({
     window.setTimeout(() => setAddedFeedback(false), 1800);
   }
 
+  function handleBuyNow() {
+    if (onBuyNow) {
+      onBuyNow(quantity);
+      return;
+    }
+    onAdd(quantity);
+    setAddedFeedback(true);
+  }
+
+  async function handleShare() {
+    const shareUrl = window.location.href;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: enriched.title, url: shareUrl });
+        return;
+      }
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        setShareFeedback(true);
+        window.setTimeout(() => setShareFeedback(false), 1800);
+      }
+    } catch {
+      /* User dismissed native share sheet */
+    }
+  }
+
   const Stars = ({ value }: { value: number }) => (
     <span className="sf-stars" aria-label={`${value.toFixed(1)} out of 5 stars`}>
       {'★'.repeat(Math.round(value))}
       {'☆'.repeat(5 - Math.round(value))}
     </span>
   );
+
+  const ratingScore = Number(summary.average || product.catalogRating || 5);
+  const ratingCount = summary.count > 0 ? summary.count : Number((product as any).catalogRatingCount || 0);
+  const quickSpecs = enriched.specs.slice(0, 4);
 
   return (
     <section className="sf-pdp">
@@ -213,11 +315,29 @@ export function StorefrontProductDetail({
               <StorefrontImage
                 src={images[imageIndex]}
                 alt={product.name}
-                preferredWidth={640}
-                responsiveWidths={[280, 420, 640, 840]}
-                sizes="(max-width: 767px) 248px, 400px"
+                preferredWidth={840}
+                responsiveWidths={[420, 640, 840, 1080]}
+                sizes="(max-width: 767px) 100vw, 560px"
                 eager
               />
+              <button
+                type="button"
+                className="sf-pdp-stage-action sf-pdp-stage-share"
+                aria-label={shareFeedback ? 'Product link copied' : 'Share product'}
+                onClick={() => void handleShare()}
+                title={shareFeedback ? 'Link copied' : 'Share'}
+              >
+                {shareFeedback ? <Check size={17} /> : <Share2 size={17} />}
+              </button>
+              <button
+                type="button"
+                className={'sf-pdp-stage-action sf-pdp-stage-fav' + (saved ? ' active' : '')}
+                aria-label={saved ? 'Remove from wishlist' : 'Save to wishlist'}
+                aria-pressed={saved}
+                onClick={onToggleSaved}
+              >
+                <Heart size={18} fill={saved ? 'currentColor' : 'none'} />
+              </button>
               {images.length > 1 && (
                 <>
                   <button
@@ -270,79 +390,81 @@ export function StorefrontProductDetail({
           {/* Right Contiguous Purchase Module */}
           <div className="sf-pdp-summary">
             <header className="sf-pdp-header">
-              <div className="sf-pdp-eyebrow">
-                <span>{product.category || 'Product'}</span>
-                <span aria-hidden="true">·</span>
-                <span>{enriched.condition}</span>
-                <span aria-hidden="true">·</span>
-                <span>{enriched.warranty}</span>
-              </div>
               <h1>{enriched.title}</h1>
-              <div className="sf-pdp-submeta">
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                  <Stars value={summary.average || product.catalogRating || 5} />
-                  <strong>{(summary.average || product.catalogRating || 5).toFixed(1)}</strong>
-                  <span>{summary.count > 0 ? `(${summary.count} verified ratings)` : 'Catalogue rating'}</span>
-                </span>
-                <span aria-hidden="true">·</span>
-                <span className="sf-mono">SKU {activeSku || product.id.slice(0, 8).toUpperCase()}</span>
-              </div>
-            </header>
-
-            <section className="sf-pdp-purchase-box">
+              <p className="sf-pdp-subtitle">
+                {[product.category || 'Product', enriched.condition, enriched.warranty].filter(Boolean).join(' · ')}
+              </p>
               <div className="sf-pdp-price-row">
-                <strong className="sf-pdp-price">KES {activePrice.toLocaleString('en-KE')}</strong>
+                <strong className="sf-pdp-price sf-num">KES {activePrice.toLocaleString('en-KE')}</strong>
                 <span className={`sf-pdp-stock-text ${effectiveStock === 0 ? 'out' : ''}`}>
                   {effectiveStock === 0
                     ? 'Out of stock'
                     : effectiveStock === null
-                    ? 'Available'
+                    ? 'In stock'
                     : `${effectiveStock} in stock`}
                 </span>
               </div>
-              <div className="sf-pdp-stock-track" aria-hidden="true">
-                <i
-                  style={{
-                    width:
-                      effectiveStock === null
-                        ? '100%'
-                        : `${Math.max(0, Math.min(100, effectiveStock))}%`,
-                  }}
-                />
-              </div>
+              <a href="#customer-reviews" className="sf-pdp-submeta sf-pdp-rating-link">
+                <Stars value={ratingScore} />
+                <strong className="sf-num">{ratingScore.toFixed(1)}</strong>
+                <span>{ratingCount > 0 ? `(${ratingCount.toLocaleString()})` : 'Verified catalogue'}</span>
+              </a>
+            </header>
 
+            <section className="sf-pdp-purchase-box">
               {variantGroups.length > 0 && (
                 <div className="sf-variants-wrap">
-                  {variantGroups.map((group) => (
-                    <div className="sf-variant-group" key={group.name}>
-                      <span className="sf-variant-label">
-                        {group.name}: <strong>{selectedVariants[group.name] || group.options[0]?.label}</strong>
-                      </span>
-                      <div className="sf-variant-options" role="radiogroup" aria-label={group.name}>
-                        {group.options.map((opt) => {
-                          const isSelected = (selectedVariants[group.name] || group.options[0]?.label) === opt.label;
-                          const optOut = typeof opt.stock === 'number' && opt.stock === 0;
-                          return (
-                            <button
-                              key={opt.label}
-                              type="button"
-                              role="radio"
-                              aria-checked={isSelected}
-                              className={`sf-variant-btn${isSelected ? ' is-selected' : ''}${optOut ? ' is-out' : ''}`}
-                              onClick={() =>
-                                setSelectedVariants((prev) => ({ ...prev, [group.name]: opt.label }))
-                              }
-                            >
-                              <span>{opt.label}</span>
-                              {typeof opt.price === 'number' && opt.price !== product.price && (
-                                <small>KES {opt.price.toLocaleString('en-KE')}</small>
-                              )}
-                            </button>
-                          );
-                        })}
+                  {variantGroups.map((group) => {
+                    const isColorGroup = /colou?r|finish|shade/i.test(group.name);
+                    return (
+                      <div className="sf-variant-group" key={group.name}>
+                        <span className="sf-variant-label">
+                          {group.name}: <strong>{selectedVariants[group.name] || group.options[0]?.label}</strong>
+                        </span>
+                        <div className="sf-variant-options" role="radiogroup" aria-label={group.name}>
+                          {group.options.map((opt) => {
+                            const isSelected = (selectedVariants[group.name] || group.options[0]?.label) === opt.label;
+                            const optOut = typeof opt.stock === 'number' && opt.stock === 0;
+                            const swatchHex = isColorGroup ? resolveSwatchColor(opt.label) : null;
+                            if (swatchHex) {
+                              return (
+                                <button
+                                  key={opt.label}
+                                  type="button"
+                                  role="radio"
+                                  aria-checked={isSelected}
+                                  aria-label={opt.label}
+                                  title={opt.label}
+                                  className={`sf-variant-swatch${isSelected ? ' is-selected' : ''}${optOut ? ' is-out' : ''}`}
+                                  style={{ backgroundColor: swatchHex }}
+                                  onClick={() =>
+                                    setSelectedVariants((prev) => ({ ...prev, [group.name]: opt.label }))
+                                  }
+                                />
+                              );
+                            }
+                            return (
+                              <button
+                                key={opt.label}
+                                type="button"
+                                role="radio"
+                                aria-checked={isSelected}
+                                className={`sf-variant-btn${isSelected ? ' is-selected' : ''}${optOut ? ' is-out' : ''}`}
+                                onClick={() =>
+                                  setSelectedVariants((prev) => ({ ...prev, [group.name]: opt.label }))
+                                }
+                              >
+                                <span>{opt.label}</span>
+                                {typeof opt.price === 'number' && opt.price !== product.price && (
+                                  <small>KES {opt.price.toLocaleString('en-KE')}</small>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
 
@@ -375,29 +497,60 @@ export function StorefrontProductDetail({
               <div className="sf-pdp-cta-stack">
                 <button
                   type="button"
-                  className="sf-btn sf-btn-accent"
+                  className="sf-btn sf-btn-secondary sf-pdp-buy-now"
                   disabled={maxAdd === 0}
-                  onClick={handleAddToCart}
+                  onClick={handleBuyNow}
                 >
-                  {maxAdd === 0 ? 'Out of stock' : addedFeedback ? 'Added to cart' : 'Add to cart'}
+                  Buy Now
                 </button>
                 <button
                   type="button"
-                  className="sf-btn sf-btn-secondary"
-                  aria-pressed={saved}
-                  onClick={onToggleSaved}
-                  aria-label={saved ? 'Remove from wishlist' : 'Save to wishlist'}
+                  className="sf-btn sf-btn-accent sf-pdp-add-btn"
+                  disabled={maxAdd === 0}
+                  onClick={handleAddToCart}
                 >
-                  <Heart size={17} fill={saved ? 'currentColor' : 'none'} />
-                  <span>{saved ? 'Saved' : 'Save'}</span>
+                  {maxAdd === 0 ? 'Out of stock' : addedFeedback ? 'Added to cart' : 'Add to Cart'}
                 </button>
               </div>
-
-              <div className="sf-pdp-assurance">
-                <ShieldCheck size={16} />
-                <span>Secure order record · {shopName || 'Seller'}-managed fulfilment · Verified buyer support</span>
-              </div>
             </section>
+
+            {quickSpecs.length > 0 && (
+              <section className="sf-pdp-block sf-pdp-quick-specs-section" aria-label="Key specifications">
+                <h2>Specifications</h2>
+                <div className="sf-pdp-quick-specs">
+                  {quickSpecs.map((spec) => (
+                    <div key={spec.label} className="sf-pdp-quick-spec">
+                      <strong className={spec.label === 'SKU' ? 'sf-mono' : undefined}>{spec.value}</strong>
+                      <span>{spec.label}</span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            <div className="sf-pdp-chevron-list">
+              <a href="#pdp-delivery-section" className="sf-pdp-chevron-row">
+                <Truck size={18} aria-hidden="true" />
+                <div>
+                  <strong>Nationwide Kenya Delivery</strong>
+                  <small>M-Pesa, Paystack card &amp; pay on delivery options</small>
+                </div>
+                <ChevronRight size={18} aria-hidden="true" />
+              </a>
+              <button
+                type="button"
+                className="sf-pdp-chevron-row"
+                aria-expanded={detailsOpen}
+                onClick={() => setDetailsOpen(true)}
+              >
+                <List size={18} aria-hidden="true" />
+                <div>
+                  <strong>Details, Specs &amp; Care</strong>
+                  <small>Read full description and box contents</small>
+                </div>
+                <ChevronRight size={18} aria-hidden="true" />
+              </button>
+            </div>
 
             <section className="sf-pdp-block">
               <h2>Key Highlights</h2>
@@ -417,26 +570,6 @@ export function StorefrontProductDetail({
                   </li>
                 ))}
               </ul>
-            </section>
-
-            <section className="sf-pdp-block sf-pdp-description" style={{ padding: '14px 0 12px' }}>
-              <button
-                type="button"
-                aria-expanded={detailsOpen}
-                onClick={() => setDetailsOpen(true)}
-                style={{ display: 'flex', width: '100%', alignItems: 'center', justifyContent: 'space-between', padding: '0 0 8px', border: 0, background: 'transparent', color: 'inherit', textAlign: 'left', font: 'inherit', cursor: 'pointer' }}
-              >
-                <span style={{ fontSize: 15, fontWeight: 700 }}>Overview &amp; Full Details</span>
-                <ChevronRight size={19} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setDetailsOpen(true)}
-                aria-label="Read full product description"
-                style={{ display: '-webkit-box', width: '100%', maxHeight: 'none', overflow: 'hidden', padding: 0, border: 0, background: 'transparent', color: 'var(--sf-ink-2)', textAlign: 'left', fontFamily: 'inherit', fontSize: 14, fontWeight: 400, lineHeight: 1.55, WebkitBoxOrient: 'vertical', WebkitLineClamp: 3, cursor: 'pointer' } as React.CSSProperties}
-              >
-                {enriched.overview}
-              </button>
             </section>
 
             {detailsOpen && (
@@ -502,7 +635,7 @@ export function StorefrontProductDetail({
             )}
 
             <section className="sf-pdp-block">
-              <h2>Specifications</h2>
+              <h2>Full Specifications</h2>
               <div className="sf-specs-grid">
                 {enriched.specs.map((spec) => (
                   <div key={spec.label}>
@@ -525,7 +658,7 @@ export function StorefrontProductDetail({
               </ul>
             </section>
 
-            <section className="sf-pdp-block">
+            <section className="sf-pdp-block" id="pdp-delivery-section">
               <h2>Kenya Delivery &amp; M-Pesa Payment</h2>
               <div className="sf-pdp-delivery-grid">
                 <div className="sf-pdp-delivery-item">
@@ -707,15 +840,18 @@ export function StorefrontProductDetail({
                 const qtyInCart = cart[p.id] || 0;
                 const outOfStock = p.stockQuantity === 0 || (p.stockQuantity !== null && qtyInCart >= p.stockQuantity);
                 const lowStock = p.stockQuantity !== null && p.stockQuantity > 0 && p.stockQuantity <= 5;
+                const relSaved = wishlistIds.includes(p.id);
+                const relRating = Number((p.ratingCount ?? 0) > 0 ? p.ratingAverage : (p as any).catalogRating || 5).toFixed(1);
+                const relCount = Number((p.ratingCount ?? 0) > 0 ? p.ratingCount : (p as any).catalogRatingCount || 0);
                 return (
                   <article className="sf-card" key={p.id}>
-                    <button
-                      type="button"
-                      className="sf-card-open"
-                      onClick={() => onOpen(p)}
-                      aria-label={`View ${p.name}`}
-                    >
-                      <span className="sf-card-media">
+                    <div className="sf-card-media-wrap">
+                      <button
+                        type="button"
+                        className="sf-card-media sf-card-thumb-btn"
+                        onClick={() => onOpen(p)}
+                        aria-label={`View ${p.name}`}
+                      >
                         <StorefrontImage
                           src={p.images?.[0] || p.imageUrl}
                           alt={p.name}
@@ -723,26 +859,26 @@ export function StorefrontProductDetail({
                           responsiveWidths={[240, 360, 540, 720]}
                           sizes="(max-width: 520px) 46vw, (max-width: 960px) 31vw, 260px"
                         />
-                      </span>
-                      <div className="sf-card-body">
-                        <span className="sf-card-title">{p.name}</span>
-                        <strong className="sf-card-price sf-num">KES {p.price.toLocaleString('en-KE')}</strong>
-                      </div>
-                    </button>
-                    <div className="sf-collection-card-foot">
-                      <div className="sf-collection-card-meta">
-                        <span className="sf-collection-card-store">{p.category || 'Product'}</span>
-                        <small className={p.stockQuantity === 0 ? 'is-out' : lowStock ? 'is-low' : ''}>
-                          {p.stockQuantity === 0
-                            ? 'Out of stock'
-                            : p.stockQuantity == null
-                            ? 'In stock'
-                            : `${p.stockQuantity} left`}
-                        </small>
-                      </div>
+                      </button>
+                      {(p.stockQuantity === 0 || lowStock) && (
+                        <span className={'sf-card-tag' + (p.stockQuantity === 0 ? ' is-out' : ' is-low')}>
+                          {p.stockQuantity === 0 ? 'Out of stock' : `Only ${p.stockQuantity} left`}
+                        </span>
+                      )}
+                      {onToggleWishlist && (
+                        <button
+                          type="button"
+                          className={'sf-card-fav' + (relSaved ? ' active' : '')}
+                          aria-label={relSaved ? `Remove ${p.name} from wishlist` : `Save ${p.name} to wishlist`}
+                          aria-pressed={relSaved}
+                          onClick={() => onToggleWishlist(p.id)}
+                        >
+                          <Heart size={15} fill={relSaved ? 'currentColor' : 'none'} />
+                        </button>
+                      )}
                       <button
                         type="button"
-                        className={'sf-collection-add-btn' + (qtyInCart > 0 ? ' in-cart' : '')}
+                        className={'sf-collection-add-btn sf-card-media-add' + (qtyInCart > 0 ? ' in-cart' : '')}
                         disabled={outOfStock}
                         aria-label={
                           outOfStock
@@ -753,16 +889,59 @@ export function StorefrontProductDetail({
                         }
                         onClick={() => (onQuickAdd ? onQuickAdd(p) : onOpen(p))}
                       >
-                        <Plus size={18} strokeWidth={2.4} />
+                        <Plus size={17} strokeWidth={2.5} />
                         {qtyInCart > 0 && <span className="sf-collection-add-count sf-num">{qtyInCart}</span>}
                       </button>
                     </div>
+                    <button
+                      type="button"
+                      className="sf-card-open sf-card-body-btn"
+                      onClick={() => onOpen(p)}
+                    >
+                      <div className="sf-card-body">
+                        <span className="sf-card-title">{p.name}</span>
+                        <div className="sf-card-price-row">
+                          <strong className="sf-card-price sf-num">KES {p.price.toLocaleString('en-KE')}</strong>
+                        </div>
+                        <div className="sf-card-meta-inline">
+                          <span className="sf-card-rating">
+                            <Star size={11} fill="currentColor" />
+                            <strong>{relRating}</strong>
+                            {relCount > 0 ? (
+                              <span>({relCount.toLocaleString()})</span>
+                            ) : p.category ? (
+                              <span>· {p.category}</span>
+                            ) : null}
+                          </span>
+                        </div>
+                      </div>
+                    </button>
                   </article>
                 );
               })}
             </div>
           </section>
         )}
+      </div>
+
+      {/* Pinned Mobile Action Bar (Buy Now + Add to Cart) */}
+      <div className="sf-pdp-sticky-bar" role="region" aria-label="Purchase actions">
+        <button
+          type="button"
+          className="sf-btn sf-btn-secondary sf-pdp-buy-now"
+          disabled={maxAdd === 0}
+          onClick={handleBuyNow}
+        >
+          Buy Now
+        </button>
+        <button
+          type="button"
+          className="sf-btn sf-btn-accent sf-pdp-add-btn"
+          disabled={maxAdd === 0}
+          onClick={handleAddToCart}
+        >
+          {maxAdd === 0 ? 'Out of stock' : addedFeedback ? 'Added to cart' : 'Add to Cart'}
+        </button>
       </div>
     </section>
   );

@@ -615,6 +615,7 @@ export function StorefrontFlow({
   customerAddress: initialCustomerAddress = '',
   customerAlternativePhone: initialCustomerAlternativePhone = '',
   wishlistIds = [],
+  onToggleWishlist,
   onOpenProduct,
   notifications = [],
   onSignOut,
@@ -826,6 +827,7 @@ export function StorefrontFlow({
 
   const togglePersistentWishlist = async (productId: string) => {
     const enabled = !(serverWishlistLoaded ? serverWishlist.includes(productId) : wishlistIds.includes(productId));
+    onToggleWishlist?.(productId);
     try {
       await buyerFeatureRequest('buyer-wishlist', { productId, enabled });
       setServerWishlist((current) =>
@@ -2773,12 +2775,15 @@ export function StorefrontFlow({
                       />
                       <label className="sf-field sf-form-full">
                         Pickup station / collection point
-                        <input
-                          required
-                          value={pickupStation}
-                          onChange={(e) => setPickupStation(e.target.value)}
-                          placeholder="e.g. Pick-up Mtaani CBD, G4S Westlands, or shop counter"
-                        />
+                        <span className="sf-input-icon-wrap">
+                          <MapPin size={16} aria-hidden="true" />
+                          <input
+                            required
+                            value={pickupStation}
+                            onChange={(e) => setPickupStation(e.target.value)}
+                            placeholder="e.g. Pick-up Mtaani CBD, G4S Westlands, or shop counter"
+                          />
+                        </span>
                       </label>
                       <label className="sf-field sf-form-full">
                         Notes or nearby landmark <small>(optional)</small>
@@ -2862,12 +2867,15 @@ export function StorefrontFlow({
                       </label>
                       <label className="sf-field">
                         Street / building / house no.
-                        <input
-                          required
-                          value={deliveryAddress}
-                          onChange={(e) => setDeliveryAddress(e.target.value)}
-                          placeholder="Building, street, floor or gate"
-                        />
+                        <span className="sf-input-icon-wrap">
+                          <MapPin size={16} aria-hidden="true" />
+                          <input
+                            required
+                            value={deliveryAddress}
+                            onChange={(e) => setDeliveryAddress(e.target.value)}
+                            placeholder="Building, street, floor or gate"
+                          />
+                        </span>
                       </label>
                       <label className="sf-field sf-form-full">
                         Directions / landmark <small>(optional)</small>
@@ -2923,34 +2931,43 @@ export function StorefrontFlow({
                   <div className="sf-form-grid">
                     <label className="sf-field">
                       Full name
-                      <input
-                        required
-                        value={customerName}
-                        onChange={(e) => setCustomerName(e.target.value)}
-                        autoComplete="name"
-                        placeholder="Your full name"
-                      />
+                      <span className="sf-input-icon-wrap">
+                        <UserRound size={16} aria-hidden="true" />
+                        <input
+                          required
+                          value={customerName}
+                          onChange={(e) => setCustomerName(e.target.value)}
+                          autoComplete="name"
+                          placeholder="Your full name"
+                        />
+                      </span>
                     </label>
                     <label className="sf-field">
                       Phone number
-                      <input
-                        required
-                        type="tel"
-                        value={customerPhone}
-                        onChange={(e) => setCustomerPhone(e.target.value)}
-                        autoComplete="tel"
-                        placeholder="07… or +254…"
-                      />
+                      <span className="sf-input-icon-wrap">
+                        <Phone size={16} aria-hidden="true" />
+                        <input
+                          required
+                          type="tel"
+                          value={customerPhone}
+                          onChange={(e) => setCustomerPhone(e.target.value)}
+                          autoComplete="tel"
+                          placeholder="07… or +254…"
+                        />
+                      </span>
                     </label>
                     <label className="sf-field sf-form-full">
                       Email address <small>(optional)</small>
-                      <input
-                        type="email"
-                        value={customerEmail}
-                        onChange={(e) => setCustomerEmail(e.target.value)}
-                        autoComplete="email"
-                        placeholder="you@example.com"
-                      />
+                      <span className="sf-input-icon-wrap">
+                        <Mail size={16} aria-hidden="true" />
+                        <input
+                          type="email"
+                          value={customerEmail}
+                          onChange={(e) => setCustomerEmail(e.target.value)}
+                          autoComplete="email"
+                          placeholder="you@example.com"
+                        />
+                      </span>
                     </label>
                     {contactComplete && (
                       <div className="sf-form-full" style={{ display: 'flex', justifyContent: 'flex-end' }}>
@@ -3122,11 +3139,11 @@ export function StorefrontFlow({
 
           <button
             type="button"
-            className="sf-btn sf-btn-accent sf-review-desktop-confirm"
+            className="sf-btn sf-btn-primary sf-review-desktop-confirm sf-pay-cta"
             disabled={!lines.length}
             onClick={confirmPaymentSelection}
           >
-            Confirm payment method
+            Continue to review · {formatKes(total)}
           </button>
         </aside>
       </div>
@@ -3204,18 +3221,21 @@ export function StorefrontFlow({
                           <div className="sf-pay-inline-form">
                             <label className="sf-field">
                               M-PESA phone number
-                              <input
-                                type="tel"
-                                inputMode="tel"
-                                autoComplete="tel"
-                                placeholder="07XX XXX XXX or 2547XXXXXXXX"
-                                value={paymentPhone}
-                                onChange={(e) => {
-                                  setPaymentModalError('');
-                                  setPaymentPhone(e.target.value);
-                                }}
-                                maxLength={16}
-                              />
+                              <span className="sf-input-icon-wrap">
+                                <Phone size={16} aria-hidden="true" />
+                                <input
+                                  type="tel"
+                                  inputMode="tel"
+                                  autoComplete="tel"
+                                  placeholder="07XX XXX XXX or 2547XXXXXXXX"
+                                  value={paymentPhone}
+                                  onChange={(e) => {
+                                    setPaymentModalError('');
+                                    setPaymentPhone(e.target.value);
+                                  }}
+                                  maxLength={16}
+                                />
+                              </span>
                             </label>
                           </div>
                         )}
@@ -3275,31 +3295,37 @@ export function StorefrontFlow({
                           <div className="sf-pay-inline-form">
                             <label className="sf-field">
                               Cardholder / billing name
-                              <input
-                                type="text"
-                                autoComplete="name"
-                                placeholder="Full name"
-                                value={customerName}
-                                onChange={(e) => {
-                                  setPaymentModalError('');
-                                  setCustomerName(e.target.value);
-                                }}
-                                maxLength={120}
-                              />
+                              <span className="sf-input-icon-wrap">
+                                <UserRound size={16} aria-hidden="true" />
+                                <input
+                                  type="text"
+                                  autoComplete="name"
+                                  placeholder="Full name"
+                                  value={customerName}
+                                  onChange={(e) => {
+                                    setPaymentModalError('');
+                                    setCustomerName(e.target.value);
+                                  }}
+                                  maxLength={120}
+                                />
+                              </span>
                             </label>
                             <label className="sf-field">
                               Email address for receipt
-                              <input
-                                type="email"
-                                autoComplete="email"
-                                placeholder="you@example.com"
-                                value={customerEmail}
-                                onChange={(e) => {
-                                  setPaymentModalError('');
-                                  setCustomerEmail(e.target.value);
-                                }}
-                                maxLength={254}
-                              />
+                              <span className="sf-input-icon-wrap">
+                                <Mail size={16} aria-hidden="true" />
+                                <input
+                                  type="email"
+                                  autoComplete="email"
+                                  placeholder="you@example.com"
+                                  value={customerEmail}
+                                  onChange={(e) => {
+                                    setPaymentModalError('');
+                                    setCustomerEmail(e.target.value);
+                                  }}
+                                  maxLength={254}
+                                />
+                              </span>
                             </label>
                           </div>
                         )}
@@ -3362,11 +3388,11 @@ export function StorefrontFlow({
           <div className="sf-checkout-footer-bar sf-checkout-footer-mobile-only">
             <button
               type="button"
-              className="sf-btn sf-btn-accent sf-checkout-main-cta"
+              className="sf-btn sf-btn-primary sf-checkout-main-cta sf-pay-cta"
               disabled={!lines.length}
               onClick={confirmPaymentSelection}
             >
-              Confirm payment method
+              Continue to review · {formatKes(total)}
             </button>
           </div>
         </section>
@@ -3400,7 +3426,9 @@ export function StorefrontFlow({
         : paymentMethod === 'card'
         ? 'Loading card fields…'
         : 'Requesting M-PESA…'
-      : 'Confirm order';
+      : paymentMethod === 'delivery'
+      ? `Confirm order · ${formatKes(total)}`
+      : `Complete payment · ${formatKes(total)}`;
 
     return (
       <>
@@ -3665,7 +3693,7 @@ export function StorefrontFlow({
 
               <button
                 type="button"
-                className="sf-btn sf-btn-accent sf-review-desktop-confirm"
+                className="sf-btn sf-btn-primary sf-review-desktop-confirm sf-pay-cta"
                 disabled={!canSubmit}
                 onClick={() => void placeOrder()}
               >
@@ -3707,7 +3735,7 @@ export function StorefrontFlow({
           <div className="sf-checkout-footer-bar sf-checkout-footer-mobile-only">
             <button
               type="button"
-              className="sf-btn sf-btn-accent sf-checkout-main-cta"
+              className="sf-btn sf-btn-primary sf-checkout-main-cta sf-pay-cta"
               disabled={!canSubmit}
               onClick={() => void placeOrder()}
             >
@@ -4127,26 +4155,84 @@ export function StorefrontFlow({
               </button>
             </div>
             <div className="sf-product-grid">
-              {products.slice(0, 4).map((product) => (
-                <article className="sf-card" key={product.id}>
-                  <button
-                    type="button"
-                    className="sf-card-open"
-                    onClick={() => onOpenProduct?.(product)}
-                  >
-                    <span className="sf-card-media">
-                      <ProductThumb product={product} />
-                    </span>
-                    <div className="sf-card-body">
-                      <span className="sf-card-cat">{product.category || 'Product'}</span>
-                      <span className="sf-card-title">{product.name}</span>
-                      <div className="sf-card-meta-row">
-                        <strong className="sf-card-price">{formatKes(product.price)}</strong>
-                      </div>
+              {products.slice(0, 4).map((product) => {
+                const qtyInCart = cart[product.id] || 0;
+                const outOfStock =
+                  product.stockQuantity === 0 ||
+                  (product.stockQuantity != null && qtyInCart >= product.stockQuantity);
+                const saved = wishlistIds.includes(product.id);
+                const lowStock = product.stockQuantity != null && product.stockQuantity > 0 && product.stockQuantity <= 5;
+                return (
+                  <article className="sf-card" key={product.id}>
+                    <div className="sf-card-media-wrap">
+                      <button
+                        type="button"
+                        className="sf-card-media sf-card-thumb-btn"
+                        aria-label={`View ${product.name}`}
+                        onClick={() => onOpenProduct?.(product)}
+                      >
+                        <ProductThumb product={product} />
+                      </button>
+                      {(product.stockQuantity === 0 || lowStock) && (
+                        <span className={'sf-card-tag' + (product.stockQuantity === 0 ? ' is-out' : ' is-low')}>
+                          {product.stockQuantity === 0 ? 'Out of stock' : `Only ${product.stockQuantity} left`}
+                        </span>
+                      )}
+                      {onToggleWishlist && (
+                        <button
+                          type="button"
+                          className={'sf-card-fav' + (saved ? ' active' : '')}
+                          aria-label={saved ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
+                          aria-pressed={saved}
+                          onClick={() => togglePersistentWishlist(product.id)}
+                        >
+                          <Heart size={15} fill={saved ? 'currentColor' : 'none'} />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className={'sf-collection-add-btn sf-card-media-add' + (qtyInCart > 0 ? ' in-cart' : '')}
+                        disabled={outOfStock}
+                        aria-label={
+                          outOfStock
+                            ? `${product.name} is out of stock`
+                            : qtyInCart > 0
+                            ? `Add another ${product.name} (${qtyInCart} in cart)`
+                            : `Add ${product.name} to cart`
+                        }
+                        onClick={() =>
+                          onCartChange({
+                            ...cart,
+                            [product.id]: Math.min(99, product.stockQuantity ?? 99, (cart[product.id] || 0) + 1),
+                          })
+                        }
+                      >
+                        <Plus size={17} strokeWidth={2.5} />
+                        {qtyInCart > 0 && <span className="sf-collection-add-count sf-num">{qtyInCart}</span>}
+                      </button>
                     </div>
-                  </button>
-                </article>
-              ))}
+                    <button
+                      type="button"
+                      className="sf-card-open sf-card-body-btn"
+                      onClick={() => onOpenProduct?.(product)}
+                    >
+                      <div className="sf-card-body">
+                        <span className="sf-card-title">{product.name}</span>
+                        <div className="sf-card-price-row">
+                          <strong className="sf-card-price sf-num">{formatKes(product.price)}</strong>
+                        </div>
+                        <div className="sf-card-meta-inline">
+                          <span className="sf-card-rating">
+                            <Star size={11} fill="currentColor" />
+                            <strong>5.0</strong>
+                            {product.category && <span>· {product.category}</span>}
+                          </span>
+                        </div>
+                      </div>
+                    </button>
+                  </article>
+                );
+              })}
             </div>
           </section>
         )}
@@ -4480,26 +4566,84 @@ export function StorefrontFlow({
               </button>
             </div>
             <div className="sf-product-grid">
-              {suggestions.slice(0, 4).map((product) => (
-                <article className="sf-card" key={product.id}>
-                  <button
-                    type="button"
-                    className="sf-card-open"
-                    onClick={() => onOpenProduct?.(product)}
-                  >
-                    <span className="sf-card-media">
-                      <ProductThumb product={product} />
-                    </span>
-                    <div className="sf-card-body">
-                      <span className="sf-card-cat">{product.category || 'Product'}</span>
-                      <span className="sf-card-title">{product.name}</span>
-                      <div className="sf-card-meta-row">
-                        <strong className="sf-card-price">{formatKes(product.price)}</strong>
-                      </div>
+              {suggestions.slice(0, 4).map((product) => {
+                const qtyInCart = cart[product.id] || 0;
+                const outOfStock =
+                  product.stockQuantity === 0 ||
+                  (product.stockQuantity != null && qtyInCart >= product.stockQuantity);
+                const saved = wishlistIds.includes(product.id);
+                const lowStock = product.stockQuantity != null && product.stockQuantity > 0 && product.stockQuantity <= 5;
+                return (
+                  <article className="sf-card" key={product.id}>
+                    <div className="sf-card-media-wrap">
+                      <button
+                        type="button"
+                        className="sf-card-media sf-card-thumb-btn"
+                        aria-label={`View ${product.name}`}
+                        onClick={() => onOpenProduct?.(product)}
+                      >
+                        <ProductThumb product={product} />
+                      </button>
+                      {(product.stockQuantity === 0 || lowStock) && (
+                        <span className={'sf-card-tag' + (product.stockQuantity === 0 ? ' is-out' : ' is-low')}>
+                          {product.stockQuantity === 0 ? 'Out of stock' : `Only ${product.stockQuantity} left`}
+                        </span>
+                      )}
+                      {onToggleWishlist && (
+                        <button
+                          type="button"
+                          className={'sf-card-fav' + (saved ? ' active' : '')}
+                          aria-label={saved ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
+                          aria-pressed={saved}
+                          onClick={() => togglePersistentWishlist(product.id)}
+                        >
+                          <Heart size={15} fill={saved ? 'currentColor' : 'none'} />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className={'sf-collection-add-btn sf-card-media-add' + (qtyInCart > 0 ? ' in-cart' : '')}
+                        disabled={outOfStock}
+                        aria-label={
+                          outOfStock
+                            ? `${product.name} is out of stock`
+                            : qtyInCart > 0
+                            ? `Add another ${product.name} (${qtyInCart} in cart)`
+                            : `Add ${product.name} to cart`
+                        }
+                        onClick={() =>
+                          onCartChange({
+                            ...cart,
+                            [product.id]: Math.min(99, product.stockQuantity ?? 99, (cart[product.id] || 0) + 1),
+                          })
+                        }
+                      >
+                        <Plus size={17} strokeWidth={2.5} />
+                        {qtyInCart > 0 && <span className="sf-collection-add-count sf-num">{qtyInCart}</span>}
+                      </button>
                     </div>
-                  </button>
-                </article>
-              ))}
+                    <button
+                      type="button"
+                      className="sf-card-open sf-card-body-btn"
+                      onClick={() => onOpenProduct?.(product)}
+                    >
+                      <div className="sf-card-body">
+                        <span className="sf-card-title">{product.name}</span>
+                        <div className="sf-card-price-row">
+                          <strong className="sf-card-price sf-num">{formatKes(product.price)}</strong>
+                        </div>
+                        <div className="sf-card-meta-inline">
+                          <span className="sf-card-rating">
+                            <Star size={11} fill="currentColor" />
+                            <strong>5.0</strong>
+                            {product.category && <span>· {product.category}</span>}
+                          </span>
+                        </div>
+                      </div>
+                    </button>
+                  </article>
+                );
+              })}
             </div>
           </section>
         )}
@@ -5922,30 +6066,35 @@ export function StorefrontFlow({
                 const outOfStock =
                   product.stockQuantity === 0 ||
                   (product.stockQuantity != null && qtyInCart >= product.stockQuantity);
+                const lowStock = product.stockQuantity != null && product.stockQuantity > 0 && product.stockQuantity <= 5;
                 return (
                   <article className="sf-card" key={product.id}>
-                    <button type="button" className="sf-card-open" onClick={() => onOpenProduct?.(product)}>
-                      <span className="sf-card-media">
-                        <ProductThumb product={product} />
-                      </span>
-                      <div className="sf-card-body">
-                        <span className="sf-card-cat">{product.category || 'Product'}</span>
-                        <span className="sf-card-title">{product.name}</span>
-                        <strong className="sf-card-price sf-num">{formatKes(product.price)}</strong>
-                      </div>
-                    </button>
-                    <div className="sf-collection-card-foot">
+                    <div className="sf-card-media-wrap">
                       <button
                         type="button"
-                        className="sf-btn sf-btn-ghost"
-                        style={{ minHeight: 34, padding: '0 10px', fontSize: 12 }}
+                        className="sf-card-media sf-card-thumb-btn"
+                        aria-label={`View ${product.name}`}
+                        onClick={() => onOpenProduct?.(product)}
+                      >
+                        <ProductThumb product={product} />
+                      </button>
+                      {(product.stockQuantity === 0 || lowStock) && (
+                        <span className={'sf-card-tag' + (product.stockQuantity === 0 ? ' is-out' : ' is-low')}>
+                          {product.stockQuantity === 0 ? 'Out of stock' : `Only ${product.stockQuantity} left`}
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        className="sf-card-fav active"
+                        aria-label={`Remove ${product.name} from wishlist`}
+                        aria-pressed={true}
                         onClick={() => togglePersistentWishlist(product.id)}
                       >
-                        Remove
+                        <Heart size={15} fill="currentColor" />
                       </button>
                       <button
                         type="button"
-                        className={'sf-collection-add-btn' + (qtyInCart > 0 ? ' in-cart' : '')}
+                        className={'sf-collection-add-btn sf-card-media-add' + (qtyInCart > 0 ? ' in-cart' : '')}
                         disabled={outOfStock}
                         aria-label={
                           outOfStock
@@ -5961,10 +6110,25 @@ export function StorefrontFlow({
                           })
                         }
                       >
-                        <Plus size={18} strokeWidth={2.4} />
+                        <Plus size={17} strokeWidth={2.5} />
                         {qtyInCart > 0 && <span className="sf-collection-add-count sf-num">{qtyInCart}</span>}
                       </button>
                     </div>
+                    <button type="button" className="sf-card-open sf-card-body-btn" onClick={() => onOpenProduct?.(product)}>
+                      <div className="sf-card-body">
+                        <span className="sf-card-title">{product.name}</span>
+                        <div className="sf-card-price-row">
+                          <strong className="sf-card-price sf-num">{formatKes(product.price)}</strong>
+                        </div>
+                        <div className="sf-card-meta-inline">
+                          <span className="sf-card-rating">
+                            <Star size={11} fill="currentColor" />
+                            <strong>5.0</strong>
+                            {product.category && <span>· {product.category}</span>}
+                          </span>
+                        </div>
+                      </div>
+                    </button>
                   </article>
                 );
               })}
@@ -6650,37 +6814,38 @@ export function StorefrontFlow({
               const outOfStock =
                 product.stockQuantity === 0 ||
                 (product.stockQuantity != null && qtyInCart >= product.stockQuantity);
+              const saved = wishlistIds.includes(product.id);
               const lowStock = product.stockQuantity != null && product.stockQuantity > 0 && product.stockQuantity <= 5;
               return (
                 <article className="sf-card" key={product.id}>
-                  <button
-                    type="button"
-                    className="sf-card-open"
-                    onClick={() => onOpenProduct?.(product)}
-                    aria-label={`View ${product.name}`}
-                  >
-                    <span className="sf-card-media">
-                      <ProductThumb product={product} />
-                    </span>
-                    <div className="sf-card-body">
-                      <span className="sf-card-title">{product.name}</span>
-                      <strong className="sf-card-price sf-num">{formatKes(product.price)}</strong>
-                    </div>
-                  </button>
-                  <div className="sf-collection-card-foot">
-                    <div className="sf-collection-card-meta">
-                      <span className="sf-collection-card-store">{product.category || 'Product'}</span>
-                      <small className={product.stockQuantity === 0 ? 'is-out' : lowStock ? 'is-low' : ''}>
-                        {product.stockQuantity === 0
-                          ? 'Out of stock'
-                          : product.stockQuantity == null
-                          ? 'In stock'
-                          : `${product.stockQuantity} left`}
-                      </small>
-                    </div>
+                  <div className="sf-card-media-wrap">
                     <button
                       type="button"
-                      className={'sf-collection-add-btn' + (qtyInCart > 0 ? ' in-cart' : '')}
+                      className="sf-card-media sf-card-thumb-btn"
+                      onClick={() => onOpenProduct?.(product)}
+                      aria-label={`View ${product.name}`}
+                    >
+                      <ProductThumb product={product} />
+                    </button>
+                    {(product.stockQuantity === 0 || lowStock) && (
+                      <span className={'sf-card-tag' + (product.stockQuantity === 0 ? ' is-out' : ' is-low')}>
+                        {product.stockQuantity === 0 ? 'Out of stock' : `Only ${product.stockQuantity} left`}
+                      </span>
+                    )}
+                    {onToggleWishlist && (
+                      <button
+                        type="button"
+                        className={'sf-card-fav' + (saved ? ' active' : '')}
+                        aria-label={saved ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
+                        aria-pressed={saved}
+                        onClick={() => togglePersistentWishlist(product.id)}
+                      >
+                        <Heart size={15} fill={saved ? 'currentColor' : 'none'} />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className={'sf-collection-add-btn sf-card-media-add' + (qtyInCart > 0 ? ' in-cart' : '')}
                       disabled={outOfStock}
                       aria-label={
                         outOfStock
@@ -6696,10 +6861,29 @@ export function StorefrontFlow({
                         })
                       }
                     >
-                      <Plus size={18} strokeWidth={2.4} />
+                      <Plus size={17} strokeWidth={2.5} />
                       {qtyInCart > 0 && <span className="sf-collection-add-count sf-num">{qtyInCart}</span>}
                     </button>
                   </div>
+                  <button
+                    type="button"
+                    className="sf-card-open sf-card-body-btn"
+                    onClick={() => onOpenProduct?.(product)}
+                  >
+                    <div className="sf-card-body">
+                      <span className="sf-card-title">{product.name}</span>
+                      <div className="sf-card-price-row">
+                        <strong className="sf-card-price sf-num">{formatKes(product.price)}</strong>
+                      </div>
+                      <div className="sf-card-meta-inline">
+                        <span className="sf-card-rating">
+                          <Star size={11} fill="currentColor" />
+                          <strong>5.0</strong>
+                          {product.category && <span>· {product.category}</span>}
+                        </span>
+                      </div>
+                    </div>
+                  </button>
                 </article>
               );
             })}

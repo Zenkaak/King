@@ -609,68 +609,82 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
   const ratingVal=Number((p.ratingCount??0)>0?p.ratingAverage:(p as any).catalogRating||5).toFixed(1);
   const ratingCountVal=Number((p.ratingCount??0)>0?p.ratingCount:(p as any).catalogRatingCount||0);
   const lowStock=p.stockQuantity!==null&&p.stockQuantity>0&&p.stockQuantity<=5;
-  const statusLabel=tag||(p.stockQuantity===0?'Out of stock':lowStock?`Only ${p.stockQuantity} left`:'');
+  const badgeText=p.stockQuantity===0?'Out of stock':lowStock?`Only ${p.stockQuantity} left`:tag||'';
   const cardTitle=cleanProductTitle(p.name,{brand:p.brand,category:p.category,maxLength:74});
   return (
    <article className="sf-card" key={p.id}>
-    <button type="button" className={'sf-card-fav'+(saved?' active':'')} aria-label="Toggle wishlist" aria-pressed={saved} onClick={()=>toggleWishlist(p.id)}>
-     <Heart size={16} fill={saved?'currentColor':'none'}/>
-    </button>
-    <button type="button" className="sf-card-media sf-card-thumb-btn" aria-label={`Quick view ${cardTitle}`} onClick={()=>openQuickView(p)}>
-     <StorefrontImage
-      src={p.images?.[0]||p.imageUrl}
-      alt={cardTitle}
-      preferredWidth={360}
-      responsiveWidths={[240,360,540,720]}
-      sizes="(max-width: 520px) 46vw, (max-width: 960px) 31vw, 260px"
-      eager={eager}
-     />
-     <span className="sf-thumb-qv" aria-hidden="true">Quick view</span>
-    </button>
-    <button type="button" className="sf-card-open sf-card-body-btn" onClick={()=>openProduct(p)}>
-     <div className="sf-card-body">
-      <div className="sf-card-meta-inline">
-       {statusLabel&&<><span className={p.stockQuantity===0?'sf-card-kicker-danger':'sf-card-kicker-accent'}>{statusLabel}</span><span aria-hidden="true">·</span></>}
-       <span className="sf-card-rating"><Star size={11} fill="currentColor"/> {ratingVal}{ratingCountVal>0?` (${ratingCountVal.toLocaleString()})`:''}</span>
-      </div>
-      <span className="sf-card-title">{cardTitle}</span>
-      <strong className="sf-card-price sf-num">KES {Number(p.price||0).toLocaleString('en-KE')}</strong>
-     </div>
-    </button>
-    <div className="sf-collection-card-foot">
-     <div className="sf-collection-card-meta">
-      <span className="sf-collection-card-store">{p.category||shop?.name||'Store'}</span>
-      <small className={p.stockQuantity===0?'is-out':lowStock?'is-low':''}>
-       {p.stockQuantity===0?'Out of stock':p.stockQuantity===null?'In stock':`${p.stockQuantity} left`}
-      </small>
-     </div>
+    <div className="sf-card-media-wrap">
+     <button type="button" className="sf-card-media sf-card-thumb-btn" aria-label={`Quick view ${cardTitle}`} onClick={()=>openQuickView(p)}>
+      <StorefrontImage
+       src={p.images?.[0]||p.imageUrl}
+       alt={cardTitle}
+       preferredWidth={360}
+       responsiveWidths={[240,360,540,720]}
+       sizes="(max-width: 520px) 46vw, (max-width: 960px) 31vw, 260px"
+       eager={eager}
+      />
+      <span className="sf-thumb-qv" aria-hidden="true">Quick view</span>
+     </button>
+     {badgeText&&(
+      <span className={'sf-card-tag'+(p.stockQuantity===0?' is-out':lowStock?' is-low':'')}>
+       {badgeText}
+      </span>
+     )}
      <button
       type="button"
-      className={'sf-collection-add-btn'+(qtyInCart>0?' in-cart':'')}
+      className={'sf-card-fav'+(saved?' active':'')}
+      aria-label={saved?`Remove ${cardTitle} from wishlist`:`Save ${cardTitle} to wishlist`}
+      aria-pressed={saved}
+      onClick={()=>toggleWishlist(p.id)}
+     >
+      <Heart size={15} fill={saved?'currentColor':'none'}/>
+     </button>
+     <button
+      type="button"
+      className={'sf-collection-add-btn sf-card-media-add'+(qtyInCart>0?' in-cart':'')}
       disabled={outOfStock}
       aria-label={outOfStock?`${p.name} is out of stock`:qtyInCart>0?`Add another ${p.name} (${qtyInCart} in cart)`:`Add ${p.name} to cart`}
       onClick={()=>addSingleToCart(p.id,p.stockQuantity)}
      >
-      <Plus size={18} strokeWidth={2.4}/>
+      <Plus size={17} strokeWidth={2.5}/>
       {qtyInCart>0&&<span className="sf-collection-add-count sf-num">{qtyInCart}</span>}
      </button>
     </div>
+    <button type="button" className="sf-card-open sf-card-body-btn" onClick={()=>openProduct(p)}>
+     <div className="sf-card-body">
+      <span className="sf-card-title">{cardTitle}</span>
+      <div className="sf-card-price-row">
+       <strong className="sf-card-price sf-num">KES {Number(p.price||0).toLocaleString('en-KE')}</strong>
+      </div>
+      <div className="sf-card-meta-inline">
+       <span className="sf-card-rating">
+        <Star size={11} fill="currentColor"/>
+        <strong>{ratingVal}</strong>
+        {ratingCountVal>0?(
+         <span>({ratingCountVal.toLocaleString()})</span>
+        ):p.category?(
+         <span>· {p.category}</span>
+        ):null}
+       </span>
+      </div>
+     </div>
+    </button>
    </article>
   );
  };
 
-  const renderCollectionCard=(p:LiveProduct,eager=false)=>{
-   const outOfStock=p.stockQuantity===0||(p.stockQuantity!==null&&(cart[p.id]||0)>=p.stockQuantity);
-   const qtyInCart=cart[p.id]||0;
-   const saved=wishlistIds.includes(p.id);
-   const lowStock=p.stockQuantity!==null&&p.stockQuantity>0&&p.stockQuantity<=5;
-   const statusLabel=p.stockQuantity===0?'Out of stock':lowStock?`Only ${p.stockQuantity} left`:p.spotlight?'Featured':'';
-   const cardTitle=cleanProductTitle(p.name,{brand:p.brand,category:p.category,maxLength:74});
-   return (
-    <article className="sf-collection-card" key={p.id}>
-     <button type="button" className={'sf-card-fav sf-collection-fav'+(saved?' active':'')} aria-label="Toggle wishlist" aria-pressed={saved} onClick={()=>toggleWishlist(p.id)}>
-      <Heart size={16} fill={saved?'currentColor':'none'}/>
-     </button>
+ const renderCollectionCard=(p:LiveProduct,eager=false)=>{
+  const outOfStock=p.stockQuantity===0||(p.stockQuantity!==null&&(cart[p.id]||0)>=p.stockQuantity);
+  const qtyInCart=cart[p.id]||0;
+  const saved=wishlistIds.includes(p.id);
+  const lowStock=p.stockQuantity!==null&&p.stockQuantity>0&&p.stockQuantity<=5;
+  const ratingVal=Number((p.ratingCount??0)>0?p.ratingAverage:(p as any).catalogRating||5).toFixed(1);
+  const ratingCountVal=Number((p.ratingCount??0)>0?p.ratingCount:(p as any).catalogRatingCount||0);
+  const badgeText=p.stockQuantity===0?'Out of stock':lowStock?`Only ${p.stockQuantity} left`:'';
+  const cardTitle=cleanProductTitle(p.name,{brand:p.brand,category:p.category,maxLength:74});
+  return (
+   <article className="sf-collection-card" key={p.id}>
+    <div className="sf-card-media-wrap">
      <button type="button" className="sf-collection-card-media sf-card-thumb-btn" aria-label={`Quick view ${cardTitle}`} onClick={()=>openQuickView(p)}>
       <StorefrontImage
        src={p.images?.[0]||p.imageUrl}
@@ -682,51 +696,60 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
       />
       <span className="sf-thumb-qv" aria-hidden="true">Quick view</span>
      </button>
-     <button type="button" className="sf-collection-card-open sf-card-body-btn" onClick={()=>openProduct(p)}>
-      <div className="sf-collection-card-body">
-       <div className="sf-card-meta-inline">
-        {statusLabel&&<><span className={p.stockQuantity===0?'sf-card-kicker-danger':'sf-card-kicker-accent'}>{statusLabel}</span><span aria-hidden="true">·</span></>}
-        <span className="sf-collection-card-rating">
-         <Star size={11} fill="currentColor"/>
-         <strong>{Number((p.ratingCount??0)>0?p.ratingAverage:(p as any).catalogRating||5).toFixed(1)}</strong>
-         {(p.ratingCount??0)>0?<span>({p.ratingCount})</span>:Number((p as any).catalogRatingCount||0)>0&&<span>({Number((p as any).catalogRatingCount).toLocaleString()})</span>}
-        </span>
-       </div>
-       <span className="sf-collection-card-title">{cardTitle}</span>
-       <strong className="sf-collection-card-price sf-num">KES {Number(p.price||0).toLocaleString('en-KE')}</strong>
-      </div>
+     {badgeText&&(
+      <span className={'sf-card-tag'+(p.stockQuantity===0?' is-out':lowStock?' is-low':'')}>
+       {badgeText}
+      </span>
+     )}
+     <button
+      type="button"
+      className={'sf-card-fav sf-collection-fav'+(saved?' active':'')}
+      aria-label={saved?`Remove ${cardTitle} from wishlist`:`Save ${cardTitle} to wishlist`}
+      aria-pressed={saved}
+      onClick={()=>toggleWishlist(p.id)}
+     >
+      <Heart size={15} fill={saved?'currentColor':'none'}/>
      </button>
-     <div className="sf-collection-card-foot">
-      <div className="sf-collection-card-meta">
-       <span className="sf-collection-card-store">{p.category||shop?.name||'Store'}</span>
-       <small className={p.stockQuantity===0?'is-out':lowStock?'is-low':''}>
-        {p.stockQuantity===0?'Out of stock':p.stockQuantity===null?'In stock':`${p.stockQuantity} available`}
-       </small>
+     <button
+      type="button"
+      className={'sf-collection-add-btn sf-card-media-add'+(qtyInCart>0?' in-cart':'')}
+      disabled={outOfStock}
+      aria-label={outOfStock?`${p.name} is out of stock`:qtyInCart>0?`Add another ${p.name} (${qtyInCart} in cart)`:`Add ${p.name} to cart`}
+      onClick={()=>addSingleToCart(p.id,p.stockQuantity)}
+     >
+      <Plus size={17} strokeWidth={2.5}/>
+      {qtyInCart>0&&<span className="sf-collection-add-count sf-num">{qtyInCart}</span>}
+     </button>
+    </div>
+    <button type="button" className="sf-collection-card-open sf-card-body-btn" onClick={()=>openProduct(p)}>
+     <div className="sf-collection-card-body">
+      <span className="sf-collection-card-title">{cardTitle}</span>
+      <strong className="sf-collection-card-price sf-num">KES {Number(p.price||0).toLocaleString('en-KE')}</strong>
+      <div className="sf-card-meta-inline">
+       <span className="sf-collection-card-rating">
+        <Star size={11} fill="currentColor"/>
+        <strong>{ratingVal}</strong>
+        {ratingCountVal>0?(
+         <span>({ratingCountVal.toLocaleString()})</span>
+        ):p.category?(
+         <span>· {p.category}</span>
+        ):null}
+       </span>
       </div>
-      <button
-       type="button"
-       className={'sf-collection-add-btn'+(qtyInCart>0?' in-cart':'')}
-       disabled={outOfStock}
-       aria-label={outOfStock?`${p.name} is out of stock`:qtyInCart>0?`Add another ${p.name} (${qtyInCart} in cart)`:`Add ${p.name} to cart`}
-       onClick={()=>addSingleToCart(p.id,p.stockQuantity)}
-      >
-       <Plus size={18} strokeWidth={2.4}/>
-       {qtyInCart>0&&<span className="sf-collection-add-count sf-num">{qtyInCart}</span>}
-      </button>
      </div>
-    </article>
-   );
-  };
+    </button>
+   </article>
+  );
+ };
 
-  const renderSkeletonGrid=(count=8)=>(
+ const renderSkeletonGrid=(count=8)=>(
   <div className="sf-product-grid" aria-busy="true" aria-label="Loading products">
    {Array.from({length:count}).map((_,index)=>(
     <article className="sf-skeleton-card" key={index} aria-hidden="true">
-     <div className="sf-skeleton-block" style={{aspectRatio:'1 / 1',width:'100%'}}/>
-     <div className="sf-skeleton-line" style={{height:11,width:'46%'}}/>
+     <div className="sf-skeleton-block" style={{aspectRatio:'1 / 1',width:'100%',borderRadius:12}}/>
      <div className="sf-skeleton-line" style={{height:15,width:'88%'}}/>
-     <div className="sf-skeleton-line" style={{height:18,width:'42%',marginTop:'auto'}}/>
-     <div className="sf-skeleton-line" style={{height:36,width:'100%'}}/>
+     <div className="sf-skeleton-line" style={{height:16,width:'44%'}}/>
+     <div className="sf-skeleton-line" style={{height:12,width:'52%'}}/>
     </article>
    ))}
   </div>
@@ -1345,9 +1368,15 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
         cart={cart}
         cartQuantity={cart[selectedProduct.id]||0}
         saved={wishlistIds.includes(selectedProduct.id)}
+        wishlistIds={wishlistIds}
         onToggleSaved={()=>toggleWishlist(selectedProduct.id)}
+        onToggleWishlist={toggleWishlist}
         onBack={closeProduct}
         onAdd={(quantity)=>updateCart(c=>({...c,[selectedProduct.id]:Math.min(99,selectedProduct.stockQuantity??99,(c[selectedProduct.id]||0)+quantity)}))}
+        onBuyNow={(quantity)=>{
+         updateCart(c=>({...c,[selectedProduct.id]:Math.min(99,selectedProduct.stockQuantity??99,(c[selectedProduct.id]||0)+quantity)}));
+         navigateBuyerPage('checkout/delivery');
+        }}
         onQuickAdd={(target)=>addSingleToCart(target.id,target.stockQuantity)}
         onOpen={openProduct}
        />
@@ -1364,12 +1393,6 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
          <button type="button" className="sf-btn sf-btn-secondary" style={{width:'max-content'}} onClick={()=>navigateBuyerPage('store')}>← Back to shop</button>
         </div>
        </div>
-      </div>
-     )}
-     {totalCartUnits>0&&(
-      <div className="sf-mobile-cartbar">
-       <div className="sf-mobile-cartbar-meta"><strong>{totalCartUnits} item{totalCartUnits===1?'':'s'}</strong><small>KES {total.toLocaleString('en-KE')}</small></div>
-       <button type="button" className="sf-btn sf-btn-accent" style={{minHeight:36,padding:'0 14px',fontSize:13}} onClick={()=>navigateBuyerPage('cart')}>Go to cart <ArrowRight size={15}/></button>
       </div>
      )}
      {renderFooter()}

@@ -110,10 +110,10 @@ function detectUniformBorderTrim(img: HTMLImageElement): TrimStyle | null {
     const contentH = (bottom - top + 1) / size;
     if (contentW < 0.35 || contentH < 0.35) return null;
 
-    const minContent = Math.min(contentW, contentH);
-    if (minContent >= 0.9) return null;
+    const maxContent = Math.max(contentW, contentH);
+    if (maxContent >= 0.92) return null;
 
-    const scale = Math.min(2.4, 1 / minContent);
+    const scale = Math.min(1.8, 0.96 / maxContent);
     const cx = (left + right + 1) / (2 * size);
     const cy = (top + bottom + 1) / (2 * size);
     const tx = ((0.5 - cx) * 100).toFixed(2);
