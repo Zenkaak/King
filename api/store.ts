@@ -1915,19 +1915,42 @@ if(req.method==='POST'&&action==='subscription-paystack'){
 
   if(req.method==='POST'&&action==='settings'){
    if(!['owner','admin'].includes(me.role))return send(res,403,{error:'Only the shop owner or admin can change settings.'});
-   const name=String(req.body?.name||'').trim().slice(0,100),description=String(req.body?.description||'').trim().slice(0,1000),logo=normalizeTenantMediaRef(String(req.body?.logoUrl||'').trim(),me.tenant_id),whatsappRaw=String(req.body?.whatsappNumber||'').trim(),whatsapp=whatsappRaw?normalizePhone(whatsappRaw):'',theme=String(req.body?.theme||'#e47a13').trim().toLowerCase();
-   if(!name)return send(res,400,{error:'Shop name is required.'});
-   if(!/^#[0-9a-f]{6}$/i.test(theme))return send(res,400,{error:'Choose a valid six-digit theme colour.'});
-   if(whatsappRaw&&!whatsapp)return send(res,400,{error:'Enter a valid Kenyan mobile number, e.g. 0712345678 or +254712345678.'});
-   const isTenantObject=logo.startsWith('neon-object:'+me.tenant_id+'/branding/');
-   const isDataUrl=logo.startsWith('data:image/');
-   if(isDataUrl&&logo.length>280000)return send(res,400,{error:'Store logo is too large. Choose a smaller image.'});
-   if(logo&&logo.length>2048&&!isDataUrl)return send(res,400,{error:'Store logo URL is too long.'});
-   if(logo&&!isTenantObject&&!/^https:\/\//.test(logo)&&!/^data:image\/(png|jpeg|webp);base64,/.test(logo))return send(res,400,{error:'Use a PNG, JPEG or WebP store logo.'});
-   await sql`UPDATE public.tenants SET name=${name},updated_at=now() WHERE id=${me.tenant_id}`;
-   await sql`UPDATE public.sites SET title=${name},description=${description},logo_url=${logo||null},whatsapp_number=${whatsapp||null},contact_phone=${whatsapp||null},storefront_theme=${theme},updated_at=now() WHERE tenant_id=${me.tenant_id}`;
-   await audit(sql,me.tenant_id,me.user_id,'shop.settings.updated','shop',me.tenant_id,{name});
-   return send(res,200,{ok:true});
+   const b=req.body||{},savedFields:string[]=[],errors:Record<string,string>={};
+   const has=(key:string)=>Object.prototype.hasOwnProperty.call(b,key);
+   if(has('name')){
+    const name=String(b.name||'').trim().slice(0,100);
+    if(!name)errors.name='Shop name is required.';
+    else try{await sql`UPDATE public.tenants SET name=${name},updated_at=now() WHERE id=${me.tenant_id}`;savedFields.push('name');}
+    catch(e:any){errors.name=String(e?.message||'Could not save shop name.').slice(0,180);}
+   }
+   if(has('description')){
+    const description=String(b.description||'').trim().slice(0,1000);
+    try{await sql`UPDATE public.sites SET description=${description},updated_at=now() WHERE tenant_id=${me.tenant_id}`;savedFields.push('description');}
+    catch(e:any){errors.description=String(e?.message||'Could not save shop description.').slice(0,180);}
+   }
+   if(has('logoUrl')){
+    const logo=normalizeTenantMediaRef(String(b.logoUrl||'').trim(),me.tenant_id),isTenantObject=logo.startsWith('neon-object:'+me.tenant_id+'/branding/'),isDataUrl=logo.startsWith('data:image/');
+    if(isDataUrl&&logo.length>280000)errors.logoUrl='Store logo is too large. Choose a smaller image.';
+    else if(logo&&logo.length>2048&&!isDataUrl)errors.logoUrl='Store logo URL is too long.';
+    else if(logo&&!isTenantObject&&!/^https:\/\//.test(logo)&&!/^data:image\/(png|jpeg|webp);base64,/.test(logo))errors.logoUrl='Use a PNG, JPEG or WebP store logo.';
+    else try{await sql`UPDATE public.sites SET logo_url=${logo||null},updated_at=now() WHERE tenant_id=${me.tenant_id}`;savedFields.push('logoUrl');}
+    catch(e:any){errors.logoUrl=String(e?.message||'Could not save store logo.').slice(0,180);}
+   }
+   if(has('whatsappNumber')){
+    const raw=String(b.whatsappNumber||'').trim(),whatsapp=raw?normalizePhone(raw):'';
+    if(raw&&!whatsapp)errors.whatsappNumber='Enter a valid Kenyan mobile number, e.g. 0712345678 or +254712345678.';
+    else try{await sql`UPDATE public.sites SET whatsapp_number=${whatsapp||null},contact_phone=${whatsapp||null},updated_at=now() WHERE tenant_id=${me.tenant_id}`;savedFields.push('whatsappNumber');}
+    catch(e:any){errors.whatsappNumber=String(e?.message||'Could not save WhatsApp number.').slice(0,180);}
+   }
+   if(has('theme')){
+    const theme=String(b.theme||'#e47a13').trim().toLowerCase();
+    if(!/^#[0-9a-f]{6}$/i.test(theme))errors.theme='Choose a valid six-digit theme colour.';
+    else try{await sql`UPDATE public.sites SET storefront_theme=${theme},updated_at=now() WHERE tenant_id=${me.tenant_id}`;savedFields.push('theme');}
+    catch(e:any){errors.theme=String(e?.message||'Could not save theme colour.').slice(0,180);}
+   }
+   if(!savedFields.length&&!Object.keys(errors).length)return send(res,400,{error:'No settings fields were provided.'});
+   if(savedFields.length){try{await audit(sql,me.tenant_id,me.user_id,'shop.settings.updated','shop',me.tenant_id,{savedFields});}catch{}}
+   return send(res,200,{ok:Object.keys(errors).length===0,savedFields,errors});
   }
   if(req.method==='GET'&&action==='product-detail'){
    const id=String(req.query?.id||'').trim();
