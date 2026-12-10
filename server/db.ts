@@ -377,6 +377,7 @@ export function ensureRuntimeSchema(sql: any): Promise<void> {
         ADD COLUMN IF NOT EXISTS delivery_address text,
         ADD COLUMN IF NOT EXISTS delivery_directions text,
         ADD COLUMN IF NOT EXISTS pickup_station text,
+        ADD COLUMN IF NOT EXISTS delivery_fee_minor bigint NOT NULL DEFAULT 0,
         ADD COLUMN IF NOT EXISTS coupon_code text,
         ADD COLUMN IF NOT EXISTS discount_minor bigint NOT NULL DEFAULT 0`;
       await sql`CREATE INDEX IF NOT EXISTS products_tenant_active_created_idx ON public.products (tenant_id, is_active, created_at DESC, id DESC)`;
