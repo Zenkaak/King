@@ -159,7 +159,7 @@ function normalizePhone(value:any){
  return /^\+254[17]\d{8}$/.test(p)?p:'';
 }
 function decryptBundle(blob:any,key:string,kind:'seller'|'platform') {
- const raw=/^[0-9a-f]{64}$/i.test(key)?Buffer.from(key,'hex'):Buffer.from(key,'base64');
+ const normalized=String(key||'').replace(/^hex:/i,'').trim();const raw=/^[0-9a-f]{64}$/i.test(normalized)?Buffer.from(normalized,'hex'):Buffer.from(normalized.replace(/^base64:/i,''),'base64');
  if(raw.length!==32)throw Error('Credential encryption key is invalid.');
  const iv=Buffer.from(blob.iv||'','base64'),tag=Buffer.from(blob.tag||'','base64'),data=Buffer.from(kind==='seller'?(blob.ciphertext||''):(blob.data||''),'base64');
  const d=crypto.createDecipheriv('aes-256-gcm',raw,iv);d.setAuthTag(tag);
@@ -1717,9 +1717,9 @@ export default async function handler(req:any,res:any){
   if(req.method==='POST'&&action==='api-credentials'){
    if(!['owner','admin'].includes(me.role))return send(res,403,{error:'Only the shop owner or admin can update API credentials.'});
    const b=req.body||{},type=b.accountType==='CustomerPayBillOnline'?'CustomerPayBillOnline':'CustomerBuyGoodsOnline',shortcode=String(b.shortcode||'').trim().slice(0,20),environment=b.environment==='sandbox'?'sandbox':'production';
-   const key=env('DASNET_CREDENTIALS_ENCRYPTION_KEY');
+   const key=env('KINGSLEY_CREDENTIALS_ENCRYPTION_KEY')||env('DASNET_CREDENTIALS_ENCRYPTION_KEY');
    if(!key)return send(res,503,{error:'Secure credential storage is not configured. Contact KINGSLEY COLLECTION support.'});
-   const raw=Buffer.from(key,'base64');if(raw.length!==32)return send(res,503,{error:'Credential encryption configuration is invalid.'});
+   const normalized=String(key).replace(/^hex:/i,'').trim();const raw=/^[a-f0-9]{64}$/i.test(normalized)?Buffer.from(normalized,'hex'):Buffer.from(normalized.replace(/^base64:/i,''),'base64');if(raw.length!==32)return send(res,503,{error:'Credential encryption configuration is invalid.'});
    const current=await sql`SELECT encrypted_credentials,account_type,shortcode,environment FROM public.payment_configs WHERE tenant_id=${me.tenant_id} LIMIT 1`;
    let stored:any={credentialsByType:{}};
    if(current[0]?.encrypted_credentials?.ciphertext){
