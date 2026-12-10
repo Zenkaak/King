@@ -313,9 +313,9 @@ export function resolveSafeReturnOrigin(candidate:unknown,fallbackHost:string,ve
 }
 
 function encryptionKey():Buffer {
- const raw=env('DASNET_CREDENTIALS_ENCRYPTION_KEY');
- const key=/^[a-f0-9]{64}$/i.test(raw)?Buffer.from(raw,'hex'):Buffer.from(raw,'base64');
- if(key.length!==32)throw new Error('Credential encryption is not configured correctly.');
+ const raw=(env('KINGSLEY_CREDENTIALS_ENCRYPTION_KEY')||env('DASNET_CREDENTIALS_ENCRYPTION_KEY')).replace(/^hex:/i,'').trim();
+ const key=/^[a-f0-9]{64}$/i.test(raw)?Buffer.from(raw,'hex'):Buffer.from(raw.replace(/^base64:/i,''),'base64');
+ if(key.length!==32)throw new Error('Kingsley credential encryption key must decode to exactly 32 bytes.');
  return key;
 }
 function decryptCredentials(blob:any):any {
