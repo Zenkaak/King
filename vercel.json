@@ -1,0 +1,214 @@
+{
+  "functions": {
+    "api/storefront.ts": {
+      "includeFiles": "dist/_app_shell.html"
+    }
+  },
+  "redirects": [
+    {
+      "source": "/signup",
+      "destination": "/login",
+      "permanent": false
+    },
+    {
+      "source": "/create-online-store",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/ecommerce-platform",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/sell-online-with-mpesa",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/custom-domain-online-store",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/online-store-management",
+      "destination": "/",
+      "permanent": true
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/dispute-cron",
+      "destination": "/api/email-cron?task=dispute"
+    },
+    {
+      "source": "/api/ai",
+      "destination": "/api/commerce?action=ai"
+    },
+    {
+      "source": "/api/buyer",
+      "destination": "/api/commerce?group=buyer"
+    },
+    {
+      "source": "/api/merchant",
+      "destination": "/api/commerce?group=merchant"
+    },
+    {
+      "source": "/api/payments",
+      "destination": "/api/commerce?group=payments"
+    },
+    {
+      "source": "/robots.txt",
+      "destination": "/api/storefront?seo=robots"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/storefront?seo=sitemap"
+    },
+    {
+      "source": "/sitemap-categories.xml",
+      "destination": "/api/storefront?seo=sitemap-categories"
+    },
+    {
+      "source": "/sitemap-products.xml",
+      "destination": "/api/storefront?seo=sitemap-products"
+    },
+    {
+      "source": "/shop-logo.jpg",
+      "destination": "/api/storefront?seo=logo"
+    },
+    {
+      "source": "/favicon.ico",
+      "destination": "/api/storefront?seo=logo&favicon=1"
+    },
+    {
+      "source": "/",
+      "destination": "/api/storefront?seo=html&path=/"
+    },
+    {
+      "source": "/((?!api/|assets/|boot\\.js|icon\\.svg|apple-touch-icon\\.png|kingsley-logo\\.jpg|kingsley-icon-|favicon\\.ico|pwa-|manifest|sw\\.js|workbox-|tiktok[^/]*\\.txt|contact|terms|privacy).+)",
+      "destination": "/api/storefront?seo=html&path=/$1"
+    },
+    {
+      "source": "/((?!api/|assets/).*)",
+      "destination": "/_app_shell.html"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/payments?action=reconcile-payments",
+      "schedule": "0 0 * * *"
+    },
+    {
+      "path": "/api/email-cron",
+      "schedule": "0 1 * * *"
+    },
+    {
+      "path": "/api/store?action=payment-email-cron",
+      "schedule": "0 2 * * *"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/boot.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/assets/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self' https:; script-src 'self' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' https: wss:; frame-src 'self' https:; upgrade-insecure-requests"
+        }
+      ]
+    },
+    {
+      "source": "/dashboard",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/login",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/signup",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/reset-password",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/dashboard/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    }
+  ]
+}

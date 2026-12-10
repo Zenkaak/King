@@ -1,0 +1,156 @@
+.das-ai-root{position:fixed;right:20px;bottom:var(--das-ai-bottom,20px);z-index:1200;font-family:inherit;color:#172033;transition:bottom .2s cubic-bezier(.16,1,.3,1)}
+.das-ai-launcher{position:relative;height:56px;min-width:56px;border:0;border-radius:999px;padding:0 17px 0 8px;background:#172b4d;color:#fff;box-shadow:0 8px 28px #10182835;display:flex;align-items:center;gap:9px;cursor:pointer;font:600 14px inherit;transition:transform .18s,box-shadow .18s}
+.das-ai-launcher:hover{transform:translateY(-2px);box-shadow:0 12px 32px #10182845}
+.das-ai-launcher-avatar{width:40px;height:40px;border-radius:50%;overflow:hidden;flex-shrink:0;display:grid;place-items:center;background:#edf2f8;color:#172b4d}
+.das-ai-avatar-photo{width:100%;height:100%;display:block;object-fit:cover;object-position:center 15%;border-radius:50%}
+.das-ai-launcher-chat{display:grid;place-items:center;opacity:.85}.das-ai-launcher.is-open{width:48px;min-width:48px;height:48px;padding:0;justify-content:center;background:#26364e}
+.das-ai-backdrop{position:fixed;inset:0;z-index:1205;background:rgba(15,23,42,.32);backdrop-filter:blur(2px)}
+.das-ai-panel{position:fixed;top:0;right:0;bottom:0;z-index:1210;width:var(--das-ai-split-width,clamp(320px,34vw,440px));height:100dvh;min-height:0;background:#fff;border:0;border-left:1px solid #dce3ec;border-radius:0;box-shadow:none;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:contain}
+.das-ai-panel.is-fullscreen{left:0;width:100vw;border-left:0;box-shadow:none}
+.das-ai-panel.is-fullscreen .das-ai-save-row,.das-ai-panel.is-fullscreen .das-ai-language,.das-ai-panel.is-fullscreen .das-ai-messages,.das-ai-panel.is-fullscreen .das-ai-prompts,.das-ai-panel.is-fullscreen .das-ai-account-actions,.das-ai-panel.is-fullscreen .das-ai-human-handover,.das-ai-panel.is-fullscreen .das-ai-compose,.das-ai-panel.is-fullscreen .das-ai-error{padding-left:max(16px,calc((100vw - 760px) / 2));padding-right:max(16px,calc((100vw - 760px) / 2))}
+.das-ai-panel.is-fullscreen .das-ai-product-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+@media(min-width:641px){:root{--das-ai-split-width:clamp(300px,34vw,440px)}html.das-ai-split-active body{box-sizing:border-box;width:calc(100% - var(--das-ai-split-width));max-width:calc(100% - var(--das-ai-split-width));padding-right:0;overflow-x:clip}html.das-ai-split-active #root{width:100%;max-width:100%;min-width:0}}
+.das-ai-header{height:68px;flex-shrink:0;background:#172b4d;color:#fff;display:flex;align-items:center;gap:10px;padding:0 13px}
+.das-ai-avatar{width:40px;height:40px;border-radius:50%;overflow:hidden;flex-shrink:0;background:#edf2f8;color:#172b4d;display:grid;place-items:center}.das-ai-avatar span{width:100%;height:100%;display:grid;place-items:center}
+.das-ai-heading{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}.das-ai-heading strong{font-size:15px;font-weight:700}.das-ai-heading small{font-size:11px;color:#d7e1f1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.das-ai-iconbtn{width:34px;height:34px;border:0;border-radius:9px;background:#ffffff16;color:#fff;display:grid;place-items:center;cursor:pointer;flex-shrink:0}
+.das-ai-language{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;border-bottom:1px solid #eef1f5;font-size:11px;color:#667085}.das-ai-language select{border:0;background:transparent;color:#344054;font:inherit;font-size:11px;outline:none}
+.das-ai-messages{flex:1 1 0;min-height:0;overflow-y:auto;padding:15px 12px 10px;display:flex;flex-direction:column;gap:12px;background:#f8fafc}
+.das-ai-message{display:flex;align-items:flex-end;gap:7px;max-width:94%}.das-ai-message.is-user{align-self:flex-end;justify-content:flex-end}.das-ai-message.is-assistant{align-self:flex-start}
+.das-ai-mini-avatar{width:25px;height:25px;flex:0 0 25px;border-radius:50%;overflow:hidden;background:#e8edf5;color:#263d60;display:grid;place-items:center}
+.das-ai-bubble{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.5;padding:10px 12px;border-radius:14px;background:#fff;border:1px solid #e8edf3;color:#263449}.is-user .das-ai-bubble{background:#172b4d;color:#fff;border-color:#172b4d;border-bottom-right-radius:4px}.is-assistant .das-ai-bubble{border-bottom-left-radius:4px}
+.das-ai-typing{display:flex;gap:4px;align-items:center;height:34px}.das-ai-typing i{width:5px;height:5px;border-radius:50%;background:#8290a4;animation:das-ai-pulse 1s infinite ease-in-out}.das-ai-typing i:nth-child(2){animation-delay:.15s}.das-ai-typing i:nth-child(3){animation-delay:.3s}@keyframes das-ai-pulse{0%,80%,100%{opacity:.35;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.das-ai-prompts{display:flex;flex-wrap:wrap;gap:7px;padding:9px 12px;background:#fff}.das-ai-prompts button{border:1px solid #dce4ef;border-radius:999px;background:#fff;color:#344b6c;padding:7px 10px;font-size:11px;cursor:pointer}
+.das-ai-error{margin:0 12px 8px;color:#b42318;background:#fff1f0;border:1px solid #ffd2ce;border-radius:9px;padding:8px 10px;font-size:11px}
+.das-ai-compose{display:flex;gap:8px;align-items:center;padding:10px 11px;border-top:1px solid #e9edf3;background:#fff}.das-ai-compose input{flex:1;min-width:0;height:42px;border:1px solid #dce3ec;border-radius:12px;padding:0 12px;font:inherit;font-size:13px;outline:none}.das-ai-compose input:focus{border-color:#647c9e;box-shadow:0 0 0 3px #647c9e20}.das-ai-compose button{height:42px;width:44px;border:0;border-radius:12px;background:#172b4d;color:#fff;display:grid;place-items:center;cursor:pointer}.das-ai-compose button:disabled{opacity:.4;cursor:not-allowed}
+.das-ai-footnote{height:25px;display:flex;align-items:center;justify-content:center;gap:5px;background:#fff;color:#98a2b3;font-size:10px}
+@media(max-width:640px){.das-ai-root{right:12px;bottom:var(--das-ai-bottom,14px)}.das-ai-backdrop{display:none}.das-ai-panel{top:var(--das-ai-vv-top,0px);right:0;bottom:auto;left:0;width:100vw;height:var(--das-ai-vv-height,100dvh);min-height:0;border:0;border-radius:0;box-shadow:none}.das-ai-header{padding-top:env(safe-area-inset-top,0px);height:calc(64px + env(safe-area-inset-top,0px))}.das-ai-expand-btn{display:none}.das-ai-compose input{font-size:16px}.das-ai-footnote{height:calc(25px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px)}.das-ai-launcher{height:50px;min-width:50px}.das-ai-root[data-assistant="jack"] .das-ai-launcher{width:50px;min-width:50px;height:50px;padding:0;justify-content:center;border-radius:50%;background:#172b4d;box-shadow:0 8px 24px rgba(16,24,40,.28)}.das-ai-root[data-assistant="jack"] .das-ai-launcher .das-ai-launcher-avatar{width:44px;height:44px}.das-ai-root[data-assistant="jack"] .das-ai-launcher .das-ai-launcher-label{display:none}.das-ai-root[data-assistant="jack"] .das-ai-launcher .das-ai-launcher-chat{position:absolute;right:-2px;bottom:-2px;width:20px;height:20px;border-radius:50%;background:#172b4d;color:#fff;border:2px solid #fff;opacity:1}}
+
+.das-ai-checkout{padding:10px 12px 9px;background:#fff;border-top:1px solid #edf0f4;display:flex;flex-direction:column;gap:5px}
+.das-ai-checkout a{min-height:40px;border-radius:11px;background:#172b4d;color:#fff;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;font-weight:650}
+.das-ai-checkout a:hover{background:#243d65}
+.das-ai-checkout small{font-size:10px;line-height:1.4;text-align:center;color:#7b8798}
+
+.das-ai-message-content{min-width:0;max-width:100%;display:flex;flex-direction:column;gap:7px}
+.das-ai-product-list{display:flex;flex-direction:column;gap:7px;max-width:100%}
+.das-ai-product{display:flex;gap:9px;padding:8px;border:1px solid #e5eaf1;border-radius:12px;background:#fff;min-width:0}
+.das-ai-product>img,.das-ai-product-placeholder{width:62px;height:62px;flex:0 0 62px;border-radius:9px;object-fit:cover;background:#f0f3f8}
+.das-ai-product-placeholder{display:grid;place-items:center;color:#74839a}
+.das-ai-product-info{display:flex;flex:1;min-width:0;flex-direction:column;align-items:flex-start;gap:3px}
+.das-ai-product-info strong{font-size:11px;line-height:1.35;color:#25364d;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.das-ai-product-info>span{font-size:12px;font-weight:700;color:#172b4d}
+.das-ai-product-info small{font-size:9px;color:#778397}
+.das-ai-product-info button{margin-top:3px;border:0;border-radius:7px;background:#edf2f8;color:#213a5d;padding:5px 9px;font-size:10px;font-weight:650;cursor:pointer}
+.das-ai-product-info button:disabled{opacity:.45;cursor:not-allowed}
+
+.das-ai-checkout .das-ai-account-link{min-height:28px;background:transparent;color:#52647d;text-decoration:underline;font-size:10px;font-weight:500}
+.das-ai-checkout .das-ai-account-link:hover{background:#f4f6f9;color:#172b4d}
+
+.das-ai-account-actions{display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:10px 12px;background:#fff;border-top:1px solid #edf0f4}
+.das-ai-account-actions a{flex:1 1 auto;text-align:center;padding:8px 9px;border:1px solid #dce4ef;border-radius:9px;color:#263d60;text-decoration:none;font-size:11px;font-weight:650}
+.das-ai-account-actions a:hover{background:#f4f7fb}
+.das-ai-account-actions span{flex-basis:100%;text-align:center;color:#7b8798;font-size:10px}
+.das-ai-account-actions button{flex:1 1 0;min-height:32px;padding:7px 9px;border:1px solid #dce4ef;border-radius:9px;background:#fff;color:#263d60;font:inherit;font-size:11px;font-weight:650;cursor:pointer}
+.das-ai-account-actions button:hover{background:#f4f7fb}
+.das-ai-account-actions small{flex-basis:100%;text-align:center;font-size:9px;line-height:1.4;color:#8792a3}
+
+.das-ai-checkout .das-ai-guided-checkout,.das-ai-checkout .das-ai-direct-checkout{width:100%;min-height:40px;border:0;border-radius:11px;background:#172b4d;color:#fff;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:8px;font-family:inherit;font-size:12px;font-weight:650;cursor:pointer}
+.das-ai-checkout .das-ai-guided-checkout:hover,.das-ai-checkout .das-ai-direct-checkout:hover{background:#243d65}
+.das-ai-checkout .das-ai-direct-checkout{background:#edf2f8;color:#213a5d}
+.das-ai-checkout .das-ai-direct-checkout:hover{background:#e2eaf4}
+
+.das-ai-checkout .das-ai-share-cart{width:100%;min-height:34px;border:1px solid #dce4ef;border-radius:10px;background:#fff;color:#334966;display:flex;align-items:center;justify-content:center;gap:7px;font-family:inherit;font-size:11px;font-weight:600;cursor:pointer}
+.das-ai-checkout .das-ai-share-cart:hover{background:#f5f7fa}
+.das-ai-shared-link{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:7px;padding:9px 11px;border-radius:9px;background:#edf4ff;color:#1d477d;text-decoration:none;font-size:11px;font-weight:700;overflow-wrap:anywhere}
+
+.das-ai-save-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 12px;background:#fbfcfe;border-bottom:1px solid #edf0f4}
+.das-ai-save-row label{display:flex;align-items:center;gap:6px;color:#596a80;font-size:10px;font-weight:550}
+.das-ai-save-row input{width:13px;height:13px;accent-color:#234a78}
+.das-ai-save-row button{margin-left:auto;border:0;background:transparent;color:#8b4a4a;font-size:10px;text-decoration:underline;cursor:pointer}
+.das-ai-save-row button:disabled{opacity:.5;cursor:wait}
+.das-ai-save-row small{width:100%;font-size:9px;color:#8995a5}
+
+.das-ai-action-preview{display:flex;flex-direction:column;gap:7px;margin-top:7px;padding:10px;border:1px solid #e4c98a;border-radius:11px;background:#fffaf0;color:#33445b}
+.das-ai-action-preview>strong{font-size:11px;color:#614b1e}
+.das-ai-action-preview>span{font-size:11px;font-weight:650}
+.das-ai-action-preview>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid #f1e8d5}
+.das-ai-action-preview>div small{font-size:10px;color:#7b8491}
+.das-ai-action-preview>div b{font-size:11px;color:#26364c}
+.das-ai-action-preview>small{font-size:9px;line-height:1.4;color:#7b8491}
+.das-ai-action-preview>button{min-height:34px;border:0;border-radius:8px;background:#1e3a5f;color:#fff;font-size:11px;font-weight:650;cursor:pointer}
+.das-ai-action-preview>button.das-ai-action-cancel{background:transparent;color:#6b7280;text-decoration:underline}
+
+.das-ai-human-handover{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;padding:7px 12px;background:#fbfcfe;border-top:1px solid #edf0f4}
+.das-ai-human-handover span{flex-basis:100%;text-align:center;color:#778397;font-size:9px}
+.das-ai-human-handover a{padding:6px 11px;border-radius:8px;background:#edf4f0;color:#286044;text-decoration:none;font-size:10px;font-weight:650}
+
+
+.das-ai-account-compact{justify-content:center;padding:7px 12px;gap:8px}
+.das-ai-account-compact button{flex:0 1 145px;min-height:30px}
+.das-ai-auth-backdrop{position:absolute;inset:0;z-index:20;background:rgba(10,24,43,.48);display:flex;align-items:center;justify-content:center;padding:14px;border-radius:inherit}
+.das-ai-auth-modal{width:min(100%,360px);max-height:92%;overflow:auto;background:#fff;border:1px solid #e3e9f1;border-radius:16px;padding:16px;box-shadow:0 18px 55px rgba(10,24,43,.24);display:flex;flex-direction:column;gap:11px}
+.das-ai-auth-head{display:flex;align-items:center;justify-content:space-between;color:#172b4d;font-size:15px;font-weight:700}
+.das-ai-auth-head button{border:0;background:#f0f3f7;border-radius:8px;width:30px;height:30px;font-size:21px;color:#42536a;cursor:pointer}
+.das-ai-auth-modal label{display:flex;flex-direction:column;gap:5px;color:#34445b;font-size:11px;font-weight:650}
+.das-ai-auth-modal input{height:40px;width:100%;box-sizing:border-box;border:1px solid #d9e1eb;border-radius:9px;padding:0 10px;font:inherit;font-size:13px;color:#172b4d;outline:none}
+.das-ai-auth-modal input:focus{border-color:#54759f;box-shadow:0 0 0 3px #54759f20}
+.das-ai-auth-submit{min-height:40px;border:0;border-radius:10px;background:#172b4d;color:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.das-ai-auth-submit:disabled{opacity:.55;cursor:wait}
+.das-ai-auth-link{border:0;background:transparent;color:#526985;text-decoration:underline;font:inherit;font-size:11px;cursor:pointer}
+.das-ai-auth-error,.das-ai-auth-notice{margin:0;padding:8px 9px;border-radius:8px;font-size:10px;line-height:1.4}
+.das-ai-auth-error{background:#fff1f0;color:#a52c2c}.das-ai-auth-notice{background:#eef7f0;color:#286044}
+
+.das-ai-cartbtn{position:relative;z-index:3;flex:0 0 36px;width:36px;height:34px;min-width:36px;visibility:visible;opacity:1;border:0;border-radius:9px;background:#ffffff20;color:#fff;display:flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;padding:0 6px}.das-ai-cartbtn span{min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#fff;color:#172b4d;font-size:10px;font-weight:800;line-height:17px;text-align:center}.das-ai-product-info button:disabled{opacity:.75;cursor:default}.das-ai-product-info button:disabled:not(:first-of-type){background:#e7f4ec;color:#187344}
+
+
+/* Jack storefront chat polish: clearer type, tighter controls and a deliberate welcome state. */
+.das-ai-root[data-assistant="jack"]{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;color:#18283d}
+.das-ai-root[data-assistant="jack"] .das-ai-header{background:linear-gradient(125deg,#142943 0%,#1e3b61 100%);padding-inline:16px}
+.das-ai-root[data-assistant="jack"] .das-ai-heading strong{font-size:16px;letter-spacing:-.025em;font-weight:750}
+.das-ai-root[data-assistant="jack"] .das-ai-heading small{font-size:11px;letter-spacing:.005em}
+.das-ai-root[data-assistant="jack"] .das-ai-save-row{padding:8px 15px;background:#fff}
+.das-ai-root[data-assistant="jack"] .das-ai-language{padding:8px 16px;background:#fff;font-size:11px}
+.das-ai-root[data-assistant="jack"] .das-ai-messages{background:linear-gradient(180deg,#f7f9fc 0%,#f4f7fb 100%);padding:16px 15px 12px;gap:14px}
+.das-ai-root[data-assistant="jack"] .das-ai-bubble{font-family:inherit;font-size:13.5px;line-height:1.62;letter-spacing:.002em}
+.das-ai-root[data-assistant="jack"] .das-ai-message.is-user .das-ai-bubble{font-weight:550}
+.das-ai-root[data-assistant="jack"] .das-ai-messages.is-welcome{justify-content:center;align-items:stretch;gap:10px;padding:20px 18px}
+.das-ai-root[data-assistant="jack"] .das-ai-messages.is-welcome .das-ai-message{width:100%;max-width:100%;flex-direction:column;align-items:center;gap:10px}
+.das-ai-root[data-assistant="jack"] .das-ai-messages.is-welcome .das-ai-mini-avatar{width:48px;height:48px;flex:0 0 48px;box-shadow:0 5px 18px rgba(23,43,77,.12)}
+.das-ai-root[data-assistant="jack"] .das-ai-messages.is-welcome .das-ai-message-content{align-items:center;width:100%}
+.das-ai-root[data-assistant="jack"] .das-ai-messages.is-welcome .das-ai-bubble{max-width:340px;padding:5px 12px;border:0;background:transparent;text-align:center;font-size:15px;line-height:1.6;font-weight:550;color:#243a56}
+.das-ai-welcome-note{max-width:270px;margin:0 auto;color:#78869a;font-size:12px;line-height:1.55;text-align:center}
+.das-ai-root[data-assistant="jack"] .das-ai-prompts.is-welcome{justify-content:center;gap:8px;padding:2px 16px 14px;background:#f4f7fb}
+.das-ai-root[data-assistant="jack"] .das-ai-prompts.is-welcome button{border-color:#d8e2ef;background:#fff;color:#2d496d;font-family:inherit;font-size:11px;font-weight:600;padding:8px 11px;box-shadow:0 1px 2px rgba(16,24,40,.03)}
+.das-ai-root[data-assistant="jack"] .das-ai-prompts.is-welcome button:hover{border-color:#9eb3cd;background:#fafdff}
+.das-ai-root[data-assistant="jack"] .das-ai-compose{padding:11px 13px;background:#fff}
+.das-ai-root[data-assistant="jack"] .das-ai-compose input{font-family:inherit;font-size:13px;border-radius:13px;background:#fbfcfe}
+.das-ai-root[data-assistant="jack"] .das-ai-compose button{border-radius:12px;background:#1c3b61}
+@media(max-width:640px){
+ .das-ai-root[data-assistant="jack"] .das-ai-messages.is-welcome{padding:18px 16px;gap:8px}
+ .das-ai-root[data-assistant="jack"] .das-ai-prompts.is-welcome{padding:0 14px 12px}
+ .das-ai-root[data-assistant="jack"] .das-ai-prompts.is-welcome button{font-size:10.5px}
+}
+
+
+/* Jack launch state: keep the welcome content near the top and tighten the first impression. */
+.das-ai-root[data-assistant="jack"]{font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.das-ai-root[data-assistant="jack"] .das-ai-panel{font-family:inherit}
+.das-ai-root[data-assistant="jack"] .das-ai-panel button,
+.das-ai-root[data-assistant="jack"] .das-ai-panel input,
+.das-ai-root[data-assistant="jack"] .das-ai-panel select{font-family:inherit}
+.das-ai-root[data-assistant="jack"] .das-ai-messages.is-welcome{justify-content:flex-start;align-items:stretch;padding:18px 16px 10px;gap:8px}
+.das-ai-root[data-assistant="jack"] .das-ai-messages.is-welcome .das-ai-message{gap:7px}
+.das-ai-root[data-assistant="jack"] .das-ai-messages.is-welcome .das-ai-mini-avatar{width:42px;height:42px;flex-basis:42px}
+.das-ai-root[data-assistant="jack"] .das-ai-messages.is-welcome .das-ai-bubble{padding:2px 10px 0;font-size:14px;line-height:1.5}
+.das-ai-root[data-assistant="jack"] .das-ai-welcome-note{margin:0 auto;max-width:290px;font-size:11.5px;line-height:1.45}
+.das-ai-root[data-assistant="jack"] .das-ai-prompts.is-welcome{justify-content:flex-start;align-content:flex-start;gap:7px;padding:4px 14px 10px;background:#f4f7fb}
+.das-ai-root[data-assistant="jack"] .das-ai-prompts.is-welcome button{font-family:inherit;font-size:10.5px;line-height:1.3;padding:7px 9px;border-radius:10px}
+.das-ai-root[data-assistant="jack"] .das-ai-compose{padding:10px 12px}
+.das-ai-root[data-assistant="jack"] .das-ai-compose input{font-family:inherit;font-size:14px}
+.das-ai-root[data-assistant="jack"] .das-ai-heading strong{font-family:inherit;font-size:16px;font-weight:700;letter-spacing:-.02em}
+.das-ai-root[data-assistant="jack"] .das-ai-bubble{font-family:inherit}
+@media(max-width:640px){
+ .das-ai-root[data-assistant="jack"] .das-ai-messages.is-welcome{padding:14px 14px 8px;gap:7px}
+ .das-ai-root[data-assistant="jack"] .das-ai-prompts.is-welcome{padding:2px 12px 9px;gap:6px}
+ .das-ai-root[data-assistant="jack"] .das-ai-prompts.is-welcome button{font-size:10px;padding:7px 8px}
+}

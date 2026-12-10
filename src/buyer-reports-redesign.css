@@ -1,0 +1,613 @@
+/* Shared buyer reports workspace — used by every shop and every buyer account. */
+.buyer-reports-fullscreen{
+  width:min(1120px,calc(100% - 36px))!important;
+  max-width:1120px!important;
+  margin:26px auto 64px!important;
+  padding:0!important;
+  color:#18212f;
+}
+.buyer-support-topbar{
+  min-height:48px;display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid #e8ebef;margin:0 0 22px;padding:0 2px 14px;
+  color:#647184;font-size:11px;font-weight:800;letter-spacing:.13em;
+}
+.buyer-support-topbar button{
+  display:inline-flex;align-items:center;gap:8px;border:0;background:transparent;
+  color:#344256;font-size:13px;font-weight:700;padding:8px 10px;border-radius:10px;cursor:pointer;
+}
+.buyer-support-topbar button:hover{background:#f2f5f8}
+.buyer-support-topbar>span:last-child{color:#9aa4b2}
+.buyer-reports-fullscreen .disputes-workspace{display:flex;flex-direction:column;gap:20px}
+.buyer-reports-fullscreen .buyer-support-hero{
+  position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:24px;
+  padding:30px 32px;border:1px solid #e9e1cf;border-radius:22px;
+  background:linear-gradient(115deg,#fffdf7 0%,#fff 56%,#f8f5ed 100%);
+  box-shadow:0 12px 34px rgba(26,37,53,.055);
+}
+.buyer-reports-fullscreen .buyer-support-hero:after{
+  content:"";position:absolute;width:210px;height:210px;border:1px solid rgba(191,148,55,.16);
+  border-radius:50%;right:15%;top:-145px;pointer-events:none;
+}
+.buyer-reports-fullscreen .buyer-support-hero-copy{position:relative;z-index:1;max-width:650px}
+.buyer-reports-fullscreen .buyer-support-eyebrow,
+.buyer-reports-fullscreen .disputes-eyebrow{
+  display:inline-block;color:#a47b25;font-size:10px;font-weight:900;letter-spacing:.16em;margin-bottom:10px
+}
+.buyer-reports-fullscreen .buyer-support-hero h2{
+  margin:0;color:#172334;font-size:clamp(25px,3vw,34px);line-height:1.12;letter-spacing:-.035em;font-weight:850
+}
+.buyer-reports-fullscreen .buyer-support-hero p{margin:10px 0 0;color:#687486;font-size:14px;line-height:1.65;max-width:600px}
+.buyer-reports-fullscreen .buyer-support-hero-actions{display:flex;align-items:center;gap:10px;flex-shrink:0;position:relative;z-index:1}
+.buyer-reports-fullscreen .buyer-support-new-button,
+.buyer-reports-fullscreen .dispute-create-actions button[type=submit]{
+  min-height:46px;display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  padding:0 19px;border:1px solid #d3a63f;border-radius:12px;background:#e9bd56;color:#1c2634;
+  font-size:13px;font-weight:850;box-shadow:0 5px 12px rgba(174,130,37,.14);cursor:pointer;
+}
+.buyer-reports-fullscreen .buyer-support-new-button:hover,
+.buyer-reports-fullscreen .dispute-create-actions button[type=submit]:hover{background:#f0ca70}
+.buyer-reports-fullscreen .buyer-support-new-button span{font-size:20px;line-height:1}
+.buyer-reports-fullscreen .buyer-support-refresh{
+  width:44px;height:44px;display:grid;place-items:center;border:1px solid #e4e8ed;border-radius:12px;
+  background:#fff;color:#596779;cursor:pointer
+}
+.buyer-reports-fullscreen .buyer-support-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.buyer-reports-fullscreen .buyer-support-stat{
+  min-height:86px;display:flex;align-items:center;gap:13px;padding:17px 19px;
+  border:1px solid #e9edf1;border-radius:16px;background:#fff;box-shadow:0 5px 18px rgba(23,34,51,.035)
+}
+.buyer-reports-fullscreen .buyer-support-stat-icon{
+  width:42px;height:42px;display:grid;place-items:center;border-radius:13px;
+  background:#f5f2e9;color:#98711f
+}
+.buyer-reports-fullscreen .buyer-support-stat-icon.open{background:#eef4fb;color:#4976a9}
+.buyer-reports-fullscreen .buyer-support-stat-icon.done{background:#edf7f0;color:#34845a}
+.buyer-reports-fullscreen .buyer-support-stat strong{display:block;color:#182536;font-size:23px;line-height:1.1;font-weight:850}
+.buyer-reports-fullscreen .buyer-support-stat small{display:block;margin-top:5px;color:#778395;font-size:11px;font-weight:700}
+.buyer-reports-fullscreen .buyer-support-list-heading{display:flex;align-items:end;justify-content:space-between;gap:16px;margin:5px 0 -7px}
+.buyer-reports-fullscreen .buyer-support-list-heading h3{margin:0;color:#1c2939;font-size:19px;font-weight:850;letter-spacing:-.02em}
+.buyer-reports-fullscreen .buyer-support-list-heading p{margin:5px 0 0;color:#7a8594;font-size:12px}
+.buyer-reports-fullscreen .buyer-support-list-heading>span{color:#7b8795;font-size:12px;font-weight:750}
+.buyer-reports-fullscreen .buyer-support-controls{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px;border:1px solid #e9edf1;border-radius:15px;background:#fff}
+.buyer-reports-fullscreen .buyer-support-search{
+  min-width:230px;max-width:420px;flex:1;display:flex;align-items:center;gap:9px;padding:0 13px;
+  height:42px;border:1px solid #e5e9ee;border-radius:11px;background:#fafbfc;color:#8893a1
+}
+.buyer-reports-fullscreen .buyer-support-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#263447;font-size:12px}
+.buyer-reports-fullscreen .buyer-support-filters{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.buyer-reports-fullscreen .buyer-support-filters button{
+  min-height:34px;padding:0 12px;border:1px solid transparent;border-radius:9px;background:transparent;
+  color:#738093;font-size:11px;font-weight:750;cursor:pointer
+}
+.buyer-reports-fullscreen .buyer-support-filters button.active{border-color:#ead9ad;background:#fbf6e9;color:#85631d}
+.buyer-reports-fullscreen .disputes-list{display:grid;gap:10px}
+.buyer-reports-fullscreen .buyer-support-report-card{
+  width:100%;display:flex;align-items:center;gap:15px;padding:18px 19px;text-align:left;
+  border:1px solid #e8edf1;border-radius:16px;background:#fff;color:inherit;
+  box-shadow:0 4px 16px rgba(22,34,50,.025);cursor:pointer;transition:border-color .16s,transform .16s,box-shadow .16s
+}
+.buyer-reports-fullscreen .buyer-support-report-card:hover{border-color:#d9c48e;transform:translateY(-1px);box-shadow:0 9px 24px rgba(22,34,50,.06)}
+.buyer-reports-fullscreen .buyer-support-report-icon{
+  width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;border-radius:13px;
+  background:#f6f3eb;color:#9b7627
+}
+.buyer-reports-fullscreen .buyer-support-report-main{min-width:0;flex:1;display:grid;gap:7px}
+.buyer-reports-fullscreen .buyer-support-report-topline{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.buyer-reports-fullscreen .buyer-support-report-topline>strong{color:#253246;font-size:14px;font-weight:850;text-transform:capitalize}
+.buyer-reports-fullscreen .buyer-support-status{
+  display:inline-flex;align-items:center;white-space:nowrap;padding:5px 9px;border-radius:99px;
+  background:#f2f5f8;color:#627184;font-size:10px;font-weight:800;text-transform:capitalize
+}
+.buyer-reports-fullscreen .buyer-support-status.open,
+.buyer-reports-fullscreen .buyer-support-status.resolution_pending{background:#fff6e3;color:#9a6b13}
+.buyer-reports-fullscreen .buyer-support-status.escalated{background:#fff0ed;color:#b34c3e}
+.buyer-reports-fullscreen .buyer-support-status.closed,
+.buyer-reports-fullscreen .buyer-support-status.resolved{background:#edf7f0;color:#347b51}
+.buyer-reports-fullscreen .buyer-support-report-meta{color:#8792a0;font-size:11px}
+.buyer-reports-fullscreen .buyer-support-report-description{
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  color:#5e6a7a;font-size:12px;line-height:1.5
+}
+.buyer-reports-fullscreen .buyer-support-report-arrow{flex:0 0 auto;color:#a4adba}
+.buyer-reports-fullscreen .disputes-empty{
+  padding:38px 24px;border:1px dashed #d9e0e7;border-radius:16px;background:#fbfcfd;
+  color:#758193;font-size:13px;line-height:1.65;text-align:center
+}
+/* Dedicated report details */
+.buyer-reports-fullscreen .dispute-case{display:grid;gap:17px}
+.buyer-reports-fullscreen .dispute-case-top{
+  display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;
+  padding:24px 26px;border:1px solid #e9edf1;border-radius:19px;background:#fff;
+  box-shadow:0 7px 22px rgba(22,34,50,.04)
+}
+.buyer-reports-fullscreen .buyer-case-page-heading small{color:#a17b2a;font-size:10px;font-weight:900;letter-spacing:.13em}
+.buyer-reports-fullscreen .buyer-case-page-heading h1{margin:7px 0 5px;color:#1a2738;font-size:27px;letter-spacing:-.03em;font-weight:850}
+.buyer-reports-fullscreen .buyer-case-page-heading p{margin:0;color:#788496;font-size:12px}
+.buyer-reports-fullscreen .disputes-back{
+  grid-column:2;grid-row:1;display:inline-flex;align-items:center;gap:7px;padding:10px 13px;
+  border:1px solid #e4e9ee;border-radius:10px;background:#fff;color:#526174;font-size:12px;font-weight:750;cursor:pointer
+}
+.buyer-reports-fullscreen .dispute-case-top>.dispute-status{grid-column:1/-1;justify-self:start}
+.buyer-reports-fullscreen .dispute-status{
+  display:inline-flex;align-items:center;padding:6px 10px;border-radius:99px;
+  background:#f2f5f8;color:#647285;font-size:10px;font-weight:850;text-transform:capitalize
+}
+.buyer-reports-fullscreen .dispute-status.open,
+.buyer-reports-fullscreen .dispute-status.resolution_pending{background:#fff6e3;color:#96690f}
+.buyer-reports-fullscreen .dispute-status.escalated{background:#fff0ed;color:#b34c3e}
+.buyer-reports-fullscreen .dispute-case-summary{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;overflow:hidden;
+  border:1px solid #e8edf1;border-radius:16px;background:#fff
+}
+.buyer-reports-fullscreen .dispute-case-summary>div{min-width:0;padding:17px 18px;border-right:1px solid #edf0f3}
+.buyer-reports-fullscreen .dispute-case-summary>div:last-child{border-right:0}
+.buyer-reports-fullscreen .dispute-case-summary small{display:block;margin-bottom:7px;color:#929cab;font-size:9px;font-weight:900;letter-spacing:.1em}
+.buyer-reports-fullscreen .dispute-case-summary strong{display:block;color:#263448;font-size:12px;font-weight:800;line-height:1.45;overflow-wrap:anywhere;text-transform:capitalize}
+.buyer-reports-fullscreen .buyer-case-description,
+.buyer-reports-fullscreen .dispute-chat,
+.buyer-reports-fullscreen .dispute-resolution,
+.buyer-reports-fullscreen .dispute-propose,
+.buyer-reports-fullscreen .dispute-verdict,
+.buyer-reports-fullscreen .dispute-escalated{
+  padding:21px 23px;border:1px solid #e8edf1;border-radius:17px;background:#fff;
+  box-shadow:0 5px 18px rgba(22,34,50,.03)
+}
+.buyer-reports-fullscreen .buyer-case-description-head{display:flex;justify-content:space-between;gap:12px;color:#8b96a4;font-size:10px;font-weight:850;letter-spacing:.08em}
+.buyer-reports-fullscreen .buyer-case-description>p{margin:13px 0;color:#3e4c5f;font-size:13px;line-height:1.75;white-space:pre-wrap}
+.buyer-reports-fullscreen .buyer-case-description>small{color:#7a8796;font-size:11px}
+.buyer-reports-fullscreen .dispute-chat{padding:0;overflow:hidden}
+.buyer-reports-fullscreen .dispute-chat-head{
+  display:flex;align-items:center;justify-content:space-between;padding:18px 22px;
+  border-bottom:1px solid #edf0f3;background:#fcfcfd;color:#8b702f
+}
+.buyer-reports-fullscreen .dispute-chat-head strong{display:block;color:#243247;font-size:14px;font-weight:850}
+.buyer-reports-fullscreen .dispute-chat-head small{display:block;margin-top:5px;color:#85909e;font-size:11px}
+.buyer-reports-fullscreen .dispute-messages{display:grid;gap:12px;max-height:540px;overflow:auto;padding:20px;background:#fafbfc}
+.buyer-reports-fullscreen .dispute-message{max-width:min(82%,620px);padding:12px 14px;border:1px solid #e7ebef;border-radius:13px;background:#fff}
+.buyer-reports-fullscreen .dispute-message.buyer{justify-self:end;border-color:#eadcb9;background:#fffaf0}
+.buyer-reports-fullscreen .dispute-message>div{display:flex;gap:9px;align-items:center}
+.buyer-reports-fullscreen .dispute-message b{color:#2c3a4d;font-size:11px}
+.buyer-reports-fullscreen .dispute-message>div span{color:#9a8556;font-size:9px;text-transform:uppercase;font-weight:850}
+.buyer-reports-fullscreen .dispute-message p{margin:8px 0;color:#475568;font-size:12px;line-height:1.6;white-space:pre-wrap}
+.buyer-reports-fullscreen .dispute-message time{color:#929cab;font-size:9px}
+.buyer-reports-fullscreen .dispute-compose{display:grid;gap:12px;padding:17px 20px;border-top:1px solid #edf0f3;background:#fff}
+.buyer-reports-fullscreen .dispute-compose textarea,
+.buyer-reports-fullscreen .dispute-propose textarea{width:100%;min-height:90px;padding:12px 13px;border:1px solid #dfe5eb;border-radius:11px;outline:none;resize:vertical;color:#27364a;background:#fff;font:inherit;font-size:12px;line-height:1.55}
+.buyer-reports-fullscreen .dispute-compose textarea:focus,
+.buyer-reports-fullscreen .dispute-propose textarea:focus{border-color:#c9a34e;box-shadow:0 0 0 3px rgba(201,163,78,.12)}
+.buyer-reports-fullscreen .dispute-compose-actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.buyer-reports-fullscreen .dispute-upload,
+.buyer-reports-fullscreen .dispute-compose-actions>button,
+.buyer-reports-fullscreen .dispute-propose>button,
+.buyer-reports-fullscreen .dispute-resolution button{
+  min-height:39px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 13px;
+  border:1px solid #e2e7ed;border-radius:10px;background:#fff;color:#566477;font-size:11px;font-weight:800;cursor:pointer
+}
+.buyer-reports-fullscreen .dispute-compose-actions>button,
+.buyer-reports-fullscreen .dispute-propose>button{border-color:#d2a844;background:#e9bd56;color:#1e2938}
+.buyer-reports-fullscreen .dispute-upload input,
+.buyer-reports-fullscreen .dispute-file-picker input{display:none}
+.buyer-reports-fullscreen .dispute-propose{display:grid;gap:12px}
+.buyer-reports-fullscreen .dispute-propose>label{color:#27364a;font-size:13px;font-weight:850}
+.buyer-reports-fullscreen .dispute-resolution>strong,
+.buyer-reports-fullscreen .dispute-verdict>strong{display:block;color:#263448;font-size:14px;font-weight:850}
+.buyer-reports-fullscreen .dispute-resolution>p,
+.buyer-reports-fullscreen .dispute-verdict>p{color:#647184;font-size:12px;line-height:1.6}
+.buyer-reports-fullscreen .dispute-resolution>div{display:flex;gap:9px;flex-wrap:wrap}
+.buyer-reports-fullscreen .dispute-resolution>div button:first-child{background:#edf7f0;color:#347b51;border-color:#d7eadc}
+.buyer-reports-fullscreen .dispute-resolution>div button:last-child{background:#fff1ee;color:#a94e42;border-color:#f1d9d4}
+.buyer-reports-fullscreen .dispute-escalated{display:flex;align-items:flex-start;gap:12px;background:#f7f9fc}
+.buyer-reports-fullscreen .dispute-escalated strong{color:#27364a;font-size:13px}
+.buyer-reports-fullscreen .dispute-escalated p{margin:6px 0 0;color:#697688;font-size:12px;line-height:1.6}
+.buyer-reports-fullscreen .dispute-evidence{display:grid;gap:9px;padding:17px 20px;border-top:1px solid #edf0f3}
+.buyer-reports-fullscreen .dispute-evidence>strong{font-size:12px;color:#27364a}
+.buyer-reports-fullscreen .dispute-evidence>div{display:flex;align-items:center;gap:9px;padding:10px;border:1px solid #edf0f3;border-radius:10px;color:#526174;font-size:11px}
+.buyer-reports-fullscreen .dispute-evidence>div span{flex:1;min-width:0;overflow-wrap:anywhere}
+.buyer-reports-fullscreen .dispute-evidence a{color:#8b6821;font-weight:800;text-decoration:none}
+.buyer-reports-fullscreen .disputes-alert{padding:12px 14px;border-radius:11px;font-size:12px}
+.buyer-reports-fullscreen .disputes-alert.error{background:#fff1ef;color:#a6473d}
+.buyer-reports-fullscreen .disputes-alert.success{background:#edf7f0;color:#347b51}
+/* New report is a proper full page, not a nested modal. */
+.buyer-reports-fullscreen .dispute-create-inline{width:100%}
+.buyer-reports-fullscreen .dispute-new-form.dispute-create-page{
+  display:grid;gap:17px;padding:25px;border:1px solid #e7ecf1;border-radius:19px;background:#fff;
+  box-shadow:0 8px 26px rgba(22,34,50,.045)
+}
+.buyer-reports-fullscreen .dispute-create-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding-bottom:17px;border-bottom:1px solid #edf0f3}
+.buyer-reports-fullscreen .dispute-create-heading small{display:block;margin-bottom:7px;color:#a17b2a;font-size:10px;font-weight:900;letter-spacing:.13em}
+.buyer-reports-fullscreen .dispute-create-heading strong{display:block;color:#1f2d40;font-size:20px;font-weight:850}
+.buyer-reports-fullscreen .dispute-create-heading p{margin:6px 0 0;color:#7b8795;font-size:12px}
+.buyer-reports-fullscreen .dispute-new-form>label:not(.dispute-file-picker){display:grid;gap:7px;color:#344256;font-size:12px;font-weight:800}
+.buyer-reports-fullscreen .dispute-new-form>label input,
+.buyer-reports-fullscreen .dispute-new-form>label select,
+.buyer-reports-fullscreen .dispute-new-form>label textarea{
+  width:100%;min-height:43px;padding:10px 12px;border:1px solid #dfe5eb;border-radius:10px;
+  background:#fff;color:#27364a;font:inherit;font-size:12px;outline:none
+}
+.buyer-reports-fullscreen .dispute-new-form>label textarea{min-height:145px;resize:vertical;line-height:1.6}
+.buyer-reports-fullscreen .dispute-new-form>label input:focus,
+.buyer-reports-fullscreen .dispute-new-form>label select:focus,
+.buyer-reports-fullscreen .dispute-new-form>label textarea:focus{border-color:#c9a34e;box-shadow:0 0 0 3px rgba(201,163,78,.12)}
+.buyer-reports-fullscreen .dispute-new-form>label small{color:#8b96a4;font-size:10px;font-weight:500}
+.buyer-reports-fullscreen .dispute-file-picker{display:grid;gap:8px;padding:15px;border:1px dashed #d7dfe7;border-radius:12px;background:#fafbfc}
+.buyer-reports-fullscreen .dispute-file-picker>span{display:flex;align-items:center;gap:8px;color:#344256;font-size:12px;font-weight:800}
+.buyer-reports-fullscreen .dispute-file-picker>span small{margin-left:auto;color:#8b96a4;font-weight:600}
+.buyer-reports-fullscreen .dispute-file-picker>small{color:#8b96a4;font-size:10px}
+.buyer-reports-fullscreen .dispute-create-actions{display:flex;align-items:center;gap:10px;padding-top:7px}
+.buyer-reports-fullscreen .dispute-create-actions button{min-height:43px;padding:0 17px;border:1px solid #e1e6eb;border-radius:10px;background:#fff;color:#526174;font-size:12px;font-weight:800;cursor:pointer}
+.buyer-reports-fullscreen .dispute-create-actions button:disabled{opacity:.55;cursor:not-allowed}
+.buyer-reports-fullscreen .dispute-create-cancel{border:1px solid #e2e7ed;border-radius:10px;background:#fff;color:#647184;padding:9px 13px;font-size:11px;font-weight:800;cursor:pointer}
+@media(max-width:720px){
+ .buyer-reports-fullscreen{width:calc(100% - 24px)!important;margin:14px auto 40px!important}
+ .buyer-reports-fullscreen .buyer-support-hero{align-items:flex-start;flex-direction:column;padding:23px 20px;border-radius:17px;gap:18px}
+ .buyer-reports-fullscreen .buyer-support-hero-actions{width:100%}
+ .buyer-reports-fullscreen .buyer-support-new-button{flex:1}
+ .buyer-reports-fullscreen .buyer-support-stats{gap:8px}
+ .buyer-reports-fullscreen .buyer-support-stat{min-height:75px;gap:8px;padding:12px 10px;border-radius:13px}
+ .buyer-reports-fullscreen .buyer-support-stat-icon{width:34px;height:34px;flex:0 0 34px;border-radius:10px}
+ .buyer-reports-fullscreen .buyer-support-stat strong{font-size:19px}
+ .buyer-reports-fullscreen .buyer-support-stat small{font-size:9px}
+ .buyer-reports-fullscreen .buyer-support-controls{align-items:stretch;flex-direction:column;padding:11px}
+ .buyer-reports-fullscreen .buyer-support-search{max-width:none;min-width:0;width:100%}
+ .buyer-reports-fullscreen .buyer-support-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ .buyer-reports-fullscreen .buyer-support-filters button{padding:0 5px;font-size:10px}
+ .buyer-reports-fullscreen .buyer-support-report-card{align-items:flex-start;padding:14px 12px;gap:10px;border-radius:13px}
+ .buyer-reports-fullscreen .buyer-support-report-icon{width:37px;height:37px;flex-basis:37px}
+ .buyer-reports-fullscreen .buyer-support-report-topline{align-items:flex-start;flex-direction:column;gap:6px}
+ .buyer-reports-fullscreen .buyer-support-report-topline>strong{font-size:12px}
+ .buyer-reports-fullscreen .buyer-support-report-description{font-size:11px}
+ .buyer-reports-fullscreen .dispute-case-top{grid-template-columns:1fr;padding:19px 17px}
+ .buyer-reports-fullscreen .disputes-back{grid-column:1;grid-row:auto;justify-self:start}
+ .buyer-reports-fullscreen .dispute-case-top>.dispute-status{grid-column:1}
+ .buyer-reports-fullscreen .buyer-case-page-heading h1{font-size:23px}
+ .buyer-reports-fullscreen .dispute-case-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .buyer-reports-fullscreen .dispute-case-summary>div{padding:13px;border-bottom:1px solid #edf0f3}
+ .buyer-reports-fullscreen .dispute-case-summary>div:nth-child(2){border-right:0}
+ .buyer-reports-fullscreen .dispute-case-summary>div:nth-child(3),
+ .buyer-reports-fullscreen .dispute-case-summary>div:nth-child(4){border-bottom:0}
+ .buyer-reports-fullscreen .buyer-case-description,
+ .buyer-reports-fullscreen .dispute-resolution,
+ .buyer-reports-fullscreen .dispute-propose,
+ .buyer-reports-fullscreen .dispute-verdict,
+ .buyer-reports-fullscreen .dispute-escalated{padding:16px}
+ .buyer-reports-fullscreen .dispute-chat-head{padding:15px}
+ .buyer-reports-fullscreen .dispute-messages{padding:13px;max-height:420px}
+ .buyer-reports-fullscreen .dispute-message{max-width:94%}
+ .buyer-reports-fullscreen .dispute-compose{padding:13px}
+ .buyer-reports-fullscreen .dispute-create-actions{flex-direction:column;align-items:stretch}
+ .buyer-reports-fullscreen .dispute-create-actions button{width:100%}
+ .buyer-reports-fullscreen .dispute-new-form.dispute-create-page{padding:17px}
+ .buyer-reports-fullscreen .dispute-create-heading{align-items:flex-start}
+}
+@media(prefers-reduced-motion:reduce){
+ .buyer-reports-fullscreen .buyer-support-report-card{transition:none}
+}
+
+
+/* DASMARKET responsive refinement — inbox, reports and standalone case pages. */
+.buyer-reports-fullscreen,
+.buyer-inbox-page{box-sizing:border-box}
+.buyer-reports-fullscreen *,
+.buyer-inbox-page *{box-sizing:border-box}
+.buyer-reports-fullscreen{width:min(1180px,calc(100% - 48px))!important;max-width:1180px!important;margin:28px auto 72px!important}
+.buyer-reports-fullscreen .disputes-workspace{gap:22px}
+.buyer-reports-fullscreen .buyer-support-hero{min-height:190px;padding:34px 38px}
+.buyer-reports-fullscreen .buyer-support-hero-actions{align-self:center}
+.buyer-reports-fullscreen .buyer-support-stat,
+.buyer-reports-fullscreen .buyer-support-report-card,
+.buyer-reports-fullscreen .dispute-case-top,
+.buyer-reports-fullscreen .buyer-case-description,
+.buyer-reports-fullscreen .dispute-chat,
+.buyer-reports-fullscreen .dispute-resolution,
+.buyer-reports-fullscreen .dispute-propose,
+.buyer-reports-fullscreen .dispute-verdict,
+.buyer-reports-fullscreen .dispute-escalated,
+.buyer-reports-fullscreen .dispute-new-form.dispute-create-page{box-shadow:0 8px 26px rgba(24,37,54,.045)}
+.buyer-reports-fullscreen .buyer-support-report-card{min-height:94px;padding:20px 22px}
+.buyer-reports-fullscreen .dispute-case{gap:18px}
+.buyer-reports-fullscreen .dispute-case-top{min-height:140px;padding:28px 30px}
+.buyer-reports-fullscreen .dispute-case-summary{box-shadow:0 5px 20px rgba(24,37,54,.025)}
+.buyer-reports-fullscreen .dispute-chat-head{padding:20px 24px}
+.buyer-reports-fullscreen .dispute-messages{min-height:260px;padding:24px;scroll-behavior:smooth}
+.buyer-reports-fullscreen .dispute-compose{padding:18px 22px}
+.buyer-reports-fullscreen .dispute-evidence{padding:18px 22px}
+.buyer-reports-fullscreen button,
+.buyer-reports-fullscreen a,
+.buyer-inbox-page button{touch-action:manipulation}
+.buyer-reports-fullscreen :focus-visible,
+.buyer-inbox-page :focus-visible{outline:3px solid rgba(197,151,48,.42);outline-offset:2px}
+@media(min-width:1100px){
+ .buyer-reports-fullscreen .dispute-case{grid-template-columns:minmax(0,1fr)}
+ .buyer-reports-fullscreen .dispute-messages{max-height:min(56vh,620px)}
+}
+@media(max-width:900px){
+ .buyer-reports-fullscreen{width:calc(100% - 32px)!important;margin:20px auto 52px!important}
+ .buyer-reports-fullscreen .buyer-support-hero{padding:26px}
+ .buyer-reports-fullscreen .buyer-support-controls{align-items:stretch}
+ .buyer-reports-fullscreen .buyer-support-search{max-width:100%}
+ .buyer-reports-fullscreen .dispute-case-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .buyer-reports-fullscreen .dispute-case-summary>div:nth-child(2){border-right:0}
+ .buyer-reports-fullscreen .dispute-case-summary>div:nth-child(3),
+ .buyer-reports-fullscreen .dispute-case-summary>div:nth-child(4){border-top:1px solid #edf0f3}
+}
+@media(max-width:600px){
+ .buyer-reports-fullscreen{width:calc(100% - 22px)!important;margin:12px auto 34px!important}
+ .buyer-reports-fullscreen .buyer-support-topbar{margin-bottom:14px;padding-bottom:10px}
+ .buyer-reports-fullscreen .buyer-support-hero{padding:20px 17px;gap:15px}
+ .buyer-reports-fullscreen .buyer-support-hero h2{font-size:25px}
+ .buyer-reports-fullscreen .buyer-support-hero p{font-size:12px}
+ .buyer-reports-fullscreen .buyer-support-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .buyer-reports-fullscreen .buyer-support-stat{display:grid;justify-items:start;gap:7px;min-height:90px;padding:10px 9px}
+ .buyer-reports-fullscreen .buyer-support-stat-icon{width:30px;height:30px}
+ .buyer-reports-fullscreen .buyer-support-stat strong{font-size:18px}
+ .buyer-reports-fullscreen .buyer-support-stat small{font-size:9px;line-height:1.25}
+ .buyer-reports-fullscreen .buyer-support-list-heading{align-items:flex-start;flex-direction:column;gap:4px}
+ .buyer-reports-fullscreen .buyer-support-filters{display:flex;overflow-x:auto;flex-wrap:nowrap;padding-bottom:3px;scrollbar-width:thin}
+ .buyer-reports-fullscreen .buyer-support-filters button{flex:0 0 auto;min-height:36px;padding:0 11px}
+ .buyer-reports-fullscreen .buyer-support-report-card{gap:10px;padding:13px 11px}
+ .buyer-reports-fullscreen .buyer-support-report-icon{width:34px;height:34px;flex-basis:34px}
+ .buyer-reports-fullscreen .buyer-support-report-topline{flex-direction:row;align-items:center;flex-wrap:wrap}
+ .buyer-reports-fullscreen .buyer-support-report-topline>strong{min-width:0;overflow-wrap:anywhere}
+ .buyer-reports-fullscreen .buyer-support-status{font-size:9px;padding:4px 7px}
+ .buyer-reports-fullscreen .dispute-case-top{gap:12px;padding:17px 15px}
+ .buyer-reports-fullscreen .buyer-case-page-heading h1{font-size:22px;overflow-wrap:anywhere}
+ .buyer-reports-fullscreen .dispute-case-summary>div{padding:12px 10px}
+ .buyer-reports-fullscreen .dispute-case-summary small{font-size:8px}
+ .buyer-reports-fullscreen .dispute-case-summary strong{font-size:11px}
+ .buyer-reports-fullscreen .buyer-case-description,
+ .buyer-reports-fullscreen .dispute-resolution,
+ .buyer-reports-fullscreen .dispute-propose,
+ .buyer-reports-fullscreen .dispute-verdict,
+ .buyer-reports-fullscreen .dispute-escalated{padding:14px}
+ .buyer-reports-fullscreen .dispute-chat-head{padding:14px}
+ .buyer-reports-fullscreen .dispute-messages{min-height:220px;max-height:52vh;padding:11px}
+ .buyer-reports-fullscreen .dispute-message{max-width:94%;padding:10px 11px}
+ .buyer-reports-fullscreen .dispute-compose{padding:11px;gap:9px}
+ .buyer-reports-fullscreen .dispute-compose-actions{align-items:stretch;flex-wrap:wrap}
+ .buyer-reports-fullscreen .dispute-compose-actions>button{flex:1}
+ .buyer-reports-fullscreen .dispute-create-heading{flex-direction:column}
+ .buyer-reports-fullscreen .dispute-create-heading strong{font-size:18px}
+ .buyer-reports-fullscreen .dispute-new-form.dispute-create-page{padding:14px;gap:14px}
+ .buyer-reports-fullscreen .dispute-file-picker>span{flex-wrap:wrap}
+ .buyer-reports-fullscreen .dispute-file-picker>span small{margin-left:0}
+ .buyer-reports-fullscreen .dispute-evidence{padding:13px}
+ .buyer-reports-fullscreen .dispute-evidence>div{align-items:flex-start;flex-wrap:wrap}
+}
+@media(max-width:380px){
+ .buyer-reports-fullscreen .buyer-support-stats{gap:5px}
+ .buyer-reports-fullscreen .buyer-support-stat{padding:9px 7px}
+ .buyer-reports-fullscreen .buyer-support-stat strong{font-size:16px}
+ .buyer-reports-fullscreen .buyer-support-stat small{font-size:8px}
+ .buyer-reports-fullscreen .buyer-support-report-topline{align-items:flex-start;flex-direction:column}
+ .buyer-reports-fullscreen .dispute-case-summary{grid-template-columns:1fr 1fr}
+}
+@media(prefers-reduced-motion:reduce){
+ .buyer-reports-fullscreen .dispute-messages{scroll-behavior:auto}
+}
+
+
+/* Final report workspace presentation: strong page hierarchy and consistent case surfaces. */
+.buyer-reports-fullscreen{width:min(1200px,calc(100% - 40px))!important;max-width:1200px!important;margin:26px auto 68px!important;padding:0!important;color:#1b293b!important}
+.buyer-reports-fullscreen>.buyer-support-topbar{min-height:48px!important;margin:0 0 20px!important;padding:0 2px 13px!important}
+.buyer-reports-fullscreen .disputes-workspace{display:flex!important;flex-direction:column!important;gap:19px!important;width:100%!important;min-width:0!important}
+.buyer-reports-fullscreen .buyer-support-hero{min-height:190px!important;padding:32px 36px!important;border:1px solid #e8dfc9!important;border-radius:20px!important;background:linear-gradient(115deg,#fffaf0 0%,#fff 65%,#f7f9fb 100%)!important;box-shadow:0 10px 30px rgba(24,37,54,.05)!important}
+.buyer-reports-fullscreen .buyer-support-hero h2{font-size:clamp(26px,3vw,35px)!important;color:#19283a!important}
+.buyer-reports-fullscreen .buyer-support-hero p{max-width:620px!important;font-size:13px!important;line-height:1.7!important}
+.buyer-reports-fullscreen .buyer-support-new-button{min-height:46px!important;padding:0 18px!important;border:1px solid #d4aa4d!important;border-radius:11px!important;background:#e9bd56!important;color:#202a38!important;font-weight:850!important}
+.buyer-reports-fullscreen .buyer-support-stats{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:13px!important}
+.buyer-reports-fullscreen .buyer-support-stat{min-height:88px!important;border:1px solid #e7ebef!important;border-radius:15px!important;background:#fff!important;box-shadow:0 6px 20px rgba(24,37,54,.035)!important}
+.buyer-reports-fullscreen .buyer-support-list-heading{margin:4px 0 -5px!important}
+.buyer-reports-fullscreen .buyer-support-list-heading h3{font-size:20px!important;color:#1e2d40!important}
+.buyer-reports-fullscreen .buyer-support-controls{padding:13px!important;border:1px solid #e7ebef!important;border-radius:14px!important;background:#fff!important;box-shadow:0 5px 18px rgba(24,37,54,.025)!important}
+.buyer-reports-fullscreen .buyer-support-search{height:44px!important;background:#f9fafb!important}
+.buyer-reports-fullscreen .buyer-support-filters button{min-height:36px!important}
+.buyer-reports-fullscreen .disputes-list{display:grid!important;gap:10px!important}
+.buyer-reports-fullscreen .buyer-support-report-card{min-height:94px!important;padding:18px 20px!important;border:1px solid #e6ebf0!important;border-radius:15px!important;background:#fff!important;box-shadow:0 5px 18px rgba(24,37,54,.035)!important;text-align:left!important}
+.buyer-reports-fullscreen .buyer-support-report-card:hover{border-color:#d8c28b!important;box-shadow:0 9px 24px rgba(24,37,54,.07)!important}
+.buyer-reports-fullscreen .dispute-case{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:16px!important}
+.buyer-reports-fullscreen .dispute-case-top{min-height:132px!important;padding:25px 28px!important;border:1px solid #e6ebf0!important;border-radius:17px!important;background:#fff!important;box-shadow:0 7px 22px rgba(24,37,54,.04)!important}
+.buyer-reports-fullscreen .dispute-case-summary{border:1px solid #e6ebf0!important;border-radius:15px!important;background:#fff!important;box-shadow:0 5px 18px rgba(24,37,54,.025)!important}
+.buyer-reports-fullscreen .buyer-case-description,
+.buyer-reports-fullscreen .dispute-chat,
+.buyer-reports-fullscreen .dispute-resolution,
+.buyer-reports-fullscreen .dispute-propose,
+.buyer-reports-fullscreen .dispute-verdict,
+.buyer-reports-fullscreen .dispute-escalated{border:1px solid #e6ebf0!important;border-radius:16px!important;background:#fff!important;box-shadow:0 6px 22px rgba(24,37,54,.035)!important}
+.buyer-reports-fullscreen .dispute-chat{overflow:hidden!important;padding:0!important}
+.buyer-reports-fullscreen .dispute-chat-head{min-height:68px!important;background:#fbfcfd!important}
+.buyer-reports-fullscreen .dispute-messages{min-height:270px!important;max-height:min(58vh,640px)!important;background:#f8fafc!important}
+.buyer-reports-fullscreen .dispute-message{border-radius:14px!important;box-shadow:0 2px 7px rgba(24,37,54,.025)!important}
+.buyer-reports-fullscreen .dispute-compose{background:#fff!important}
+.buyer-reports-fullscreen .dispute-create-inline{width:100%!important;max-width:900px!important;margin:0 auto!important}
+.buyer-reports-fullscreen .dispute-new-form.dispute-create-page{padding:26px!important;border:1px solid #e6ebf0!important;border-radius:18px!important;background:#fff!important;box-shadow:0 8px 26px rgba(24,37,54,.045)!important}
+.buyer-reports-fullscreen button{touch-action:manipulation}
+.buyer-reports-fullscreen :focus-visible{outline:3px solid rgba(197,151,48,.42)!important;outline-offset:2px!important}
+@media(max-width:900px){
+ .buyer-reports-fullscreen{width:calc(100% - 30px)!important;margin:18px auto 50px!important}
+ .buyer-reports-fullscreen .buyer-support-hero{padding:25px!important}
+ .buyer-reports-fullscreen .buyer-support-controls{align-items:stretch!important;flex-direction:column!important}
+ .buyer-reports-fullscreen .buyer-support-search{max-width:none!important;width:100%!important}
+}
+@media(max-width:600px){
+ .buyer-reports-fullscreen{width:calc(100% - 22px)!important;margin:12px auto 36px!important}
+ .buyer-reports-fullscreen .buyer-support-hero{min-height:0!important;align-items:flex-start!important;flex-direction:column!important;padding:20px 17px!important;border-radius:16px!important}
+ .buyer-reports-fullscreen .buyer-support-hero-actions{width:100%!important}
+ .buyer-reports-fullscreen .buyer-support-new-button{flex:1!important}
+ .buyer-reports-fullscreen .buyer-support-stats{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
+ .buyer-reports-fullscreen .buyer-support-stat{min-height:84px!important;display:flex!important;align-items:flex-start!important;flex-direction:column!important;gap:6px!important;padding:10px 8px!important}
+ .buyer-reports-fullscreen .buyer-support-stat-icon{width:29px!important;height:29px!important}
+ .buyer-reports-fullscreen .buyer-support-stat strong{font-size:18px!important}
+ .buyer-reports-fullscreen .buyer-support-stat small{font-size:9px!important;line-height:1.25!important}
+ .buyer-reports-fullscreen .buyer-support-list-heading{align-items:flex-start!important;flex-direction:column!important}
+ .buyer-reports-fullscreen .buyer-support-filters{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;max-width:100%!important;padding-bottom:3px!important}
+ .buyer-reports-fullscreen .buyer-support-filters button{flex:0 0 auto!important;min-height:38px!important}
+ .buyer-reports-fullscreen .buyer-support-report-card{min-height:0!important;padding:13px 11px!important;gap:9px!important}
+ .buyer-reports-fullscreen .buyer-support-report-description{font-size:11px!important}
+ .buyer-reports-fullscreen .dispute-case-top{min-height:0!important;padding:17px 14px!important}
+ .buyer-reports-fullscreen .dispute-case-summary{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .buyer-reports-fullscreen .dispute-case-summary>div{padding:12px 10px!important}
+ .buyer-reports-fullscreen .dispute-case-summary>div:nth-child(2){border-right:0!important}
+ .buyer-reports-fullscreen .dispute-case-summary>div:nth-child(3),
+ .buyer-reports-fullscreen .dispute-case-summary>div:nth-child(4){border-top:1px solid #edf0f3!important}
+ .buyer-reports-fullscreen .buyer-case-description,
+ .buyer-reports-fullscreen .dispute-resolution,
+ .buyer-reports-fullscreen .dispute-propose,
+ .buyer-reports-fullscreen .dispute-verdict,
+ .buyer-reports-fullscreen .dispute-escalated{padding:14px!important}
+ .buyer-reports-fullscreen .dispute-chat-head{padding:14px!important}
+ .buyer-reports-fullscreen .dispute-messages{min-height:220px!important;max-height:52dvh!important;padding:12px!important}
+ .buyer-reports-fullscreen .dispute-message{max-width:94%!important}
+ .buyer-reports-fullscreen .dispute-compose{padding:11px!important}
+ .buyer-reports-fullscreen .dispute-compose-actions{align-items:stretch!important;flex-wrap:wrap!important}
+ .buyer-reports-fullscreen .dispute-compose-actions>button{flex:1!important;min-height:42px!important}
+ .buyer-reports-fullscreen .dispute-create-inline{max-width:none!important}
+ .buyer-reports-fullscreen .dispute-new-form.dispute-create-page{padding:15px!important}
+}
+@media(max-width:380px){
+ .buyer-reports-fullscreen .buyer-support-stats{gap:4px!important}
+ .buyer-reports-fullscreen .buyer-support-stat{padding:8px 6px!important}
+ .buyer-reports-fullscreen .buyer-support-stat strong{font-size:16px!important}
+ .buyer-reports-fullscreen .buyer-support-stat small{font-size:8px!important}
+ .buyer-reports-fullscreen .buyer-support-report-topline{align-items:flex-start!important;flex-direction:column!important}
+}
+
+
+/* Approved buyer reports reference: compact tabs and case rows. */
+.buyer-reports-fullscreen .buyer-support-hero{display:flex!important;align-items:center!important;justify-content:space-between!important;min-height:72px!important;margin:0 0 12px!important;padding:8px 0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+.buyer-reports-fullscreen .buyer-support-hero-copy h2{margin:0!important;color:#111827!important;font-size:27px!important;font-weight:850!important;letter-spacing:-.7px!important}
+.buyer-reports-fullscreen .buyer-support-hero-copy p{margin:3px 0 0!important;color:#7b8492!important;font-size:13px!important}
+.buyer-reports-fullscreen .buyer-support-new-button{min-height:42px!important;padding:0 18px!important;border-radius:9px!important;background:#f5bd00!important;color:#171717!important;font-weight:800!important;box-shadow:0 3px 8px rgba(184,137,0,.13)!important}
+.buyer-reports-fullscreen .buyer-support-refresh{display:none!important}
+.buyer-reports-fullscreen .buyer-support-controls{margin:0!important;padding:0!important;border:0!important;border-bottom:1px solid #e9edf2!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+.buyer-reports-fullscreen .buyer-support-filters{display:flex!important;gap:25px!important;overflow-x:auto!important;white-space:nowrap!important}
+.buyer-reports-fullscreen .buyer-support-filters button{position:relative!important;min-height:48px!important;padding:0 2px!important;border:0!important;border-radius:0!important;background:transparent!important;color:#4b5563!important;font-size:12px!important;font-weight:700!important}
+.buyer-reports-fullscreen .buyer-support-filters button.active{color:#111827!important}
+.buyer-reports-fullscreen .buyer-support-filters button.active:after{position:absolute!important;right:0!important;bottom:-1px!important;left:0!important;height:3px!important;border-radius:3px 3px 0 0!important;background:#f3bd00!important;content:""!important}
+.buyer-reports-fullscreen .disputes-list{display:flex!important;flex-direction:column!important;gap:0!important;border:1px solid #e8edf2!important;border-radius:14px!important;background:#fff!important;overflow:hidden!important}
+.buyer-reports-fullscreen .buyer-support-report-card{display:grid!important;grid-template-columns:46px minmax(0,1fr) 28px!important;align-items:center!important;gap:15px!important;width:100%!important;min-height:88px!important;padding:13px 18px!important;border:0!important;border-bottom:1px solid #edf0f3!important;border-radius:0!important;box-shadow:none!important;background:#fff!important}
+.buyer-reports-fullscreen .buyer-support-report-card:last-child{border-bottom:0!important}
+.buyer-reports-fullscreen .buyer-support-report-icon{display:grid!important;place-items:center!important;width:42px!important;height:42px!important;border-radius:50%!important;background:#e9f5ff!important;color:#1684d5!important}
+.buyer-reports-fullscreen .buyer-support-report-icon.payment{background:#e9f5ff!important;color:#1684d5!important}
+.buyer-reports-fullscreen .buyer-support-report-icon.delivery{background:#e8f5ff!important;color:#1484d6!important}
+.buyer-reports-fullscreen .buyer-support-report-icon.product_quality,.buyer-reports-fullscreen .buyer-support-report-icon.wrong_item{background:#fff4d8!important;color:#c18a0b!important}
+.buyer-reports-fullscreen .buyer-support-report-icon.other{background:#fff0ef!important;color:#dc514b!important}
+.buyer-reports-fullscreen .buyer-support-report-main{display:flex!important;min-width:0!important;flex-direction:column!important;gap:5px!important}
+.buyer-reports-fullscreen .buyer-support-report-topline{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important}
+.buyer-reports-fullscreen .buyer-support-report-topline strong{color:#161d29!important;font-size:13px!important;font-weight:850!important}
+.buyer-reports-fullscreen .buyer-support-report-meta{color:#8a929e!important;font-size:11px!important;white-space:nowrap!important}
+.buyer-reports-fullscreen .buyer-support-report-description{color:#687384!important;font-size:12px!important;line-height:1.4!important}
+.buyer-reports-fullscreen .buyer-support-report-arrow{color:#8c96a3!important}
+.buyer-reports-fullscreen .buyer-support-report-card:hover{background:#fffdf7!important;border-color:#edf0f3!important;box-shadow:none!important}
+.buyer-reports-fullscreen .buyer-support-report-card:focus-visible{outline:3px solid rgba(197,151,48,.35)!important;outline-offset:-3px!important}
+@media(max-width:600px){
+ .buyer-reports-fullscreen .buyer-support-hero{min-height:64px!important;align-items:center!important;flex-direction:row!important;padding:4px 0 10px!important}
+ .buyer-reports-fullscreen .buyer-support-hero-copy h2{font-size:22px!important}
+ .buyer-reports-fullscreen .buyer-support-new-button{min-height:40px!important;padding:0 12px!important;font-size:11px!important}
+ .buyer-reports-fullscreen .buyer-support-filters{gap:19px!important}
+ .buyer-reports-fullscreen .buyer-support-filters button{min-height:44px!important;font-size:11px!important}
+ .buyer-reports-fullscreen .buyer-support-report-card{grid-template-columns:38px minmax(0,1fr) 18px!important;gap:10px!important;min-height:76px!important;padding:11px 10px!important}
+ .buyer-reports-fullscreen .buyer-support-report-icon{width:36px!important;height:36px!important}
+ .buyer-reports-fullscreen .buyer-support-report-topline strong{font-size:12px!important}
+ .buyer-reports-fullscreen .buyer-support-report-meta{font-size:10px!important}
+}
+
+
+/* Report detail: approved desktop two-column case workspace and mobile stack. */
+.buyer-reports-fullscreen .dispute-case{width:100%!important;max-width:1200px!important;margin:0 auto!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+.buyer-reports-fullscreen .dispute-case-top{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto!important;align-items:center!important;gap:14px!important;margin:0 0 14px!important;padding:0 0 12px!important;border-bottom:1px solid #e8edf2!important}
+.buyer-reports-fullscreen .buyer-case-page-heading small{color:#7b8492!important;font-size:10px!important;font-weight:750!important;letter-spacing:.5px!important}
+.buyer-reports-fullscreen .buyer-case-page-heading h1{margin:5px 0 2px!important;color:#121a28!important;font-size:23px!important;font-weight:850!important}
+.buyer-reports-fullscreen .buyer-case-page-heading p{margin:0!important;color:#788394!important;font-size:11px!important}
+.buyer-reports-fullscreen .dispute-case-summary{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px!important;margin:0 0 15px!important;padding:13px!important;border:1px solid #e8edf2!important;border-radius:11px!important;background:#fff!important}
+.buyer-reports-fullscreen .dispute-case-summary>div{display:flex!important;flex-direction:column!important;gap:5px!important;min-width:0!important}
+.buyer-reports-fullscreen .dispute-case-summary small{color:#8a94a2!important;font-size:9px!important;font-weight:750!important}
+.buyer-reports-fullscreen .dispute-case-summary strong{color:#172033!important;font-size:11px!important;font-weight:800!important;overflow-wrap:anywhere!important}
+.buyer-reports-fullscreen .buyer-case-workspace{display:grid!important;grid-template-columns:minmax(0,1.65fr) minmax(245px,.8fr)!important;align-items:start!important;gap:16px!important}
+.buyer-reports-fullscreen .buyer-case-main{display:flex!important;flex-direction:column!important;gap:13px!important;min-width:0!important}
+.buyer-reports-fullscreen .buyer-case-sidebar{display:flex!important;flex-direction:column!important;gap:12px!important;min-width:0!important}
+.buyer-reports-fullscreen .buyer-case-order-card,.buyer-reports-fullscreen .buyer-case-actions-card,.buyer-reports-fullscreen .buyer-case-timeline{padding:15px!important;border:1px solid #e8edf2!important;border-radius:11px!important;background:#fff!important;box-shadow:0 2px 8px rgba(20,35,55,.025)!important}
+.buyer-reports-fullscreen .buyer-case-order-card>small{display:block!important;margin-bottom:12px!important;color:#7b8492!important;font-size:10px!important;font-weight:800!important}
+.buyer-reports-fullscreen .buyer-case-order-card>div{display:flex!important;justify-content:space-between!important;gap:8px!important;padding:8px 0!important;border-top:1px solid #f0f2f5!important;font-size:11px!important}
+.buyer-reports-fullscreen .buyer-case-order-card>div span{color:#84909e!important}
+.buyer-reports-fullscreen .buyer-case-order-card>div strong{color:#1a2434!important;text-align:right!important}
+.buyer-reports-fullscreen .buyer-case-actions-card h3,.buyer-reports-fullscreen .buyer-case-timeline h3{margin:0 0 12px!important;color:#172033!important;font-size:13px!important;font-weight:850!important}
+.buyer-reports-fullscreen .buyer-case-actions-card p{color:#7b8492!important;font-size:11px!important;line-height:1.5!important}
+.buyer-reports-fullscreen .buyer-case-resolve-button{width:100%!important;min-height:40px!important;border:0!important;border-radius:8px!important;background:#16a34a!important;color:white!important;font-size:11px!important;font-weight:800!important}
+.buyer-reports-fullscreen .buyer-case-timeline ol{position:relative!important;display:flex!important;flex-direction:column!important;gap:0!important;margin:0!important;padding:0 0 0 5px!important;list-style:none!important}
+.buyer-reports-fullscreen .buyer-case-timeline li{position:relative!important;display:grid!important;grid-template-columns:13px minmax(0,1fr)!important;column-gap:9px!important;padding:0 0 17px!important}
+.buyer-reports-fullscreen .buyer-case-timeline li:not(:last-child):after{position:absolute!important;top:11px!important;bottom:0!important;left:5px!important;width:2px!important;background:#e5e9ef!important;content:""!important}
+.buyer-reports-fullscreen .buyer-case-timeline li i{z-index:1!important;width:11px!important;height:11px!important;border:2px solid #b8c1cc!important;border-radius:50%!important;background:#fff!important}
+.buyer-reports-fullscreen .buyer-case-timeline li.done i{border-color:#1684d5!important;background:#1684d5!important}
+.buyer-reports-fullscreen .buyer-case-timeline li strong,.buyer-reports-fullscreen .buyer-case-timeline li small{grid-column:2!important}
+.buyer-reports-fullscreen .buyer-case-timeline li strong{color:#354052!important;font-size:10px!important}
+.buyer-reports-fullscreen .buyer-case-timeline li small{margin-top:3px!important;color:#8993a0!important;font-size:9px!important}
+.buyer-reports-fullscreen .buyer-case-description,.buyer-reports-fullscreen .dispute-chat{margin:0!important;padding:15px!important;border:1px solid #e8edf2!important;border-radius:11px!important;background:#fff!important;box-shadow:none!important}
+.buyer-reports-fullscreen .buyer-case-description-head{display:flex!important;justify-content:space-between!important;gap:10px!important}
+.buyer-reports-fullscreen .buyer-case-description p{color:#465264!important;font-size:12px!important;line-height:1.6!important}
+.buyer-reports-fullscreen .dispute-chat-head{padding:0 0 12px!important;border-bottom:1px solid #edf0f3!important}
+.buyer-reports-fullscreen .dispute-messages{display:flex!important;flex-direction:column!important;gap:10px!important;max-height:420px!important;padding:13px 0!important;overflow-y:auto!important}
+.buyer-reports-fullscreen .dispute-message{max-width:90%!important;padding:10px 12px!important;border:1px solid #e8edf2!important;border-radius:10px!important;background:#f7f9fb!important}
+.buyer-reports-fullscreen .dispute-message.buyer{align-self:flex-start!important}
+.buyer-reports-fullscreen .dispute-message.seller,.buyer-reports-fullscreen .dispute-message.admin{align-self:flex-end!important;background:#fff8dc!important;border-color:#f2e6b8!important}
+.buyer-reports-fullscreen .dispute-compose{display:flex!important;flex-direction:column!important;gap:8px!important;padding-top:10px!important;border-top:1px solid #edf0f3!important}
+.buyer-reports-fullscreen .dispute-compose textarea{min-height:62px!important;border:1px solid #e0e6ed!important;border-radius:8px!important;padding:10px!important}
+.buyer-reports-fullscreen .dispute-compose-actions{display:flex!important;align-items:center!important;justify-content:space-between!important}
+.buyer-reports-fullscreen .dispute-compose-actions>button{min-width:74px!important;min-height:36px!important;border:0!important;border-radius:8px!important;background:#1684d5!important;color:#fff!important;font-weight:750!important}
+.buyer-reports-fullscreen .dispute-evidence{margin-top:10px!important}
+@media(max-width:760px){
+ .buyer-reports-fullscreen .dispute-case-top{grid-template-columns:minmax(0,1fr) auto!important}
+ .buyer-reports-fullscreen .dispute-case-top>.dispute-status{grid-column:2!important;grid-row:1!important}
+ .buyer-reports-fullscreen .dispute-case-summary{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .buyer-reports-fullscreen .buyer-case-workspace{grid-template-columns:minmax(0,1fr)!important;gap:11px!important}
+ .buyer-reports-fullscreen .buyer-case-sidebar{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .buyer-reports-fullscreen .buyer-case-timeline{grid-column:1/-1!important}
+}
+@media(max-width:480px){
+ .buyer-reports-fullscreen .dispute-case-top{gap:7px!important}
+ .buyer-reports-fullscreen .buyer-case-page-heading h1{font-size:19px!important}
+ .buyer-reports-fullscreen .buyer-case-page-heading p{font-size:10px!important}
+ .buyer-reports-fullscreen .dispute-case-summary{gap:9px!important;padding:10px!important}
+ .buyer-reports-fullscreen .dispute-case-summary strong{font-size:10px!important}
+ .buyer-reports-fullscreen .buyer-case-sidebar{grid-template-columns:minmax(0,1fr)!important}
+ .buyer-reports-fullscreen .buyer-case-timeline{grid-column:auto!important}
+ .buyer-reports-fullscreen .buyer-case-description,.buyer-reports-fullscreen .dispute-chat{padding:11px!important}
+}
+
+
+/* Final buyer reports polish: true grid cards, clear status hierarchy and responsive spacing. */
+.buyer-reports-fullscreen .buyer-support-hero{padding:22px 25px!important;border-radius:14px!important;box-shadow:none!important;background:#fff!important;border:1px solid #e8edf2!important}
+.buyer-reports-fullscreen .buyer-support-hero:after{display:none!important}
+.buyer-reports-fullscreen .buyer-support-hero h2{font-size:25px!important;letter-spacing:-.6px!important}
+.buyer-reports-fullscreen .buyer-support-hero p{font-size:12px!important;margin-top:5px!important}
+.buyer-reports-fullscreen .buyer-support-controls{padding:0!important;border:0!important;border-bottom:1px solid #e9edf2!important;border-radius:0!important;background:transparent!important}
+.buyer-reports-fullscreen .buyer-support-filters{gap:22px!important}
+.buyer-reports-fullscreen .buyer-support-filters button{position:relative!important;min-height:45px!important;padding:0 2px!important;border:0!important;border-radius:0!important;color:#7a8492!important;font-size:12px!important}
+.buyer-reports-fullscreen .buyer-support-filters button.active{background:transparent!important;color:#172033!important}
+.buyer-reports-fullscreen .buyer-support-filters button.active:after{position:absolute!important;right:0!important;bottom:-1px!important;left:0!important;height:3px!important;border-radius:3px 3px 0 0!important;background:#efb900!important;content:""!important}
+.buyer-reports-fullscreen .buyer-support-report-card{display:grid!important;grid-template-columns:42px minmax(0,1fr) 18px!important;align-items:center!important;gap:13px!important;min-height:84px!important;padding:14px 16px!important;border-radius:12px!important;box-shadow:none!important}
+.buyer-reports-fullscreen .buyer-support-report-main{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;column-gap:12px!important;row-gap:5px!important}
+.buyer-reports-fullscreen .buyer-support-report-topline{display:contents!important}
+.buyer-reports-fullscreen .buyer-support-report-topline>strong{grid-column:1!important;grid-row:1!important;font-size:12px!important}
+.buyer-reports-fullscreen .buyer-support-report-topline>.buyer-support-status{grid-column:2!important;grid-row:1!important}
+.buyer-reports-fullscreen .buyer-support-report-description{grid-column:1/-1!important;grid-row:2!important;font-size:12px!important;font-weight:750!important;color:#435064!important}
+.buyer-reports-fullscreen .buyer-support-report-main>.buyer-support-report-meta{grid-column:1/-1!important;grid-row:3!important;color:#8a94a2!important;font-size:10px!important}
+.buyer-reports-fullscreen .buyer-support-status{display:inline-flex!important;align-items:center!important;padding:5px 8px!important;border-radius:20px!important;font-size:9px!important;font-weight:800!important;white-space:nowrap!important}
+.buyer-reports-fullscreen .buyer-support-status.open{background:#fff5dc!important;color:#946800!important}
+.buyer-reports-fullscreen .buyer-support-status.in_progress,.buyer-reports-fullscreen .buyer-support-status.resolution_pending,.buyer-reports-fullscreen .buyer-support-status.under_review{background:#edf5ff!important;color:#2866a5!important}
+.buyer-reports-fullscreen .buyer-support-status.closed,.buyer-reports-fullscreen .buyer-support-status.resolved{background:#eaf7ef!important;color:#287548!important}
+.buyer-reports-fullscreen .buyer-support-status.escalated{background:#fff0ed!important;color:#a84c40!important}
+.buyer-reports-fullscreen .buyer-support-report-icon{width:42px!important;height:42px!important;border-radius:11px!important}
+.buyer-reports-fullscreen .buyer-support-report-arrow{width:17px!important;height:17px!important}
+@media(max-width:600px){
+ .buyer-reports-fullscreen{width:calc(100% - 24px)!important;margin:16px auto 36px!important}
+ .buyer-reports-fullscreen .buyer-support-hero{padding:13px 0!important;border:0!important;border-bottom:1px solid #e9edf2!important;border-radius:0!important}
+ .buyer-reports-fullscreen .buyer-support-hero-actions{gap:6px!important}
+ .buyer-reports-fullscreen .buyer-support-refresh{width:36px!important;height:36px!important}
+ .buyer-reports-fullscreen .buyer-support-filters{justify-content:space-between!important;gap:7px!important;width:100%!important}
+ .buyer-reports-fullscreen .buyer-support-filters button{font-size:10px!important}
+ .buyer-reports-fullscreen .buyer-support-report-card{grid-template-columns:36px minmax(0,1fr) 15px!important;gap:9px!important;min-height:80px!important;padding:11px 9px!important}
+ .buyer-reports-fullscreen .buyer-support-report-main{column-gap:6px!important}
+ .buyer-reports-fullscreen .buyer-support-report-topline>strong{font-size:10px!important}
+ .buyer-reports-fullscreen .buyer-support-status{padding:4px 6px!important;font-size:8px!important}
+ .buyer-reports-fullscreen .buyer-support-report-description{font-size:11px!important}
+}
