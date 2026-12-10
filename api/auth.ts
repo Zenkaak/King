@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { getKingsleyDb, hasDatabaseConfig } from '../server/db.js';
+import { handleMockSellerAuth } from '../server/mockStore.js';
 import { sendTransactionalEmail, brandedEmail } from '../server/email.js';
 const env=(k:string)=>(process.env[k]||'').trim();
 const send=(res:any,s:number,b:unknown)=>res.status(s).json(b);
@@ -47,7 +48,7 @@ async function sendEmailVerification(sql:any,userId:string,email:string,name:str
  return {sent:!!result.sent,limited:false};
 }
 
-export default async function handler(req:any,res:any){res.setHeader('Cache-Control','no-store');if(!['GET','POST'].includes(req.method)){res.setHeader('Allow','GET, POST');return send(res,405,{error:'Method not allowed'})}const action=String(req.query?.action||req.body?.action||''),b=req.body||{};if(req.method==='POST'&&['signup','signup-code'].includes(action))return send(res,403,{error:'Self-service shop registration is disabled on this standalone store.'});if(req.method==='POST'&&!hasDatabaseConfig()&&action!=='logout')return send(res,503,{error:'Database connection is not configured. Set KINGSLEY_DATABASE_URL or DATABASE_URL.'});try{
+export default async function handler(req:any,res:any){res.setHeader('Cache-Control','no-store');if(!['GET','POST'].includes(req.method)){res.setHeader('Allow','GET, POST');return send(res,405,{error:'Method not allowed'})}const action=String(req.query?.action||req.body?.action||''),b=req.body||{};if(req.method==='POST'&&['signup','signup-code'].includes(action))return send(res,403,{error:'Self-service shop registration is disabled on this standalone store.'});if(!hasDatabaseConfig())return handleMockSellerAuth(req,res);try{
 if(req.method==='GET'&&action==='verify-email'){const token=String(req.query?.token||'');if(!/^[A-Za-z0-9_-]{40,60}$/.test(token)){res.status(400).send('This verification link is invalid. Request a new email verification link.');return;}
 const sql=getKingsleyDb();
 const verified=await sql`WITH claimed AS (UPDATE public.seller_email_verification_tokens SET used_at=now() WHERE token_hash=${hash(token)} AND used_at IS NULL AND expires_at>now() RETURNING user_id) UPDATE public.users SET email_verified_at=now(),updated_at=now() FROM claimed WHERE public.users.id=claimed.user_id RETURNING public.users.id`;

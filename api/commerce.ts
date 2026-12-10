@@ -1,4 +1,6 @@
 import aiHandler from '../server/ai.js';
+import { hasDatabaseConfig } from '../server/db.js';
+import { handleMockCommerce } from '../server/mockStore.js';
 import storeHandler from './store.js';
 
 const ACTIONS:Record<string,Set<string>>={
@@ -25,5 +27,6 @@ export default async function handler(req:any,res:any){
  const allowed=ACTIONS[group];
  if(!allowed)return res.status(404).json({error:'Unknown commerce service.'});
  if(!allowed.has(action))return res.status(404).json({error:'Unknown '+group+' service action.'});
+ if(!hasDatabaseConfig())return handleMockCommerce(req,res);
  return storeHandler(req,res);
 }

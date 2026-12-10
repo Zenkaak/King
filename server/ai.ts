@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { ensureRuntimeSchema, getDbForRequest, hasDatabaseConfig } from './db.js';
+import { handleMockAi } from './mockStore.js';
 import { parseSearchIntent } from './search.js';
 
 const env = (key: string) => String(process.env[key] || '').trim();
@@ -241,7 +242,7 @@ export default async function handler(req: any, res: any) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Vary', 'Cookie, Host');
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return send(res, 405, { error: 'Method not allowed.' }); }
-  if (!hasDatabaseConfig()) return send(res, 503, { error: 'KINGSLEY COLLECTION data services are temporarily unavailable.' });
+  if (!hasDatabaseConfig()) return handleMockAi(req, res);
   const body = req.body || {};
   const assistant = String(body.assistant || '').toLowerCase();
   try {

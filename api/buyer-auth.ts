@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { getKingsleyDb, hasDatabaseConfig } from '../server/db.js';
+import { handleMockBuyerAuth } from '../server/mockStore.js';
 import { sendTenantTransactionalEmail, brandedEmail } from '../server/email.js';
 
 const env=(k:string)=>(process.env[k]||'').trim();
@@ -42,7 +43,7 @@ export default async function handler(req:any,res:any){
  const body=req.body||{},action=String(req.query?.action||body.action||'');
  let slug=String(req.method==='GET'?req.query?.slug:body.slug||'').toLowerCase().trim();
  const host=String(req.headers['x-forwarded-host']||req.headers.host||'').split(',')[0].trim().split(':')[0].toLowerCase();
- if(req.method==='POST'&&!hasDatabaseConfig()&&action!=='logout')return send(res,503,{error:'Database connection is not configured. Set KINGSLEY_DATABASE_URL or DATABASE_URL.'});
+ if(!hasDatabaseConfig())return handleMockBuyerAuth(req,res);
  try{
   const sql=getKingsleyDb();
   const isKnownStoreHost=!host||['blackhole.co.ke','www.blackhole.co.ke','adm.blackhole.co.ke','localhost','127.0.0.1'].includes(host)||host.endsWith('.vercel.app')||host.endsWith('.run.app')||host.endsWith('.googleusercontent.com')||host.endsWith('.aistudio.google.com');

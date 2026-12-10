@@ -139,19 +139,33 @@ function createSqlClient(url: string, dbKey: string): any {
   const existing = clientCache.get(cacheKey);
   if (existing) return existing;
 
-  const rawSql = postgres(url, {
-    ssl: isLocalDbHost(url) ? false : 'require',
-    prepare: false,
-    max: 3,
-    idle_timeout: 20,
-    connect_timeout: 10,
-    onnotice: () => {},
-  });
-  const client = wrapPostgresClient(rawSql, dbKey);
+  try {
+    const rawSql = postgres(url, {
+      ssl: isLocalDbHost(url) ? false : 'require',
+      prepare: false,
+      max: 3,
+      idle_timeout: 20,
+      connect_timeout: 10,
+      onnotice: () => {},
+    });
+    const client = wrapPostgresClient(rawSql, dbKey);
 
-  clientCache.set(cacheKey, client);
-  return client;
+    clientCache.set(cacheKey, client);
+    return client;
+  } catch (err) {
+    console.warn('[KINGSLEY COLLECTION] Database not connected — mock active', (err as any)?.message || '');
+    return mockSqlClient;
+  }
 }
+
+const mockSqlClient = Object.assign(
+  async () => [] as any[],
+  {
+    __dbKey: 'mock',
+    json: (val: any) => val,
+    end: async () => {},
+  },
+);
 
 let warnedKingsleyMissing = false;
 const unconfiguredKingsleyClient = Object.assign(

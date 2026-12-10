@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { ensureRuntimeSchema, getConfiguredDbTargets, getDb, getDbForRequest, getKingsleyDb, hasDatabaseConfig, hasKingsleyDatabaseConfig, hasPrimaryDatabaseConfig, isKingsleyDbClient, isKingsleyRequest } from '../server/db.js';
+import { handleMockCommerce } from '../server/mockStore.js';
 import { quoteUsdInKes, initializeCentralPaystack, getSellerPaystackCredentials, getCentralPaystackCredentials, extractPaystackFailureReason, logPaymentCallbackFailure, sanitizeReturnOrigin, resolveTenantPaystackCallbackUrl } from '../server/paystack.js';
 import { sendTransactionalEmail, sendTenantTransactionalEmail, sendUsingResendConfig, brandedEmail, encryptTenantEmailConfig, decryptTenantEmailConfig, escapeEmailHtml } from '../server/email.js';
 
@@ -333,7 +334,7 @@ export default async function handler(req:any,res:any){
  let action='';
  try{
   action=String(req.query?.action||req.body?.action||'');
-  if(req.method!=='GET'&&!hasDatabaseConfig())return send(res,503,{error:'Database connection is not configured. Set DATABASE_URL or POSTGRES_URL.'});
+  if(!hasDatabaseConfig())return handleMockCommerce(req,res);
   const requestedShopSlug=String(req.method==='GET'?req.query?.slug:(req.body?.slug||req.body?.shopSlug||req.query?.slug)||'kingsley').toLowerCase().trim()||'kingsley';
   let sql:any=getDbForRequest(req,{slug:requestedShopSlug});
   if(requestedShopSlug)await sql`UPDATE public.tenants t SET status='past_due',updated_at=now() WHERE t.slug=${requestedShopSlug} AND t.status IN ('trial','active') AND EXISTS (SELECT 1 FROM public.subscriptions s WHERE s.tenant_id=t.id AND ((s.status='trialing' AND COALESCE(s.trial_ends_at,s.current_period_end)<=now()) OR (s.status='active' AND s.current_period_end<=now())))`;

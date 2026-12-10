@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
-import { ensureRuntimeSchema, getDbForRequest } from '../server/db.js';
+import { ensureRuntimeSchema, getDbForRequest, hasDatabaseConfig } from '../server/db.js';
+import { handleMockStorefront } from '../server/mockStore.js';
 import {
   handleSeoRobots,
   handleSeoSitemap,
@@ -76,6 +77,7 @@ export default async function handler(req:any,res:any){
   if(seoMode==='html')return handleSeoHtmlRequest(req,res);
  }
  if(req.method!=='GET'){res.setHeader('Allow','GET');return send(res,405,{error:'Method not allowed'});}
+ if(!hasDatabaseConfig()){return handleMockStorefront(req,res);}
  try{
   const sql=getDbForRequest(req,{slug:String(req.query?.slug||'')});
   if(String(req.query?.catalog||'')==='1'){
@@ -367,8 +369,12 @@ export default async function handler(req:any,res:any){
   res.setHeader('Cache-Control',customHost?'private, max-age=30, stale-while-revalidate=120':'public, max-age=30, s-maxage=120, stale-while-revalidate=300');
   return send(res,200,payload);
  }catch(error:any){
+  if(error?.message==='DB_CONFIG'||/ECONNREFUSED|ETIMEDOUT|ENOTFOUND|CONNECT_TIMEOUT/i.test(String(error?.code||error?.message||''))){
+   console.warn('storefront API using in-memory fallback:',error?.message||error?.code||'DB unavailable');
+   return handleMockStorefront(req,res);
+  }
   console.error('storefront API error',error);
   res.setHeader('Cache-Control','no-store');
-  return send(res,error?.message==='DB_CONFIG'?503:500,{error:error?.message==='DB_CONFIG'?'Storefront database is not configured':'Could not load shop'});
+  return send(res,500,{error:'Could not load shop'});
  }
 }
