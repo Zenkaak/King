@@ -1331,12 +1331,10 @@
 
 .sf-card-media {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
   width: 100%;
   aspect-ratio: 1 / 1;
-  padding: 12px;
+  padding: 0;
   background: #F8FAFC;
   overflow: hidden;
   border-bottom: 1px solid var(--sf-line);
@@ -1345,7 +1343,8 @@
 .sf-card-media img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
+  object-position: center;
   padding: 0;
   display: block;
   transition: transform 0.25s ease;
@@ -8675,30 +8674,28 @@ button.sf-progress-step:hover {
   }
 }
 
-/* Product media consistency: uniform #F8FAFC fixed-aspect image boxes with 12px inner padding and object-contain. */
+/* Product media consistency: fill fixed 1:1 boxes edge-to-edge without letterbox gaps. */
 .sf-card-media,
 .sf-collection-card-media,
 .sf-collection-card-media.sf-card-thumb-btn {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
   width: 100%;
   aspect-ratio: 1 / 1 !important;
-  padding: 12px !important;
+  padding: 0 !important;
   overflow: hidden;
   background: #F8FAFC;
 }
 
 .sf-card-media > img,
 .sf-collection-card-media > img {
-  position: static;
-  inset: auto;
+  position: absolute;
+  inset: 0;
   width: 100% !important;
   height: 100% !important;
-  max-width: 100% !important;
-  max-height: 100% !important;
-  object-fit: contain !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: cover !important;
   object-position: center;
   padding: 0 !important;
   mix-blend-mode: multiply;
@@ -8715,7 +8712,7 @@ button.sf-progress-step:hover {
   max-height: none;
   padding: 0 !important;
   overflow: hidden;
-  background: #f7f7f7;
+  background: #F8FAFC;
   border: 1px solid var(--sf-line);
   border-radius: var(--sf-radius-md);
 }
@@ -8731,7 +8728,7 @@ button.sf-progress-step:hover {
   max-height: none;
   padding: 0 !important;
   overflow: hidden;
-  background: #f7f7f7;
+  background: #F8FAFC;
   border: 1px solid var(--sf-line);
   border-radius: var(--sf-radius-md);
 }
@@ -8754,14 +8751,9 @@ button.sf-progress-step:hover {
   transform: scale(var(--sf-img-scale, 1)) translate(var(--sf-img-tx, 0%), var(--sf-img-ty, 0%));
 }
 
-.sf-card-media .sf-lazy-img.is-trimmed,
-.sf-collection-card-media .sf-lazy-img.is-trimmed {
-  transform: none;
-}
-
 .sf-card:hover .sf-card-media > img.is-trimmed,
 .sf-collection-card:hover .sf-collection-card-media > img.is-trimmed {
-  transform: scale(1.03);
+  transform: scale(calc(var(--sf-img-scale, 1) * 1.03)) translate(var(--sf-img-tx, 0%), var(--sf-img-ty, 0%));
 }
 
 .sf-qv-thumbs button,
