@@ -143,7 +143,7 @@ function createSqlClient(url: string, dbKey: string): any {
     const rawSql = postgres(url, {
       ssl: isLocalDbHost(url) ? false : 'require',
       prepare: false,
-      max: 3,
+      max: 1,
       idle_timeout: 20,
       connect_timeout: 10,
       onnotice: () => {},
