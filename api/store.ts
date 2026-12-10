@@ -497,8 +497,10 @@ export default async function handler(req:any,res:any){
     if(!allowed||allowed.mime!==mime)return send(res,415,{error:'File type not allowed. Use PDF, DOC/DOCX, XLS/XLSX, TXT, JPG, PNG or WEBP.'});
     if(!Number.isSafeInteger(size)||size<1||size>10485760)return send(res,413,{error:'Each attachment must be 10 MB or smaller.'});
     const id=crypto.randomUUID(),key=tenantId+'/complaints/'+id+'-'+safeFileName(name);
+    let uploadUrl='';
+    try{uploadUrl=storageUrl(key,'PUT',mime);}catch(err:any){if(err?.message==='ATTACHMENT_STORAGE_CONFIG')return send(res,503,{error:'Attachment storage is not configured yet.'});throw err;}
     await sql`INSERT INTO public.shop_complaint_attachments(id,tenant_id,buyer_phone,object_key,file_name,content_type,size_bytes) VALUES(${id},${tenantId},${buyer.phone},${key},${safeFileName(name)},${mime},${size})`;
-    return send(res,200,{ok:true,attachmentId:id,uploadUrl:storageUrl(key,'PUT',mime),expiresIn:300});
+    return send(res,200,{ok:true,attachmentId:id,uploadUrl,expiresIn:300});
    }
    if(mode==='complete'){
     const id=String(b.attachmentId||''),pending=await sql`SELECT id,object_key,file_name,size_bytes,content_type FROM public.shop_complaint_attachments WHERE id=${id} AND tenant_id=${tenantId} AND buyer_phone=${buyer.phone} AND upload_status='pending' AND scan_status IN ('unscanned','failed') LIMIT 1`;
@@ -723,7 +725,7 @@ export default async function handler(req:any,res:any){
   // Buyer storefront chat and verified-review routes enforce their own
   // buyer-session or scoped order-token checks in their handlers. Do not
   // reject them at the seller-workspace authentication gate.
-  const buyerAccessibleActions=['coupons-public','coupon-validate','complaint-attachment','buyer-reports','buyer-notifications','complaint','customer-orders','customer-chat','buyer-account-data','buyer-delivery-preference','buyer-follow-shop','buyer-wishlist','buyer-newsletter','buyer-close-account','buyer-cart','product-reviews','order','chat-attachment','customer-payment-status','customer-payment-retry'];
+  const buyerAccessibleActions=['coupons-public','coupon-validate','complaint-attachment','buyer-reports','buyer-notifications','complaint','customer-orders','customer-chat','customer-chat-threads','buyer-account-data','buyer-delivery-preference','buyer-follow-shop','buyer-wishlist','buyer-newsletter','buyer-close-account','buyer-cart','product-reviews','order','chat-attachment','customer-payment-status','customer-payment-retry'];
   if(!me&&!buyerAccessibleActions.includes(action))return send(res,401,{error:'Sign in to manage your shop.'});
   if(req.method==='POST'&&action==='products-test-seed'){
    if(!['owner','admin','editor'].includes(me.role))return send(res,403,{error:'You do not have permission to generate test products.'});
@@ -1081,7 +1083,7 @@ export default async function handler(req:any,res:any){
      (SELECT m.message FROM public.order_messages m WHERE m.tenant_id=o.tenant_id AND m.order_id=o.id ORDER BY m.created_at DESC LIMIT 1) AS last_message,
      (SELECT m.created_at FROM public.order_messages m WHERE m.tenant_id=o.tenant_id AND m.order_id=o.id ORDER BY m.created_at DESC LIMIT 1) AS last_message_at
      FROM public.orders o
-     WHERE o.tenant_id=${shops[0].id} AND o.customer_phone=${customer.phone}
+     WHERE o.tenant_id=${shops[0].id} AND right(regexp_replace(o.customer_phone,'[^0-9]','','g'),9)=right(regexp_replace(${customer.phone},'[^0-9]','','g'),9)
        AND EXISTS (SELECT 1 FROM public.order_messages m WHERE m.tenant_id=o.tenant_id AND m.order_id=o.id)
      ORDER BY last_message_at DESC NULLS LAST LIMIT 100`;
    return send(res,200,{threads});
@@ -1100,7 +1102,7 @@ export default async function handler(req:any,res:any){
    }else if(orderId&&slug){
     const shops=await sql`SELECT id FROM public.tenants WHERE slug=${slug} AND status IN ('trial','active') LIMIT 1`;if(!shops.length)return send(res,404,{error:'Shop not found.'});
     const customer=await buyerSession(sql,req,shops[0].id);if(!customer)return send(res,401,{error:'Sign in to access this order conversation.'});
-    rows=await sql`SELECT id,tenant_id,order_number,customer_name,status,delivery_status,delivery_updated_at,created_at,total_minor,delivery_method,delivery_county,delivery_sub_county,delivery_estate,delivery_address,delivery_directions,pickup_station FROM public.orders WHERE id=${orderId} AND tenant_id=${shops[0].id} AND customer_phone=${customer.phone} LIMIT 1`;
+    rows=await sql`SELECT id,tenant_id,order_number,customer_name,status,delivery_status,delivery_updated_at,created_at,total_minor,delivery_method,delivery_county,delivery_sub_county,delivery_estate,delivery_address,delivery_directions,pickup_station FROM public.orders WHERE id=${orderId} AND tenant_id=${shops[0].id} AND right(regexp_replace(customer_phone,'[^0-9]','','g'),9)=right(regexp_replace(${customer.phone},'[^0-9]','','g'),9) LIMIT 1`;
    }
    if(!rows.length)return send(res,401,{error:'This chat link is invalid or expired.'});
    const order=rows[0];
@@ -1126,7 +1128,7 @@ export default async function handler(req:any,res:any){
   if(req.method==='POST'&&action==='chat-attachment'){
    const b=req.body||{},mode=String(b.mode||''),tokenValue=String(b.token||'').trim();let order:any=null,tenantId='',uploader='merchant',userId:string|null=null;
    if(tokenValue){if(!/^[a-f0-9]{64}$/.test(tokenValue))return send(res,401,{error:'This chat link is invalid or expired.'});const attachTargets=!b.slug&&!isKingsleyRequest(req)?getConfiguredDbTargets().map(t=>t.sql):[sql];for(const candidateSql of attachTargets){try{const found=await candidateSql`SELECT id,tenant_id FROM public.orders WHERE customer_chat_token_hash=${hash(tokenValue)} LIMIT 1`;if(found.length){order=found[0];sql=candidateSql;break;}}catch{}}uploader='customer';}
-   else if(b.orderId&&b.slug){const shops=await sql`SELECT id FROM public.tenants WHERE slug=${String(b.slug).toLowerCase()} AND status IN ('trial','active') LIMIT 1`;if(!shops.length)return send(res,404,{error:'Shop not found.'});const customer=await buyerSession(sql,req,shops[0].id);if(!customer)return send(res,401,{error:'Sign in to access this order attachment.'});const rows=await sql`SELECT id,tenant_id FROM public.orders WHERE id=${String(b.orderId)} AND tenant_id=${shops[0].id} AND customer_phone=${customer.phone} LIMIT 1`;order=rows[0];uploader='customer';}
+   else if(b.orderId&&b.slug){const shops=await sql`SELECT id FROM public.tenants WHERE slug=${String(b.slug).toLowerCase()} AND status IN ('trial','active') LIMIT 1`;if(!shops.length)return send(res,404,{error:'Shop not found.'});const customer=await buyerSession(sql,req,shops[0].id);if(!customer)return send(res,401,{error:'Sign in to access this order attachment.'});const rows=await sql`SELECT id,tenant_id FROM public.orders WHERE id=${String(b.orderId)} AND tenant_id=${shops[0].id} AND right(regexp_replace(customer_phone,'[^0-9]','','g'),9)=right(regexp_replace(${customer.phone},'[^0-9]','','g'),9) LIMIT 1`;order=rows[0];uploader='customer';}
    else if(me){const orderId=String(b.orderId||'');if(!orderId)return send(res,400,{error:'Order reference is required.'});if(!['owner','admin','editor','viewer'].includes(me.role))return send(res,403,{error:'You do not have permission to access order conversations.'});const rows=await sql`SELECT id,tenant_id FROM public.orders WHERE id=${orderId} AND tenant_id=${me.tenant_id} LIMIT 1`;order=rows[0];tenantId=me.tenant_id;userId=me.user_id;}
    if(!order)return send(res,404,{error:'Order not found or chat link expired.'});tenantId=order.tenant_id;
    if(mode==='upload'){
@@ -1135,8 +1137,10 @@ export default async function handler(req:any,res:any){
     if(!allowed||allowed.mime!==mime)return send(res,415,{error:'File type not allowed. Use PDF, DOC/DOCX, XLS/XLSX, TXT, JPG, PNG or WEBP.'});
     if(!Number.isSafeInteger(size)||size<1||size>10485760)return send(res,413,{error:'Each attachment must be 10 MB or smaller.'});
     const id=crypto.randomUUID(),key=tenantId+'/'+order.id+'/'+id+'-'+safeFileName(name);
+    let uploadUrl='';
+    try{uploadUrl=storageUrl(key,'PUT',mime);}catch(err:any){if(err?.message==='ATTACHMENT_STORAGE_CONFIG')return send(res,503,{error:'Attachment storage is not configured yet.'});throw err;}
     await sql`INSERT INTO public.order_message_attachments(id,tenant_id,order_id,uploader_type,uploaded_by,object_key,file_name,content_type,size_bytes) VALUES(${id},${tenantId},${order.id},${uploader},${userId},${key},${safeFileName(name)},${mime},${size})`;
-    return send(res,200,{ok:true,attachmentId:id,uploadUrl:storageUrl(key,'PUT',mime),expiresIn:300});
+    return send(res,200,{ok:true,attachmentId:id,uploadUrl,expiresIn:300});
    }
    if(mode==='complete'){
      const id=String(b.attachmentId||'');
@@ -1163,7 +1167,9 @@ export default async function handler(req:any,res:any){
     if(mode==='download'){
     const id=String(b.attachmentId||'');const rows=await sql`SELECT id,object_key,file_name,content_type FROM public.order_message_attachments WHERE id=${id} AND tenant_id=${tenantId} AND order_id=${order.id} AND upload_status='ready' AND scan_status='clean' LIMIT 1`;
     if(!rows.length)return send(res,404,{error:'Attachment not found.'});
-    return send(res,200,{url:storageUrl(rows[0].object_key,'GET'),fileName:rows[0].file_name,contentType:rows[0].content_type,expiresIn:300});
+    let downloadUrl='';
+    try{downloadUrl=storageUrl(rows[0].object_key,'GET');}catch(err:any){if(err?.message==='ATTACHMENT_STORAGE_CONFIG')return send(res,503,{error:'Attachment storage is not configured yet.'});throw err;}
+    return send(res,200,{url:downloadUrl,fileName:rows[0].file_name,contentType:rows[0].content_type,expiresIn:300});
    }
    return send(res,400,{error:'Invalid attachment operation.'});
   }
@@ -1181,7 +1187,7 @@ export default async function handler(req:any,res:any){
      const shops=await sql`SELECT id FROM public.tenants WHERE slug=${slug} AND status IN ('trial','active') LIMIT 1`;if(!shops.length)return send(res,404,{error:'Shop not found.'});
      let verified:any[]=[];
      if(chatToken){verified=await sql`SELECT o.id,o.customer_name FROM public.orders o JOIN public.order_items oi ON oi.order_id=o.id AND oi.tenant_id=o.tenant_id JOIN public.payments p ON p.order_id=o.id AND p.tenant_id=o.tenant_id WHERE o.tenant_id=${shops[0].id} AND o.customer_chat_token_hash=${hash(chatToken)} AND oi.product_id=${productId} AND p.status='succeeded' AND o.delivery_status='delivered' LIMIT 1`;}
-     else{const customer=await buyerSession(sql,req,shops[0].id);if(!customer)return send(res,401,{error:'Sign in to submit a verified review.'});verified=await sql`SELECT o.id,o.customer_name FROM public.orders o JOIN public.order_items oi ON oi.order_id=o.id AND oi.tenant_id=o.tenant_id JOIN public.payments p ON p.order_id=o.id AND p.tenant_id=o.tenant_id WHERE o.id=${orderId} AND o.tenant_id=${shops[0].id} AND o.customer_phone=${customer.phone} AND oi.product_id=${productId} AND p.status='succeeded' AND o.delivery_status='delivered' LIMIT 1`;}
+     else{const customer=await buyerSession(sql,req,shops[0].id);if(!customer)return send(res,401,{error:'Sign in to submit a verified review.'});verified=await sql`SELECT o.id,o.customer_name FROM public.orders o JOIN public.order_items oi ON oi.order_id=o.id AND oi.tenant_id=o.tenant_id JOIN public.payments p ON p.order_id=o.id AND p.tenant_id=o.tenant_id WHERE o.id=${orderId} AND o.tenant_id=${shops[0].id} AND right(regexp_replace(o.customer_phone,'[^0-9]','','g'),9)=right(regexp_replace(${customer.phone},'[^0-9]','','g'),9) AND oi.product_id=${productId} AND p.status='succeeded' AND o.delivery_status='delivered' LIMIT 1`;}
      if(!verified.length)return send(res,403,{error:'A completed, paid purchase of this product is required before reviewing it.'});
     await sql`INSERT INTO public.product_reviews(tenant_id,product_id,order_id,customer_name,rating,review_body,status) VALUES(${shops[0].id},${productId},${verified[0].id},${String(verified[0].customer_name||'Verified buyer').slice(0,100)},${rating},${body},'published') ON CONFLICT(order_id,product_id) DO UPDATE SET rating=EXCLUDED.rating,review_body=EXCLUDED.review_body,updated_at=now()`;
     const rows=await sql`SELECT id,rating,review_body,customer_name,created_at FROM public.product_reviews WHERE tenant_id=${shops[0].id} AND product_id=${productId} AND status='published' ORDER BY created_at DESC LIMIT 100`;
@@ -1579,7 +1585,9 @@ export default async function handler(req:any,res:any){
    if(!['id_front','id_back','business_document'].includes(kind)||!allowed[ext]||allowed[ext]!==mime)return send(res,415,{error:'Upload a JPG, PNG or PDF document.'});
    if(!Number.isSafeInteger(size)||size<1||size>5242880)return send(res,413,{error:'Each KYC document must be 5 MB or smaller.'});
    const objectKey=me.tenant_id+'/card-kyc/'+kind+'/'+crypto.randomUUID()+'-'+safeFileName(name);
-   return send(res,200,{ok:true,objectKey,uploadUrl:storageUrl(objectKey,'PUT',mime),expiresIn:300,contentType:mime,size});
+   let uploadUrl='';
+   try{uploadUrl=storageUrl(objectKey,'PUT',mime);}catch(err:any){if(err?.message==='ATTACHMENT_STORAGE_CONFIG')return send(res,503,{error:'Document storage is not configured yet.'});throw err;}
+   return send(res,200,{ok:true,objectKey,uploadUrl,expiresIn:300,contentType:mime,size});
   }
   if(req.method==='POST'&&action==='card-kyc-document-confirm'){
    if(!['owner','admin'].includes(me.role))return send(res,403,{error:'Only the shop owner can confirm KYC documents.'});
@@ -2334,7 +2342,7 @@ if(req.method==='POST'&&action==='subscription-paystack'){
    const id=String(b.id||'');
    if(metadata.spotlight){const featured=await sql`SELECT count(*)::int AS total FROM public.products WHERE tenant_id=${me.tenant_id} AND metadata->>'spotlight'='true' AND id<>${id||'00000000-0000-0000-0000-000000000000'}`;if(Number(featured[0]?.total||0)>=5)return send(res,400,{error:'You can feature up to five products in your storefront hero. Remove another featured product first.'});}
    if(id){
-    const updated=await sql`UPDATE public.products SET name=${name},slug=${slugify(name)+'-'+id.slice(0,8)},description=${description},product_type=${type},price_minor=${Math.round(price*100)},stock_quantity=${stock},sku=${sku},images=${JSON.stringify(images)}::jsonb,metadata=${JSON.stringify(metadata)}::jsonb,updated_at=now() WHERE id=${id} AND tenant_id=${me.tenant_id} RETURNING id`;
+    const updated=await sql`UPDATE public.products SET name=${name},slug=${slugify(name)+'-'+id.slice(0,8)},description=${description},product_type=${type},price_minor=${Math.round(price*100)},stock_quantity=${stock},sku=${sku},images=${JSON.stringify(images)}::jsonb,metadata=(COALESCE(metadata,'{}'::jsonb)-'variants')||${JSON.stringify(metadata)}::jsonb,updated_at=now() WHERE id=${id} AND tenant_id=${me.tenant_id} RETURNING id`;
     if(!updated.length)return send(res,404,{error:'Product not found.'});
     await audit(sql,me.tenant_id,me.user_id,'product.updated','product',id,{name,type,price});
     return send(res,200,{ok:true});
@@ -2495,19 +2503,6 @@ if(req.method==='POST'&&action==='subscription-paystack'){
    if(r.length&&deliveryStatus==='delivered'){await sql`UPDATE public.payments SET status='succeeded',verified_at=now(),provider_result=COALESCE(provider_result,'{}'::jsonb)||${JSON.stringify({cashCollected:true,collectionStatus:'collected'})}::jsonb,updated_at=now() WHERE tenant_id=${me.tenant_id} AND order_id=${id} AND provider='cash_on_delivery' AND status='pending'`;}
    if(r.length){const title=deliveryStatus==='delivered'?'Order delivered':deliveryStatus==='in_transit'?'Order in transit':'Delivery status updated';await notifyOrderBuyer(sql,me.tenant_id,id,'delivery_update',title,'Your delivery status is now '+deliveryStatus.replaceAll('_',' ')+'. You can use the order page to follow the latest progress.');try{await ensureRuntimeSchema(sql);const details=await sql`SELECT o.order_number,o.customer_name,o.customer_email,t.name AS shop_name,COALESCE(NULLIF(ec.notification_email,''),NULLIF(u.email,''),NULLIF(ec.reply_to_email,'')) AS seller_email FROM public.orders o JOIN public.tenants t ON t.id=o.tenant_id LEFT JOIN public.users u ON u.id=t.created_by LEFT JOIN public.tenant_email_configs ec ON ec.tenant_id=t.id AND ec.enabled=true WHERE o.id=${id} AND o.tenant_id=${me.tenant_id} LIMIT 1`;const order=details[0],label=deliveryStatus.replaceAll('_',' '),shop=String(order?.shop_name||me.shop_name||'Your shop'),number=String(order?.order_number||'');if(order?.customer_email){const mail=brandedEmail(shop,title,'Hi '+String(order.customer_name||'Customer')+', your delivery status has been updated.',{'Order number':number,'Delivery status':label});await sendTenantTransactionalEmail(sql,me.tenant_id,{to:String(order.customer_email),subject:title+' — '+number,...mail,idempotencyKey:'order-delivery-'+id+'-'+deliveryStatus});}if(order?.seller_email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(order.seller_email))){const mail=brandedEmail(shop,'Delivery status changed','The delivery status of an order in your shop has been updated. Review the latest details below.',{'Order number':number,'Customer':String(order.customer_name||'Customer'),'Delivery status':label});await sendTenantTransactionalEmail(sql,me.tenant_id,{to:String(order.seller_email),subject:'Delivery status changed — '+number,...mail,idempotencyKey:'seller-order-delivery-'+id+'-'+deliveryStatus});}}catch(emailError:any){console.error('Order delivery email failed',String(emailError?.message||emailError).slice(0,240));}await audit(sql,me.tenant_id,me.user_id,'order.delivery.updated','order',id,{deliveryStatus});}
    return r.length?send(res,200,{ok:true}):send(res,404,{error:'Order not found.'});
-  }
-  if(req.method==='POST'&&action==='order'){
-   const b=req.body||{},name=String(b.customerName||'').trim().slice(0,120),phone=String(b.customerPhone||'').replace(/[^0-9+]/g,'').slice(0,20),items=Array.isArray(b.items)?b.items:[];
-   if(!name||!phone||!items.length||items.length>30)return send(res,400,{error:'Enter your name, valid phone number and at least one item.'});
-   const ids=items.map((x:any)=>String(x.id||'')).filter(Boolean);
-   const ps=await sql`SELECT id,name,price_minor,stock_quantity FROM public.products WHERE tenant_id=${me.tenant_id} AND is_active=true AND id=ANY(${ids}::uuid[])`;
-   if(ps.length!==new Set(ids).size)return send(res,400,{error:'One or more products are no longer available.'});
-   let total=0;const lines=ps.map((p:any)=>{const qty=Math.max(1,Math.min(99,Math.floor(Number(items.find((x:any)=>x.id===p.id)?.quantity)||1)));if(p.stock_quantity!==null&&p.stock_quantity<qty)throw Error('OUT_OF_STOCK');const line=Number(p.price_minor)*qty;total+=line;return {p,qty,line};});
-   if(total<=0)return send(res,400,{error:'Order total must be greater than zero.'});
-   const orderNo='DAS-'+Date.now().toString(36).toUpperCase()+'-'+crypto.randomBytes(2).toString('hex').toUpperCase();
-   const o=await sql`INSERT INTO public.orders(tenant_id,order_number,customer_name,customer_phone,subtotal_minor,total_minor,status) VALUES(${me.tenant_id},${orderNo},${name},${phone},${total},${total},'pending') RETURNING id,order_number`;
-   for(const l of lines){await sql`INSERT INTO public.order_items(tenant_id,order_id,product_id,product_name,quantity,unit_price_minor,line_total_minor) VALUES(${me.tenant_id},${o[0].id},${l.p.id},${l.p.name},${l.qty},${Number(l.p.price_minor)},${l.line})`;}
-   return send(res,201,{ok:true,orderNumber:o[0].order_number,message:'Order received. Payment is not enabled yet.'});
   }
   return send(res,404,{error:'Unknown store action.'});
  }catch(e:any){if(e?.message==='DB_CONFIG')return send(res,503,{error:'Database connection is not configured.'});if(e?.message==='OUT_OF_STOCK')return send(res,409,{error:'Insufficient stock for one or more items.'});const reference=crypto.randomUUID();console.error('KINGSLEY store API error',{reference,action:action||'unresolved',error:e?.message||String(e),code:e?.code,detail:e?.detail});return send(res,500,{error:'Store operation failed. Share reference '+reference+' with KINGSLEY support.',reference});}

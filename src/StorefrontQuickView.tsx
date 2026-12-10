@@ -32,15 +32,19 @@ export function StorefrontQuickView({
 
   let activePrice = product ? product.price : 0;
   let activeSku = product?.sku || '';
+  let variantStockLimit: number | null = null;
   for (const g of variantGroups) {
     const chosen = g.options.find((o) => o.label === selectedVariants[g.name]) || g.options[0];
     if (chosen) {
       if (typeof chosen.price === 'number' && Number.isFinite(chosen.price)) activePrice = chosen.price;
       if (chosen.sku) activeSku = chosen.sku;
+      if (typeof chosen.stock === 'number' && Number.isInteger(chosen.stock)) {
+        variantStockLimit = variantStockLimit === null ? chosen.stock : Math.min(variantStockLimit, chosen.stock);
+      }
     }
   }
 
-  const effectiveStock = product && product.stockQuantity !== null && product.stockQuantity > 0 ? product.stockQuantity : null;
+  const effectiveStock = variantStockLimit !== null ? variantStockLimit : product ? product.stockQuantity : null;
   const maxAdd = product ? Math.max(0, Math.min(99, effectiveStock ?? 99) - cartQuantity) : 0;
 
   useEffect(() => {
@@ -172,7 +176,7 @@ export function StorefrontQuickView({
             <div className="sf-qv-price-row">
               <strong className="sf-qv-price sf-num">KES {activePrice.toLocaleString('en-KE')}</strong>
               <span className="sf-qv-stock">
-                {effectiveStock === null ? 'In stock' : `${effectiveStock} available`}
+                {effectiveStock === null ? 'In stock' : effectiveStock <= 0 ? 'Out of stock' : `${effectiveStock} available`}
               </span>
             </div>
 
@@ -251,7 +255,9 @@ export function StorefrontQuickView({
                   window.setTimeout(() => setAddedFeedback(false), 1600);
                 }}
               >
-                {maxAdd <= 0 ? (
+                {effectiveStock !== null && effectiveStock <= 0 ? (
+                  'Out of stock'
+                ) : maxAdd <= 0 ? (
                   `Max in cart (${cartQuantity})`
                 ) : addedFeedback ? (
                   <>

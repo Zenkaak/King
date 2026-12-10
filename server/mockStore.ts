@@ -449,6 +449,15 @@ export function handleMockStorefront(req: any, res: any) {
   });
 }
 
+function cookieAttrs(req: any, maxAge: number): string {
+  const proto = String(req.headers?.['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  const origin = String(req.headers?.origin || '').trim().toLowerCase();
+  const isHttps = proto === 'https' || Boolean(req.secure) || origin.startsWith('https://');
+  return isHttps
+    ? `Path=/; HttpOnly; Secure; SameSite=None; Partitioned; Max-Age=${maxAge}`
+    : `Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`;
+}
+
 export function handleMockBuyerAuth(req: any, res: any) {
   const send = (s: number, b: unknown) => res.status(s).json(b);
   const body = req.body || {};
@@ -463,7 +472,7 @@ export function handleMockBuyerAuth(req: any, res: any) {
 
   if (req.method === 'POST' && action === 'logout') {
     if (token) mockBuyerSessions.delete(token);
-    res.setHeader('Set-Cookie', ['das_buyer_auth=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0']);
+    res.setHeader('Set-Cookie', [`das_buyer_auth=; ${cookieAttrs(req, 0)}`]);
     return send(200, { ok: true });
   }
 
@@ -486,7 +495,7 @@ export function handleMockBuyerAuth(req: any, res: any) {
     mockBuyerUsers.set(email || phone, customer);
     const newTok = 'kg_mock_' + crypto.randomBytes(16).toString('hex');
     mockBuyerSessions.set(newTok, customer);
-    res.setHeader('Set-Cookie', [`das_buyer_auth=${encodeURIComponent(newTok)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800`]);
+    res.setHeader('Set-Cookie', [`das_buyer_auth=${encodeURIComponent(newTok)}; ${cookieAttrs(req, 604800)}`]);
     return send(201, { ok: true, customer });
   }
 
@@ -506,7 +515,7 @@ export function handleMockBuyerAuth(req: any, res: any) {
     mockBuyerUsers.set(identifier || existing.phone, existing);
     const newTok = 'kg_mock_' + crypto.randomBytes(16).toString('hex');
     mockBuyerSessions.set(newTok, existing);
-    res.setHeader('Set-Cookie', [`das_buyer_auth=${encodeURIComponent(newTok)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800`]);
+    res.setHeader('Set-Cookie', [`das_buyer_auth=${encodeURIComponent(newTok)}; ${cookieAttrs(req, 604800)}`]);
     return send(200, { ok: true, customer: existing });
   }
 
@@ -534,7 +543,7 @@ export function handleMockSellerAuth(req: any, res: any) {
     return send(401, { error: 'Sign in required' });
   }
   if (req.method === 'POST' && action === 'logout') {
-    res.setHeader('Set-Cookie', 'das_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0');
+    res.setHeader('Set-Cookie', `das_session=; ${cookieAttrs(req, 0)}`);
     return send(200, { ok: true });
   }
   return send(503, { error: 'Seller authentication requires a connected database (DATABASE_URL).' });

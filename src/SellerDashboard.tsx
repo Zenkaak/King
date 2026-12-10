@@ -1258,7 +1258,13 @@ export function SellerDashboard({
       });
       const d = await readApiResponse(r);
       if (!r.ok) throw Error(d.error || "Download unavailable");
-      window.open(d.url, "_blank", "noopener,noreferrer");
+      const link = document.createElement("a");
+      link.href = d.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
     } catch (e: any) {
       setOrderChatError(e.message);
     }

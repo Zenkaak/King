@@ -674,6 +674,7 @@ export function StorefrontFlow({
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordSaving, setPasswordSaving] = useState(false);
   const [passwordMessage, setPasswordMessage] = useState('');
+  const [passwordError, setPasswordError] = useState('');
   const [inAppNotificationsEnabled, setInAppNotificationsEnabled] = useState(true);
 
   const [profileName, setProfileName] = useState(initialCustomerName);
@@ -682,6 +683,7 @@ export function StorefrontFlow({
   const [profileAddress, setProfileAddress] = useState(initialCustomerAddress);
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileMessage, setProfileMessage] = useState('');
+  const [profileError, setProfileError] = useState('');
   const [addrMethod, setAddrMethod] = useState<DeliveryMethod>(() => (initialDraft.deliveryMethod === 'home' ? 'home' : 'pickup'));
   const [addrCounty, setAddrCounty] = useState(() => initialDraft.deliveryCounty || '');
   const [addrSubCounty, setAddrSubCounty] = useState(() => initialDraft.deliverySubCounty || '');
@@ -5004,8 +5006,9 @@ export function StorefrontFlow({
     e.preventDefault();
     if (passwordSaving) return;
     setPasswordMessage('');
+    setPasswordError('');
     if (newPassword !== confirmPassword) {
-      setPasswordMessage('The new passwords do not match.');
+      setPasswordError('The new passwords do not match.');
       return;
     }
     setPasswordSaving(true);
@@ -5014,7 +5017,7 @@ export function StorefrontFlow({
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ slug, currentPassword, newPassword }),
+        body: JSON.stringify({ slug, currentPassword, newPassword, confirmPassword }),
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw Error(d.error || 'Password could not be changed.');
@@ -5023,7 +5026,7 @@ export function StorefrontFlow({
       setConfirmPassword('');
       setPasswordMessage('Your password has been changed successfully.');
     } catch (e: any) {
-      setPasswordMessage(e.message || 'Password could not be changed.');
+      setPasswordError(e.message || 'Password could not be changed.');
     } finally {
       setPasswordSaving(false);
     }
@@ -5034,6 +5037,7 @@ export function StorefrontFlow({
     if (profileSaving) return;
     setProfileSaving(true);
     setProfileMessage('');
+    setProfileError('');
     try {
       const r = await fetch('/api/buyer-auth?action=update-profile&slug=' + encodeURIComponent(slug), {
         method: 'POST',
@@ -5052,7 +5056,7 @@ export function StorefrontFlow({
       onProfileUpdated?.(d.customer);
       setProfileMessage('Your profile has been updated.');
     } catch (e: any) {
-      setProfileMessage(e.message || 'Profile could not be saved.');
+      setProfileError(e.message || 'Profile could not be saved.');
     } finally {
       setProfileSaving(false);
     }
@@ -5122,6 +5126,11 @@ export function StorefrontFlow({
               />
             </label>
           </div>
+          {profileError && (
+            <p role="alert" className="sf-alert error">
+              {profileError}
+            </p>
+          )}
           {profileMessage && (
             <p role="status" className="sf-alert success">
               {profileMessage}
@@ -5144,6 +5153,7 @@ export function StorefrontFlow({
     e.preventDefault();
     if (profileSaving) return;
     setProfileMessage('');
+    setProfileError('');
     setAddrError('');
 
     const cleanCounty = addrCounty.trim();
@@ -6047,8 +6057,13 @@ export function StorefrontFlow({
                 />
               </label>
             </div>
+            {passwordError && (
+              <p role="alert" className="sf-alert error">
+                {passwordError}
+              </p>
+            )}
             {passwordMessage && (
-              <p role="status" className="sf-alert">
+              <p role="status" className="sf-alert success">
                 {passwordMessage}
               </p>
             )}

@@ -439,7 +439,7 @@ export function StorefrontProductDetail({
                         ? <strong key={partIndex}>{part.slice(2, -2)}</strong>
                         : part);
                       if (isHeading) return <h3 key={index} style={{ margin: '15px 0 5px', fontSize: 14, fontWeight: 500 }}>{clean.replace(/:$/, '')}</h3>;
-                      if (isBullet) { const nested = /^\\s*(?:◦|o|°|○)\\s*/.test(line); return <div key={index} style={{ display: 'flex', gap: 7, margin: '1px 0', paddingLeft: nested ? 27 : 7 }}><span>{nested ? '◦' : '•'}</span><span>{formatted}</span></div>; }
+                      if (isBullet) { const nested = /^\s*(?:◦|o|°|○)\s*/.test(line); return <div key={index} style={{ display: 'flex', gap: 7, margin: '1px 0', paddingLeft: nested ? 27 : 7 }}><span>{nested ? '◦' : '•'}</span><span>{formatted}</span></div>; }
                       return <p key={index} style={{ margin: '0 0 12px' }}>{formatted}</p>;
                     })}
                   {images.length > 0 && (

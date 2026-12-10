@@ -59,7 +59,7 @@ export async function sendTenantTransactionalEmail(sql:any,tenantId:string,input
   try{
    const branding=await sql`SELECT t.name AS shop_name,s.logo_url,s.contact_email FROM public.tenants t LEFT JOIN public.sites s ON s.tenant_id=t.id WHERE t.id=${tenantId} LIMIT 1`;
    const logo=safeHttpUrl(String(branding[0]?.logo_url||''));
-   const shopLabel=String(branding[0]?.shop_name||'Shop').replace(/[<>\\r\\n]/g,'').slice(0,80);
+   const shopLabel=String(branding[0]?.shop_name||'Shop').replace(/[<>\r\n]/g,'').slice(0,80);
    const configuredFrom=env('RESEND_FROM_EMAIL')||'KINGSLEY COLLECTION <notification@blackhole.co.ke>';
    const senderAddress=configuredFrom.match(/<([^>]+)>/)?.[1]||configuredFrom;
    shopFallbackFrom=shopLabel+' via KINGSLEY COLLECTION <'+senderAddress+'>';

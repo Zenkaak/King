@@ -206,8 +206,7 @@ export default async function handler(req:any,res:any){
    if(name.length<2)return send(res,400,{error:'Enter your full name.'});
    if(!/^\S+@\S+\.\S+$/.test(email))return send(res,400,{error:'Enter a valid email address.'});
    if(altRaw&&!alt)return send(res,400,{error:'Enter a valid Kenyan alternative phone number.'});
-   if(!address)return send(res,400,{error:'Enter your default delivery address.'});
-   const rows=await sql`UPDATE public.store_customers SET full_name=${name},email=${email},alternative_phone=${alt},address=${address},updated_at=now() WHERE tenant_id=${tenantId} AND user_id=${sessions[0].user_id} RETURNING id,full_name,email,phone,alternative_phone,address`;
+   const rows=await sql`UPDATE public.store_customers SET full_name=${name},email=${email},alternative_phone=${alt},address=COALESCE(NULLIF(${address},''),address),updated_at=now() WHERE tenant_id=${tenantId} AND user_id=${sessions[0].user_id} RETURNING id,full_name,email,phone,alternative_phone,address`;
    if(!rows.length)return send(res,404,{error:'Buyer profile not found in this shop. Sign in as a buyer first.'});
    return send(res,200,{ok:true,customer:customer(rows[0])});
   }

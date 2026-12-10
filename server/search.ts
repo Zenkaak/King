@@ -77,7 +77,7 @@ export function parseSearchIntent(rawQuery: string): ParsedSearchIntent {
 
   const rawWords = working
     .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, ' ')
+    .replace(/[^a-z0-9\s]/g, ' ')
     .split(/\s+/)
     .map((w) => w.trim())
     .filter(Boolean);

@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { getDbForRequest } from '../server/db.js';
+import { getDbForRequest, hasDatabaseConfig } from '../server/db.js';
 import { sendTenantTransactionalEmail, brandedEmail } from '../server/email.js';
 
 const env=(k:string)=>(process.env[k]||'').trim();
@@ -80,6 +80,10 @@ async function escalateExpired(sql:any,tenantId:string){const rows=await sql`UPD
 export default async function handler(req:any,res:any){
  res.setHeader('Cache-Control','no-store');
  if(!['GET','POST'].includes(req.method))return send(res,405,{error:'Method not allowed'});
+ if(!hasDatabaseConfig()){
+  if(req.method==='GET')return send(res,200,{reports:[],notifications:[],viewerRole:'buyer',serverTime:new Date().toISOString()});
+  return send(res,503,{error:'Dispute submission requires a connected database (DATABASE_URL).'});
+ }
  try{
   const b=req.body||{},slug=String((req.method==='GET'?req.query?.slug:b.slug)||'kingsley').toLowerCase().trim()||'kingsley',sql=getDbForRequest(req,{slug}),shops=await sql`SELECT id,name,created_by FROM public.tenants WHERE slug=${slug} AND status IN ('trial','active','past_due','banned') LIMIT 1`;
   if(!shops.length)return send(res,404,{error:'Shop not found.'});

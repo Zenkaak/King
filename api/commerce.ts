@@ -6,14 +6,14 @@ import storeHandler from './store.js';
 const ACTIONS:Record<string,Set<string>>={
  buyer:new Set([
   'coupons-public','coupon-validate','complaint-attachment','buyer-reports',
-  'buyer-notifications','complaint','customer-orders','customer-chat',
+  'buyer-notifications','complaint','customer-orders','customer-chat','customer-chat-threads',
   'buyer-account-data','buyer-delivery-preference','buyer-follow-shop','buyer-wishlist','buyer-newsletter','buyer-close-account','buyer-cart',
   'product-reviews','order','chat-attachment','customer-payment-status'
  ]),
  merchant:new Set([
-  'store-settings','coupons','coupon','payment-settings','payout-settings','subscription','subscription-stk','subscription-paystack','paystack-seller','paystack-subaccount','paystack-subaccount-status','card-kyc','card-kyc-otp','card-kyc-document-upload','card-kyc-document-confirm',
+  'store-settings','coupons','coupon','payment-settings','payout-settings','subscription','subscription-billing-email','subscription-stk','subscription-paystack','paystack-seller','paystack-subaccount','paystack-subaccount-status','card-kyc','card-kyc-otp','card-kyc-document-upload','card-kyc-document-confirm',
   'api-credentials','email-credentials','email-test','transactions','tickets','ticket','profile','settings',
-  'products','orders','product-image-upload','products-bulk','products-dedup-index','products-export','products-batch','product-quick-update','product',
+  'products','product-detail','orders','product-image-upload','products-bulk','products-dedup-index','products-export','products-batch','product-quick-update','product',
   'product-status','order-chat','order-status','order-delivery-status',
   'products-test-seed'
  ]),

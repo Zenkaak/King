@@ -174,7 +174,7 @@ export async function partitionBulkDuplicates(
   skipped: Array<{ row: number; name: string; sku: string | null; reason: 'sku_exists' | 'name_exists' | 'duplicate_in_batch' }>;
 }> {
   const existingRows = await sql`
-    SELECT lower(btrim(sku)) AS sku_key, lower(regexp_replace(btrim(name), '\s+', ' ', 'g')) AS name_key
+    SELECT lower(btrim(sku)) AS sku_key, lower(regexp_replace(btrim(name), '\\s+', ' ', 'g')) AS name_key
     FROM public.products
     WHERE tenant_id = ${tenantId}
   `;
@@ -291,7 +291,7 @@ export async function insertBulkProducts(
 
 export async function fetchTenantDedupIndex(sql: any, tenantId: string) {
   const rows = await sql`
-    SELECT lower(btrim(sku)) AS sku_key, lower(regexp_replace(btrim(name), '\s+', ' ', 'g')) AS name_key
+    SELECT lower(btrim(sku)) AS sku_key, lower(regexp_replace(btrim(name), '\\s+', ' ', 'g')) AS name_key
     FROM public.products
     WHERE tenant_id = ${tenantId}
   `;
