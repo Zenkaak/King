@@ -379,7 +379,11 @@ export function ensureRuntimeSchema(sql: any): Promise<void> {
         ADD COLUMN IF NOT EXISTS pickup_station text,
         ADD COLUMN IF NOT EXISTS delivery_fee_minor bigint NOT NULL DEFAULT 0,
         ADD COLUMN IF NOT EXISTS coupon_code text,
-        ADD COLUMN IF NOT EXISTS discount_minor bigint NOT NULL DEFAULT 0`;
+        ADD COLUMN IF NOT EXISTS discount_minor bigint NOT NULL DEFAULT 0,
+        ADD COLUMN IF NOT EXISTS checkout_idempotency_key text,
+        ADD COLUMN IF NOT EXISTS checkout_fingerprint text,
+        ADD COLUMN IF NOT EXISTS customer_chat_token_hash text`;
+      await sql`CREATE UNIQUE INDEX IF NOT EXISTS orders_tenant_checkout_idempotency_uidx ON public.orders (tenant_id, checkout_idempotency_key) WHERE checkout_idempotency_key IS NOT NULL`;
       await sql`CREATE INDEX IF NOT EXISTS products_tenant_active_created_idx ON public.products (tenant_id, is_active, created_at DESC, id DESC)`;
       await sql`CREATE INDEX IF NOT EXISTS products_tenant_created_idx ON public.products (tenant_id, created_at DESC, id DESC)`;
       await sql`CREATE INDEX IF NOT EXISTS products_tenant_sku_idx ON public.products (tenant_id, sku) WHERE sku IS NOT NULL`;
