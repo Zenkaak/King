@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpDown, Baby, Bell, Briefcase, Building2, Car, Check, ChevronDown, ChevronRight, Download, Dumbbell, Flag, Gamepad2, Heart, HelpCircle, Home, Laptop, LogOut, MapPin, Maximize2, Menu, MessageCircle, Minimize2, Package, PawPrint, Plus, Refrigerator, Search, ShieldCheck, Shirt, ShoppingBag, ShoppingCart, SlidersHorizontal, Smartphone, Sofa, Sparkles, Sprout, Star, Store, TicketPercent, Tv, UserCheck, UserRound, Wrench, X } from 'lucide-react';
 import { storefrontCategories } from './storefrontCatalog';
-import { marketplaceFaqs } from './marketplaceFaqs';
 import { type LiveProduct } from './storefrontMedia';
 import { StorefrontImage } from './StorefrontImage';
 import { StorefrontHeroCarousel } from './StorefrontHeroCarousel';
@@ -1105,22 +1104,6 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
          )}
         </>
        )}
-      </section>
-
-      {/* 4. Helpful Shopping Answers */}
-      <section className="sf-section sf-faq-compact" id="store-faq">
-       <div className="sf-section-head">
-        <h2>Frequently Asked Questions</h2>
-        <button type="button" className="sf-link-action" onClick={()=>navigateBuyerPage('faqs')}>View all FAQs <ArrowRight size={15}/></button>
-       </div>
-       <div className="sf-faq-list">
-        {marketplaceFaqs.slice(0,4).map(([question,answer])=>(
-         <details key={question}>
-          <summary>{question}<span>+</span></summary>
-          <p>{answer}</p>
-         </details>
-        ))}
-       </div>
       </section>
      </div>
 
