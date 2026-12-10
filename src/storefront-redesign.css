@@ -847,8 +847,8 @@
 
 /* ---------- Compact Editorial Storefront Hero ---------- */
 .sf-hero-wrap {
-  padding-top: 12px;
-  padding-bottom: 4px;
+  padding-top: 8px;
+  padding-bottom: 2px;
 }
 
 .sf-hero {
@@ -858,7 +858,7 @@
   border-radius: var(--sf-radius-lg);
   box-shadow: 0 14px 32px -14px rgba(15, 23, 42, 0.24);
   overflow: hidden;
-  min-height: clamp(195px, 16vw, 248px);
+  min-height: clamp(176px, 14.5vw, 226px);
   touch-action: pan-y;
 }
 
@@ -875,15 +875,15 @@
   min-width: 100%;
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
-  min-height: clamp(195px, 16vw, 248px);
+  min-height: clamp(176px, 14.5vw, 226px);
 }
 
 .sf-hero-copy {
-  padding: clamp(16px, 2.2vw, 24px) clamp(16px, 2.6vw, 28px);
+  padding: clamp(12px, 1.7vw, 18px) clamp(16px, 2.6vw, 28px);
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 7px;
+  gap: 6px;
   min-width: 0;
   transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -1006,19 +1006,19 @@
   width: 100%;
   background: var(--sf-surface);
   color: var(--sf-muted);
-  padding: 10px 10px 6px;
+  padding: 8px 10px 4px;
   border: 0;
   display: grid;
   place-items: center;
   overflow: hidden;
-  min-height: 150px;
-  max-height: clamp(185px, 17vw, 240px);
+  min-height: 136px;
+  max-height: clamp(168px, 15vw, 218px);
 }
 
 .sf-hero-media img {
   width: 100%;
   height: 100%;
-  max-height: clamp(165px, 15vw, 215px);
+  max-height: clamp(152px, 13.5vw, 196px);
   object-fit: contain;
   display: block;
   transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
@@ -1331,9 +1331,13 @@
 
 .sf-card-media {
   position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
   aspect-ratio: 1 / 1;
-  background: #ffffff;
+  padding: 12px;
+  background: #F8FAFC;
   overflow: hidden;
   border-bottom: 1px solid var(--sf-line);
 }
@@ -1394,9 +1398,10 @@
   color: var(--sf-ink);
   display: -webkit-box;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  min-height: 35px;
+  min-height: calc(13.5px * 1.3 * 2);
 }
 
 .sf-card-meta-row {
@@ -1405,7 +1410,7 @@
   justify-content: space-between;
   gap: 6px;
   margin-top: auto;
-  padding-top: 4px;
+  padding-top: 8px;
 }
 
 .sf-card-price {
@@ -6058,25 +6063,25 @@ button.sf-progress-step:hover {
   }
 
   .sf-hero-wrap {
-    padding-top: 5px;
+    padding-top: 3px;
     padding-bottom: 0;
   }
 
   .sf-hero {
-    min-height: 100px;
+    min-height: 88px;
   }
 
   .sf-hero-slide {
     grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
-    min-height: 100px;
+    min-height: 88px;
   }
 
   .sf-hero.has-controls .sf-hero-media-col {
-    padding-bottom: 22px;
+    padding-bottom: 16px;
   }
 
   .sf-hero-copy {
-    padding: 7px 10px 7px 12px;
+    padding: 5px 10px 5px 12px;
     gap: 2px;
   }
 
@@ -6109,24 +6114,23 @@ button.sf-progress-step:hover {
   }
 
   .sf-hero-media {
-    min-height: 68px;
-    max-height: 76px;
-    padding: 4px 6px 2px;
+    min-height: 60px;
+    max-height: 68px;
+    padding: 3px 6px 2px;
   }
 
   .sf-hero-media img {
-    max-height: 68px;
+    max-height: 60px;
   }
 
   .sf-hero-controls {
     width: 41%;
-    padding: 2px 4px 3px;
-    gap: 3px;
+    padding: 3px 6px 4px;
+    gap: 4px;
   }
 
   .sf-hero-arrow {
-    width: 20px;
-    height: 20px;
+    display: none;
   }
 
   .sf-hero-dots button {
@@ -6396,12 +6400,12 @@ button.sf-progress-step:hover {
   }
 
   .sf-card-media {
-    aspect-ratio: 16 / 9;
+    aspect-ratio: 1 / 1;
   }
 
   .sf-card-body {
-    padding: 4px 7px 2px;
-    gap: 1px;
+    padding: 6px 8px 4px;
+    gap: 2px;
   }
 
   .sf-card-cat {
@@ -6411,8 +6415,8 @@ button.sf-progress-step:hover {
 
   .sf-card-title {
     font-size: 11.5px;
-    line-height: 1.15;
-    min-height: 26px;
+    line-height: 1.25;
+    min-height: calc(11.5px * 1.25 * 2);
   }
 
   .sf-card-rating {
@@ -6421,7 +6425,7 @@ button.sf-progress-step:hover {
   }
 
   .sf-card-meta-row {
-    padding-top: 1px;
+    padding-top: 6px;
   }
 
   .sf-card-price {
@@ -7602,6 +7606,7 @@ button.sf-progress-step:hover {
   color: var(--sf-ink);
   display: -webkit-box;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
   min-height: calc(12.5px * 1.28 * 2);
@@ -7631,7 +7636,7 @@ button.sf-progress-step:hover {
   font-weight: 800;
   color: var(--sf-ink);
   line-height: 1.2;
-  margin-top: 2px;
+  margin-top: 6px;
 }
 
 .sf-collection-card-foot {
@@ -8670,28 +8675,30 @@ button.sf-progress-step:hover {
   }
 }
 
-/* Product media consistency: remove letterboxed gaps across catalogue and detail views. */
+/* Product media consistency: uniform #F8FAFC fixed-aspect image boxes with 12px inner padding and object-contain. */
 .sf-card-media,
 .sf-collection-card-media,
 .sf-collection-card-media.sf-card-thumb-btn {
   position: relative;
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
   aspect-ratio: 1 / 1 !important;
-  padding: 0 !important;
+  padding: 12px !important;
   overflow: hidden;
-  background: #f7f7f7;
+  background: #F8FAFC;
 }
 
 .sf-card-media > img,
 .sf-collection-card-media > img {
-  position: absolute;
-  inset: 0;
+  position: static;
+  inset: auto;
   width: 100% !important;
   height: 100% !important;
-  max-width: none !important;
-  max-height: none !important;
-  object-fit: cover !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  object-fit: contain !important;
   object-position: center;
   padding: 0 !important;
   mix-blend-mode: multiply;
@@ -8747,9 +8754,14 @@ button.sf-progress-step:hover {
   transform: scale(var(--sf-img-scale, 1)) translate(var(--sf-img-tx, 0%), var(--sf-img-ty, 0%));
 }
 
+.sf-card-media .sf-lazy-img.is-trimmed,
+.sf-collection-card-media .sf-lazy-img.is-trimmed {
+  transform: none;
+}
+
 .sf-card:hover .sf-card-media > img.is-trimmed,
 .sf-collection-card:hover .sf-collection-card-media > img.is-trimmed {
-  transform: scale(calc(var(--sf-img-scale, 1) * 1.03)) translate(var(--sf-img-tx, 0%), var(--sf-img-ty, 0%));
+  transform: scale(1.03);
 }
 
 .sf-qv-thumbs button,

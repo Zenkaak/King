@@ -372,7 +372,8 @@ export function FloatingAssistant() {
         const candidate = Math.ceil(vh - rect.top + 10);
         if (candidate > requiredBottom) requiredBottom = candidate;
       }
-      const next = requiredBottom > 0 ? Math.min(requiredBottom, Math.max(88, Math.floor(vh * 0.32))) : null;
+      const minMobileBottom = vw <= 767 ? 80 : 20;
+      const next = requiredBottom > 0 ? Math.max(minMobileBottom, Math.min(requiredBottom, Math.max(88, Math.floor(vh * 0.32)))) : null;
       setBottomOffset(prev => (prev === next ? prev : next));
     };
     const schedule = () => {

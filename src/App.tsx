@@ -1050,15 +1050,6 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
 
        <div className="sf-toolbar" aria-label="Product filters">
         <div className="sf-toolbar-controls">
-         <select className="sf-select" aria-label="Filter products by category" value={filter} onChange={e=>setFilter(e.target.value)}>
-          <option value="All products">All categories</option>
-          {storefrontCategories.map(category=>(
-           <optgroup key={category.name} label={category.name}>
-            <option value={category.name}>{category.name}</option>
-            {category.subcategories.map(child=><option key={child} value={child}>{child}</option>)}
-           </optgroup>
-          ))}
-         </select>
          <select className="sf-select" aria-label="Sort products" value={sortOrder} onChange={e=>setSortOrder(e.target.value)}>
           <option value="recommended">Recommended</option>
           <option value="price-low">Price: Low to High</option>
