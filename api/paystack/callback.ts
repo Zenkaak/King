@@ -167,7 +167,6 @@ export default async function handler(req:any,res:any){
    }
   }
 
-  const slug=String(p.slug||'kingsley').toLowerCase().trim();
   const verifiedStoreHosts=(Array.isArray(p.verified_hosts)?p.verified_hosts:[]).filter((v:any)=>typeof v==='string'&&v.trim()).map((v:string)=>v.trim().toLowerCase());
   const verifiedAdminHosts=(Array.isArray(p.verified_admin_hosts)?p.verified_admin_hosts:[]).filter((v:any)=>typeof v==='string'&&v.trim()).map((v:string)=>v.trim().toLowerCase());
   const preferredCustomStoreHost=verifiedStoreHosts[0]||'';
