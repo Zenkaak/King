@@ -48,6 +48,7 @@ async function startServer() {
       handleSeoShopLogo,
       applyServerSeoToHtml,
     },
+    { getDbForHost },
   ] = await Promise.all([
     import('./server/ai.ts'),
     import('./api/auth.ts'),
@@ -62,6 +63,7 @@ async function startServer() {
     import('./api/store.ts'),
     import('./api/storefront.ts'),
     import('./server/seo.ts'),
+    import('./server/db.ts'),
   ]);
 
   const app = express();
@@ -166,7 +168,6 @@ async function startServer() {
       themeColor: '#ea580c',
     };
     try {
-      const { getDbForHost } = await import('./server/db.js');
       const sql = getDbForHost(host, explicitSlug || 'kingsley');
       const isCustom = Boolean(host && !isPlatformHostname(host));
       let rows: any[] = [];
@@ -452,8 +453,25 @@ export class ErrorOverlay extends HTMLElement {}
     });
   }
 
+  app.use((err: any, req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    console.error('Unhandled request error:', req.method, req.originalUrl, err?.message || err);
+    if (res.headersSent) return;
+    if (req.originalUrl.startsWith('/api/')) {
+      res.status(500).json({ error: 'Internal server error' });
+      return;
+    }
+    res.status(500).type('text/plain').send('Internal server error');
+  });
+
   app.listen(port, '0.0.0.0', () => {
     console.log(`KINGSLEY COLLECTION server listening on http://0.0.0.0:${port}`);
+  });
+
+  process.on('unhandledRejection', (reason) => {
+    console.error('Unhandled promise rejection (kept server alive):', reason);
+  });
+  process.on('uncaughtException', (err) => {
+    console.error('Uncaught exception (kept server alive):', err);
   });
 }
 

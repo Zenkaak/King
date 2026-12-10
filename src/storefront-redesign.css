@@ -45,7 +45,7 @@
   --sf-radius-lg: 14px;
   --sf-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
   --sf-shadow-md: 0 10px 28px -8px rgba(15, 23, 42, 0.09);
-  --sf-container: 1760px;
+  --sf-container: 100%;
 
   width: 100%;
   max-width: 100%;
@@ -167,7 +167,7 @@
 .sf-container {
   width: min(100%, var(--sf-container));
   margin: 0 auto;
-  padding-inline: clamp(14px, 2.2vw, 32px);
+  padding-inline: clamp(12px, 1.8vw, 28px);
 }
 
 /* ---------- Buttons ---------- */
@@ -253,7 +253,7 @@
 .sf-header-inner {
   width: min(100%, var(--sf-container));
   margin: 0 auto;
-  padding: 10px clamp(12px, 2.2vw, 32px);
+  padding: 10px clamp(12px, 1.8vw, 28px);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
@@ -517,7 +517,7 @@
 .sf-popover {
   position: fixed;
   top: 72px;
-  right: max(16px, calc((100vw - var(--sf-container)) / 2 + 24px));
+  right: clamp(16px, 1.8vw, 28px);
   width: min(380px, calc(100vw - 32px));
   background: var(--sf-surface);
   border: 1px solid var(--sf-line-strong);
@@ -2144,10 +2144,10 @@
 }
 
 .sf-checkout-topbar-inner {
-  width: min(100%, 1400px);
+  width: min(100%, var(--sf-container));
   margin: 0 auto;
   height: 50px;
-  padding: 0 clamp(14px, 2.5vw, 32px);
+  padding: 0 clamp(14px, 1.8vw, 28px);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -2183,9 +2183,9 @@
 
 /* ---------- Flow Views (Cart, Checkout, Orders, Account Subpages) ---------- */
 .sf-flow {
-  width: min(100%, 1400px);
+  width: min(100%, var(--sf-container));
   margin: 0 auto;
-  padding: clamp(16px, 2.2vw, 28px) clamp(14px, 2.5vw, 32px) 104px;
+  padding: clamp(16px, 2.2vw, 28px) clamp(14px, 1.8vw, 28px) 104px;
 }
 
 .sf-flow-compact .sf-checkout-progress {
@@ -5193,7 +5193,7 @@ button.sf-progress-step:hover {
   margin-top: auto;
   background: var(--sf-surface);
   border-top: 1px solid var(--sf-line);
-  padding: 18px clamp(14px, 2.2vw, 32px) 14px;
+  padding: 18px clamp(12px, 1.8vw, 28px) 14px;
 }
 
 .sf-footer-grid {
@@ -8806,3 +8806,54 @@ button.sf-progress-step:hover {
   }
 }
 
+/* ---------- Full Screen Display Mode ---------- */
+.sf-fullscreen-btn[aria-pressed='true'] {
+  background: var(--sf-accent-soft);
+  color: var(--sf-accent);
+}
+
+.sf-shell[data-fullscreen='true'] {
+  min-height: 100dvh;
+}
+
+.sf-shell[data-fullscreen='true'] .sf-header-inner {
+  padding: 8px clamp(10px, 1.4vw, 20px);
+}
+
+.sf-shell[data-fullscreen='true'] .sf-container,
+.sf-shell[data-fullscreen='true'] .sf-collection-container,
+.sf-shell[data-fullscreen='true'] .sf-account-frame {
+  padding-inline: clamp(10px, 1.4vw, 20px);
+}
+
+.sf-shell[data-fullscreen='true'] .sf-flow,
+.sf-shell[data-fullscreen='true'] .sf-checkout-topbar-inner,
+.sf-shell[data-fullscreen='true'] .sf-footer {
+  padding-inline: clamp(10px, 1.4vw, 20px);
+}
+
+.sf-shell[data-fullscreen='true'] .sf-hero-wrap {
+  padding-top: 0;
+  margin-inline: calc(-1 * clamp(10px, 1.4vw, 20px));
+}
+
+.sf-shell[data-fullscreen='true'] .sf-hero {
+  border-radius: 0;
+  border-left: 0;
+  border-right: 0;
+}
+
+@media (min-width: 768px) {
+  .sf-shell[data-fullscreen='true'] .sf-hero,
+  .sf-shell[data-fullscreen='true'] .sf-hero-slide {
+    min-height: clamp(230px, 22vw, 330px);
+  }
+
+  .sf-shell[data-fullscreen='true'] .sf-hero-media {
+    max-height: clamp(216px, 20.5vw, 310px);
+  }
+
+  .sf-shell[data-fullscreen='true'] .sf-hero-media img {
+    max-height: clamp(196px, 18.5vw, 280px);
+  }
+}

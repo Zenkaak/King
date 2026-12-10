@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, ArrowUpDown, Baby, Bell, Briefcase, Building2, Car, Check, ChevronDown, ChevronRight, Download, Dumbbell, Flag, Gamepad2, Heart, HelpCircle, Home, Laptop, LogOut, MapPin, Menu, MessageCircle, Package, PawPrint, Plus, Refrigerator, Search, ShieldCheck, Shirt, ShoppingBag, ShoppingCart, SlidersHorizontal, Smartphone, Sofa, Sparkles, Sprout, Star, Store, TicketPercent, Tv, UserCheck, UserRound, Wrench, X } from 'lucide-react';
+import { ArrowRight, ArrowUpDown, Baby, Bell, Briefcase, Building2, Car, Check, ChevronDown, ChevronRight, Download, Dumbbell, Flag, Gamepad2, Heart, HelpCircle, Home, Laptop, LogOut, MapPin, Maximize2, Menu, MessageCircle, Minimize2, Package, PawPrint, Plus, Refrigerator, Search, ShieldCheck, Shirt, ShoppingBag, ShoppingCart, SlidersHorizontal, Smartphone, Sofa, Sparkles, Sprout, Star, Store, TicketPercent, Tv, UserCheck, UserRound, Wrench, X } from 'lucide-react';
 import { storefrontCategories } from './storefrontCatalog';
 import { marketplaceFaqs } from './marketplaceFaqs';
 import { type LiveProduct } from './storefrontMedia';
@@ -108,6 +108,23 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
     document.addEventListener('keydown',closeOnEscape);
     return()=>document.removeEventListener('keydown',closeOnEscape);
   },[mobileSidebarOpen,desktopSidebarOpen,buyerMobileNavOpen]);
+  const [isFullscreen,setIsFullscreen]=useState(false);
+  useEffect(()=>{
+    const syncFullscreen=()=>setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange',syncFullscreen);
+    return()=>document.removeEventListener('fullscreenchange',syncFullscreen);
+  },[]);
+  const toggleFullscreen=async()=>{
+    const next=!isFullscreen;
+    setIsFullscreen(next);
+    try{
+      if(next){
+        if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();
+      }else if(document.fullscreenElement&&document.exitFullscreen){
+        await document.exitFullscreen();
+      }
+    }catch{}
+  };
  const initialRouteParts=(initialBuyerPage||'store').split('/').filter(Boolean);const initialIsProductRoute=initialRouteParts.length>=3;const [buyerPage,setBuyerPage]=useState(initialIsProductRoute?'product-detail':initialBuyerPage||'store'),[expandedCategory,setExpandedCategory]=useState('');
  const emailOrderNumber=useRef(new URLSearchParams(window.location.search).get('order')||'');
   const [wishlistIds,setWishlistIds]=useState<string[]>(()=>{try{const saved=JSON.parse(localStorage.getItem('dasnet-wishlist-'+initialCartScope)||'[]');return Array.isArray(saved)?saved.filter((id:any)=>typeof id==='string'):[]}catch{return[]}});
@@ -745,6 +762,9 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
       </form>
      )}
      <div className="sf-header-actions">
+      <button type="button" className="sf-header-action sf-fullscreen-btn" onClick={()=>{void toggleFullscreen();}} aria-label={isFullscreen?'Exit full screen':'Full screen display'} aria-pressed={isFullscreen} title={isFullscreen?'Exit full screen':'Full screen display'}>
+       {isFullscreen?<Minimize2 size={20}/>:<Maximize2 size={20}/>}
+      </button>
       <button type="button" className="sf-header-action" onClick={()=>{setBuyerReturnPage('account');navigateBuyerPage(buyerCustomer?'account':'buyer-login')}} aria-label={buyerCustomer?'My account':'Account'} title={buyerCustomer?'My account':'Sign in'}>
        {buyerCustomer?<UserCheck size={22}/>:<UserRound size={22}/>}
       </button>
@@ -935,7 +955,7 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
  const totalCollectionCount=collectionKey==='featured-products'?collectionSorted.length:Math.max(collectionSorted.length,catalogueTotal);
 
  return (
-  <main className="sf-shell" data-store-theme="marketplace" data-sf-theme={buyerTheme} style={{'--store-accent':(!shop?.theme||['#7c3aed','#e47a13','#c85a17'].includes(shop.theme.toLowerCase()))?'#0068B5':shop.theme} as any}>
+  <main className="sf-shell" data-store-theme="marketplace" data-sf-theme={buyerTheme} data-fullscreen={isFullscreen?'true':undefined} style={{'--store-accent':(!shop?.theme||['#7c3aed','#e47a13','#c85a17'].includes(shop.theme.toLowerCase()))?'#0068B5':shop.theme} as any}>
    {isBuyerAccountRoute?(
     <>
      <header className="sf-account-topbar">
@@ -949,6 +969,9 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
        </button>
       </div>
       <div className="sf-account-topbar-right">
+       <button type="button" className="sf-header-action sf-fullscreen-btn" onClick={()=>{void toggleFullscreen();}} aria-label={isFullscreen?'Exit full screen':'Full screen display'} aria-pressed={isFullscreen} title={isFullscreen?'Exit full screen':'Full screen display'}>
+        {isFullscreen?<Minimize2 size={18}/>:<Maximize2 size={18}/>}
+       </button>
        <button type="button" className="sf-btn sf-btn-secondary sf-account-back-btn" onClick={()=>navigateBuyerPage('store')} aria-label="Back to shop">
         <Store size={15}/>
         <span className="sf-account-back-full">Back to shop</span>
@@ -1026,7 +1049,7 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
          <button type="button" className="sf-link-action" onClick={()=>navigateBuyerPage('collection/featured-products')}>See all <ChevronRight size={15}/></button>
         </div>
         <div className="sf-spotlight-grid">
-         {spotlightProducts.slice(0,4).map((p:LiveProduct,idx:number)=>renderProductCard(p,'Featured',idx<2))}
+         {spotlightProducts.slice(0,6).map((p:LiveProduct,idx:number)=>renderProductCard(p,'Featured',idx<2))}
         </div>
        </section>
       )}

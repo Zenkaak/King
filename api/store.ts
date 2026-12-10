@@ -337,11 +337,11 @@ export default async function handler(req:any,res:any){
  try{
   action=String(req.query?.action||req.body?.action||'');
   if(!hasDatabaseConfig())return handleMockCommerce(req,res);
-  const requestedShopSlug=String(req.method==='GET'?req.query?.slug:(req.body?.slug||req.body?.shopSlug||req.query?.slug)||'kingsley').toLowerCase().trim()||'kingsley';
+  const requestedShopSlug=String((req.method==='GET'?req.query?.slug:(req.body?.slug||req.body?.shopSlug||req.query?.slug))||'kingsley').toLowerCase().trim()||'kingsley';
   let sql:any=getDbForRequest(req,{slug:requestedShopSlug});
   if(requestedShopSlug)await sql`UPDATE public.tenants t SET status='past_due',updated_at=now() WHERE t.slug=${requestedShopSlug} AND t.status IN ('trial','active') AND EXISTS (SELECT 1 FROM public.subscriptions s WHERE s.tenant_id=t.id AND ((s.status='trialing' AND COALESCE(s.trial_ends_at,s.current_period_end)<=now()) OR (s.status='active' AND s.current_period_end<=now())))`;
   if(['buyer-account-data','buyer-delivery-preference','buyer-follow-shop','buyer-wishlist','buyer-newsletter','buyer-close-account','buyer-cart'].includes(action)){
-   const b=req.body||{},slug=String(req.method==='GET'?req.query?.slug:b.slug||'kingsley').toLowerCase().trim()||'kingsley';
+   const b=req.body||{},slug=String((req.method==='GET'?req.query?.slug:b.slug)||'kingsley').toLowerCase().trim()||'kingsley';
    const shops=await sql`SELECT id,slug,name FROM public.tenants WHERE slug=${slug} AND status IN ('trial','active') LIMIT 1`;
    if(!shops.length)return send(res,404,{error:'Shop not found.'});
    const buyer=await buyerSession(sql,req,shops[0].id);if(!buyer)return send(res,401,{error:'Sign in to manage your buyer account.'});
@@ -576,21 +576,6 @@ export default async function handler(req:any,res:any){
     return send(res,503,{ResultCode:1,ResultDesc:'Payment reference is not available yet. Please retry this callback.'});
    }
    const p=rows[0];if(p.status==='succeeded'){try{await sql`INSERT INTO public.payment_reconciliation_jobs(payment_id,tenant_id,order_id,status) VALUES(${p.id},${p.tenant_id},${p.order_id},'pending') ON CONFLICT(payment_id) DO NOTHING`;const pending=await sql`SELECT id FROM public.payment_reconciliation_jobs WHERE payment_id=${p.id} AND status='pending' LIMIT 1`;if(pending.length)await reconcilePaymentJob(sql,String(pending[0].id));}catch(replayError:any){console.error('Already-paid callback reconciliation failed',{paymentId:p.id,error:String(replayError?.message||replayError).slice(0,220)});}return send(res,200,{ResultCode:0,ResultDesc:'Already processed'});}
-   // A non-zero STK callback is Safaricom's terminal failure/cancellation notice.
-   // Do not gate it on STK push query: query can still report 4999 while callback
-   // already contains the definitive insufficient-funds/cancel result. Success
-   // remains independently verified below before any order is marked paid.
-   if(resultCode!==0){
-    const terminalStatus=resultCode===1032||resultCode===4999?'cancelled':'failed';
-    logPaymentCallbackFailure({provider:'mpesa_daraja',stage:'daraja_callback',checkoutId:checkout,paymentId:String(p.id),orderId:p.order_id?String(p.order_id):null,tenantId:String(p.tenant_id),httpStatus:200,txStatus:terminalStatus,gatewayResponse:String(cb.ResultDesc||''),reason:'daraja_'+terminalStatus,severity:'warn',extra:{resultCode}});
-    await sql`UPDATE public.payments SET status=${terminalStatus},provider_result=${JSON.stringify({...((p.provider_result&&typeof p.provider_result==='object')?p.provider_result:{}),callback:cb,resultCode,resultDescription:String(cb.ResultDesc||'')})}::jsonb,updated_at=now() WHERE id=${p.id} AND status IN ('initiated','pending')`;
-    if(['seller_subscription','seller_lifetime_license'].includes(String(p.provider_result?.source||''))){try{const owner=await sql`SELECT COALESCE(NULLIF(t.billing_email,''),u.email) AS email,t.name AS shop_name FROM public.tenants t JOIN public.users u ON u.id=t.created_by WHERE t.id=${p.tenant_id} LIMIT 1`;if(owner[0]?.email){const mail=brandedEmail('KINGSLEY COLLECTION','Subscription payment '+terminalStatus,'We could not confirm payment for your '+(p.provider_result?.source==='seller_lifetime_license'?'lifetime licence':'KINGSLEY COLLECTION subscription')+'. Sign in to your seller dashboard to review the payment status and try again.',{'Shop':String(owner[0].shop_name||''),'Amount':(Number(p.amount_minor||0)/100).toLocaleString('en-KE',{style:'currency',currency:'KES'}),'Payment status':terminalStatus});await sendTransactionalEmail({to:String(owner[0].email),subject:'KINGSLEY COLLECTION subscription payment '+terminalStatus,...mail,idempotencyKey:'platform-billing-failed-'+p.id});}}catch(emailError:any){console.error('Subscription payment failure email failed',String(emailError?.message||emailError).slice(0,200));}}
-    if(!['seller_subscription','seller_lifetime_license'].includes(String(p.provider_result?.source||''))){
-     await releaseInventory(sql,String(p.id));
-     if(p.order_id){await notifyOrderBuyer(sql,p.tenant_id,p.order_id,'payment_update',terminalStatus==='cancelled'?'Payment cancelled':'Payment failed','Payment for your order was '+terminalStatus+'.');try{const order=await sql`SELECT order_number,customer_name,customer_email FROM public.orders WHERE id=${p.order_id} AND tenant_id=${p.tenant_id} LIMIT 1`;if(order[0]?.customer_email){const mail=brandedEmail(String((await sql`SELECT name FROM public.tenants WHERE id=${p.tenant_id} LIMIT 1`)[0]?.name||'Your shop'),'Payment '+terminalStatus,'Hi '+String(order[0].customer_name||'Customer')+', your payment could not be completed. You can return to your order and retry payment if the order is still available.',{'Order number':String(order[0].order_number||''),'Payment status':terminalStatus});await sendTenantTransactionalEmail(sql,String(p.tenant_id),{to:String(order[0].customer_email),subject:'Payment '+terminalStatus+' — '+String(order[0].order_number||''),...mail,idempotencyKey:'order-payment-'+terminalStatus+'-'+p.id});}}catch(emailError:any){console.error('Order payment failure email failed',String(emailError?.message||emailError).slice(0,200));}}
-    }
-    return send(res,200,{ResultCode:0,ResultDesc:terminalStatus==='cancelled'?'Customer cancelled payment':'Payment failure recorded'});
-   }
    // Public callbacks are notifications, not proof. Independently query Daraja
    // before applying ANY successful, failed, or cancelled payment state. In
    // particular, never release inventory based only on an untrusted cancellation
@@ -604,6 +589,17 @@ export default async function handler(req:any,res:any){
    if(String(darajaResult.CheckoutRequestID||checkout)!==checkout||Number(darajaResult.ResultCode)!==resultCode){
     logPaymentCallbackFailure({provider:'mpesa_daraja',stage:'daraja_callback',checkoutId:checkout,paymentId:String(p.id),orderId:p.order_id?String(p.order_id):null,tenantId:String(p.tenant_id),httpStatus:503,reason:'daraja_callback_query_mismatch',extra:{callbackResultCode:resultCode,queryResultCode:darajaResult.ResultCode}});
     return send(res,503,{ResultCode:1,ResultDesc:'Callback and Safaricom verification results do not match.'});
+   }
+   if(resultCode!==0){
+    const terminalStatus=resultCode===1032||resultCode===4999?'cancelled':'failed';
+    logPaymentCallbackFailure({provider:'mpesa_daraja',stage:'daraja_callback',checkoutId:checkout,paymentId:String(p.id),orderId:p.order_id?String(p.order_id):null,tenantId:String(p.tenant_id),httpStatus:200,txStatus:terminalStatus,gatewayResponse:String(cb.ResultDesc||''),reason:'daraja_'+terminalStatus,severity:'warn',extra:{resultCode}});
+    await sql`UPDATE public.payments SET status=${terminalStatus},provider_result=${JSON.stringify({...((p.provider_result&&typeof p.provider_result==='object')?p.provider_result:{}),callback:cb,resultCode,resultDescription:String(cb.ResultDesc||'')})}::jsonb,updated_at=now() WHERE id=${p.id} AND status IN ('initiated','pending')`;
+    if(['seller_subscription','seller_lifetime_license'].includes(String(p.provider_result?.source||''))){try{const owner=await sql`SELECT COALESCE(NULLIF(t.billing_email,''),u.email) AS email,t.name AS shop_name FROM public.tenants t JOIN public.users u ON u.id=t.created_by WHERE t.id=${p.tenant_id} LIMIT 1`;if(owner[0]?.email){const mail=brandedEmail('KINGSLEY COLLECTION','Subscription payment '+terminalStatus,'We could not confirm payment for your '+(p.provider_result?.source==='seller_lifetime_license'?'lifetime licence':'KINGSLEY COLLECTION subscription')+'. Sign in to your seller dashboard to review the payment status and try again.',{'Shop':String(owner[0].shop_name||''),'Amount':(Number(p.amount_minor||0)/100).toLocaleString('en-KE',{style:'currency',currency:'KES'}),'Payment status':terminalStatus});await sendTransactionalEmail({to:String(owner[0].email),subject:'KINGSLEY COLLECTION subscription payment '+terminalStatus,...mail,idempotencyKey:'platform-billing-failed-'+p.id});}}catch(emailError:any){console.error('Subscription payment failure email failed',String(emailError?.message||emailError).slice(0,200));}}
+    if(!['seller_subscription','seller_lifetime_license'].includes(String(p.provider_result?.source||''))){
+     await releaseInventory(sql,String(p.id));
+     if(p.order_id){await notifyOrderBuyer(sql,p.tenant_id,p.order_id,'payment_update',terminalStatus==='cancelled'?'Payment cancelled':'Payment failed','Payment for your order was '+terminalStatus+'.');try{const order=await sql`SELECT order_number,customer_name,customer_email FROM public.orders WHERE id=${p.order_id} AND tenant_id=${p.tenant_id} LIMIT 1`;if(order[0]?.customer_email){const mail=brandedEmail(String((await sql`SELECT name FROM public.tenants WHERE id=${p.tenant_id} LIMIT 1`)[0]?.name||'Your shop'),'Payment '+terminalStatus,'Hi '+String(order[0].customer_name||'Customer')+', your payment could not be completed. You can return to your order and retry payment if the order is still available.',{'Order number':String(order[0].order_number||''),'Payment status':terminalStatus});await sendTenantTransactionalEmail(sql,String(p.tenant_id),{to:String(order[0].customer_email),subject:'Payment '+terminalStatus+' — '+String(order[0].order_number||''),...mail,idempotencyKey:'order-payment-'+terminalStatus+'-'+p.id});}}catch(emailError:any){console.error('Order payment failure email failed',String(emailError?.message||emailError).slice(0,200));}}
+    }
+    return send(res,200,{ResultCode:0,ResultDesc:terminalStatus==='cancelled'?'Customer cancelled payment':'Payment failure recorded'});
    }
    // Daraja's independent STK query confirmed success. Validate callback
    // metadata against the stored payment before applying settlement.
@@ -1091,7 +1087,7 @@ export default async function handler(req:any,res:any){
    return send(res,200,{threads});
   }
   if((req.method==='GET'||req.method==='POST')&&action==='customer-chat'){
-   const b=req.body||{},tokenValue=String(req.method==='GET'?req.query?.token:b.token||'').trim(),orderId=String(req.method==='GET'?req.query?.orderId:b.orderId||'').trim(),slug=String(req.method==='GET'?req.query?.slug:b.slug||'').toLowerCase().trim();
+   const b=req.body||{},tokenValue=String((req.method==='GET'?req.query?.token:b.token)||'').trim(),orderId=String((req.method==='GET'?req.query?.orderId:b.orderId)||'').trim(),slug=String((req.method==='GET'?req.query?.slug:b.slug)||'').toLowerCase().trim();
    let rows:any[]=[];
    if(/^[a-f0-9]{64}$/.test(tokenValue)){
     const chatTargets=!slug&&!isKingsleyRequest(req)?getConfiguredDbTargets().map(t=>t.sql):[sql];
@@ -1744,15 +1740,10 @@ export default async function handler(req:any,res:any){
    const normalized=String(key).replace(/^hex:/i,'').trim();const raw=/^[a-f0-9]{64}$/i.test(normalized)?Buffer.from(normalized,'hex'):Buffer.from(normalized.replace(/^base64:/i,''),'base64');if(raw.length!==32)return send(res,503,{error:'Credential encryption configuration is invalid.'});
    const current=await sql`SELECT encrypted_credentials,account_type,shortcode,environment FROM public.payment_configs WHERE tenant_id=${me.tenant_id} LIMIT 1`;
    let stored:any={credentialsByType:{}};
-   let previousCredentialsReadable=true;
    if(current[0]?.encrypted_credentials?.ciphertext){
-    try{const old=current[0].encrypted_credentials,dec=crypto.createDecipheriv('aes-256-gcm',raw,Buffer.from(old.iv,'base64'));dec.setAuthTag(Buffer.from(old.tag,'base64'));const prior=JSON.parse(Buffer.concat([dec.update(Buffer.from(old.ciphertext,'base64')),dec.final()]).toString('utf8'));if(prior.credentialsByType)stored=prior;else{const oldKey=current[0].account_type==='CustomerPayBillOnline'?'paybill':'till';stored.credentialsByType[oldKey]={...prior,shortcode:current[0].shortcode,environment:current[0].environment||'production'};}}catch{previousCredentialsReadable=false;}
+    try{const old=current[0].encrypted_credentials,dec=crypto.createDecipheriv('aes-256-gcm',raw,Buffer.from(old.iv,'base64'));dec.setAuthTag(Buffer.from(old.tag,'base64'));const prior=JSON.parse(Buffer.concat([dec.update(Buffer.from(old.ciphertext,'base64')),dec.final()]).toString('utf8'));if(prior.credentialsByType)stored=prior;else{const oldKey=current[0].account_type==='CustomerPayBillOnline'?'paybill':'till';stored.credentialsByType[oldKey]={...prior,shortcode:current[0].shortcode,environment:current[0].environment||'production'};}}catch{return send(res,500,{error:'Saved credentials could not be decrypted. Contact support before replacing them.'});}
    }
-   const method=type==='CustomerPayBillOnline'?'paybill':'till';
-   const supplied=['consumerKey','consumerSecret','passkey'].every((field)=>typeof b[field]==='string'&&b[field].trim());
-   if(!previousCredentialsReadable&&!supplied)return send(res,409,{error:'The previous encryption key is no longer valid. Re-enter all three Daraja secrets to securely replace the saved credentials.'});
-   if(!previousCredentialsReadable)stored={credentialsByType:{}};
-   const previous=stored.credentialsByType[method]||{};
+   const method=type==='CustomerPayBillOnline'?'paybill':'till',previous=stored.credentialsByType[method]||{};
    const config:any={...previous,shortcode,environment};
    for(const field of ['consumerKey','consumerSecret','passkey'])if(typeof b[field]==='string'&&b[field].trim())config[field]=b[field].trim();
    if(!config.shortcode||!config.consumerKey||!config.consumerSecret||!config.passkey)return send(res,400,{error:'Enter shortcode, consumer key, consumer secret and passkey for this transaction type. Blank secret fields preserve that type’s saved values.'});
@@ -2461,7 +2452,7 @@ if(req.method==='POST'&&action==='subscription-paystack'){
   }
   if((req.method==='GET'||req.method==='POST')&&action==='order-chat'){
    if(!['owner','admin','editor','viewer'].includes(me.role))return send(res,403,{error:'You do not have permission to access order conversations.'});
-   const b=req.body||{},orderId=String(req.method==='GET'?req.query?.orderId:b.orderId||'');
+   const b=req.body||{},orderId=String((req.method==='GET'?req.query?.orderId:b.orderId)||'');
    if(!orderId)return send(res,400,{error:'Order reference is required.'});
    const found=await sql`SELECT id,order_number FROM public.orders WHERE id=${orderId} AND tenant_id=${me.tenant_id} LIMIT 1`;
    if(!found.length)return send(res,404,{error:'Order not found.'});

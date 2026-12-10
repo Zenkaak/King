@@ -41,7 +41,7 @@ export default async function handler(req:any,res:any){
  res.setHeader('Cache-Control','no-store');
  if(!['GET','POST'].includes(req.method))return send(res,405,{error:'Method not allowed'});
  const body=req.body||{},action=String(req.query?.action||body.action||'');
- let slug=String(req.method==='GET'?req.query?.slug:body.slug||'').toLowerCase().trim();
+ let slug=String((req.method==='GET'?req.query?.slug:body.slug)||'').toLowerCase().trim();
  const host=String(req.headers['x-forwarded-host']||req.headers.host||'').split(',')[0].trim().split(':')[0].toLowerCase();
  if(!hasDatabaseConfig())return handleMockBuyerAuth(req,res);
  try{
