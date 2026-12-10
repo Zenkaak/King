@@ -600,22 +600,15 @@ export function SellerPaystackPanel() {
   const [otpSent, setOtpSent] = useState(false);
 
   async function load() {
-    const [a, b] = await Promise.all([
-      fetch("/api/merchant?action=paystack-seller", {
-        credentials: "same-origin",
-        cache: "no-store",
-      }),
-      fetch("/api/merchant?action=card-kyc", { credentials: "same-origin", cache: "no-store" }),
-    ]);
+    const a = await fetch("/api/merchant?action=paystack-seller", {
+      credentials: "same-origin",
+      cache: "no-store",
+    });
     const ad = await readApiResponse(a);
-    const bd = await readApiResponse(b);
     if (!a.ok) throw Error(ad.error || "Could not load Paystack settings");
-    if (!b.ok) throw Error(bd.error || "Could not load card KYC status");
     setConfig(ad.paystack);
     setMode(ad.paystack?.accountMode || "central_subaccount");
     setEmail(ad.paystack?.accountEmail || "");
-    setKyc(bd.kyc);
-    if (bd.kyc?.phone) setIdentity((v) => ({ ...v, phone: bd.kyc.phone }));
   }
 
   useEffect(() => {
@@ -997,159 +990,14 @@ export function SellerPaystackPanel() {
         </div>
       )}
 
-      <div className="seller-page-heading seller-paystack-heading-spaced">
-        <div>
-          <h2>Card payment KYC</h2>
-          <p>Card processing requires identity review and phone verification. M-PESA STK is not affected.</p>
-        </div>
-        <span className="seller-sub-status">{kyc?.status || "not_submitted"}</span>
+      <div className="seller-feature-card">
+        <strong>Account compliance</strong>
+        <span>
+          Kingsley no longer collects a separate identity-document or phone-verification
+          submission in this dashboard to connect an existing Paystack account. Paystack may
+          still request business or identity verification directly under its own compliance rules.
+        </span>
       </div>
-
-      <form className="seller-editor" onSubmit={saveKyc}>
-        <label>
-          Legal full name
-          <input
-            required
-            value={identity.fullName}
-            onChange={(e) => setIdentity((v) => ({ ...v, fullName: e.target.value }))}
-            placeholder="As shown on your national ID"
-          />
-        </label>
-        <label>
-          National ID number
-          <input
-            required
-            value={identity.idNumber}
-            onChange={(e) => setIdentity((v) => ({ ...v, idNumber: e.target.value }))}
-            placeholder="National ID number"
-          />
-        </label>
-        <label>
-          Verified seller phone
-          <input
-            required
-            type="tel"
-            value={identity.phone}
-            onChange={(e) => setIdentity((v) => ({ ...v, phone: e.target.value }))}
-            placeholder="+254…"
-          />
-          <small>
-            Must match the phone number already verified on your KINGSLEY COLLECTION seller account.
-          </small>
-        </label>
-        <label>
-          Registered business or shop name
-          <input
-            required
-            value={identity.businessName}
-            onChange={(e) => setIdentity((v) => ({ ...v, businessName: e.target.value }))}
-          />
-        </label>
-
-        <div className="seller-feature-card">
-          <strong>Phone verification</strong>
-          <span>
-            {kyc?.phoneVerified
-              ? "Your seller phone is verified."
-              : "Verify the phone number registered on your seller account with a one-time SMS code."}
-          </span>
-          {!kyc?.phoneVerified && (
-            <>
-              <button
-                type="button"
-                className="button secondary"
-                disabled={busy || !kyc?.identitySaved}
-                onClick={requestOtp}
-              >
-                {busy ? "Sending…" : "Send phone verification code"}
-              </button>
-              {!kyc?.identitySaved && (
-                <small>Save your identity details first to enable phone verification.</small>
-              )}
-              {otpSent && (
-                <div className="seller-paystack-subform">
-                  <label>
-                    Six-digit SMS code
-                    <input
-                      inputMode="numeric"
-                      autoComplete="one-time-code"
-                      maxLength={6}
-                      value={otp}
-                      onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    className="button primary"
-                    disabled={busy || otp.length !== 6}
-                    onClick={verifyOtp}
-                  >
-                    {busy ? "Verifying…" : "Verify phone"}
-                  </button>
-                </div>
-              )}
-            </>
-          )}
-        </div>
-
-        <div className="seller-feature-card">
-          <strong>Identity documents</strong>
-          <span>
-            Upload clear images or PDF scans of both sides of your national ID. Documents are
-            stored privately and checked before submission.
-          </span>
-          <label>
-            National ID · Front
-            <input
-              type="file"
-              accept="image/jpeg,image/png,application/pdf"
-              disabled={busy}
-              onChange={(e) => uploadKycDocument("id_front", e.target.files?.[0])}
-            />
-            <small>
-              {kyc?.idFrontUploaded
-                ? "Front document uploaded"
-                : "Required · JPG, PNG or PDF · max 5 MB"}
-            </small>
-          </label>
-          <label>
-            National ID · Back
-            <input
-              type="file"
-              accept="image/jpeg,image/png,application/pdf"
-              disabled={busy}
-              onChange={(e) => uploadKycDocument("id_back", e.target.files?.[0])}
-            />
-            <small>
-              {kyc?.idBackUploaded
-                ? "Back document uploaded"
-                : "Required · JPG, PNG or PDF · max 5 MB"}
-            </small>
-          </label>
-          <label>
-            Business registration document (optional)
-            <input
-              type="file"
-              accept="image/jpeg,image/png,application/pdf"
-              disabled={busy}
-              onChange={(e) => uploadKycDocument("business_document", e.target.files?.[0])}
-            />
-            <small>
-              {kyc?.businessDocumentUploaded
-                ? "Business document uploaded"
-                : "Optional supporting document"}
-            </small>
-          </label>
-        </div>
-
-        <p className="catalogue-note">
-          Your details are encrypted and documents are stored privately. Formal review begins only
-          after both ID sides and phone OTP are verified.
-        </p>
-        <button className="button secondary" type="submit" disabled={busy}>
-          {busy ? "Saving…" : "Save identity details"}
-        </button>
-      </form>
 
       {error && <div className="auth-message error">{error}</div>}
       {notice && <div className="auth-message success">{notice}</div>}
