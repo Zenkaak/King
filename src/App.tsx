@@ -111,6 +111,9 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
   const isStandaloneApp=useIsStandaloneApp();
   const [isFullscreen,setIsFullscreen]=useState(true);
   const effectiveFullscreen=isStandaloneApp||isFullscreen;
+  const searchInputRef=useRef<HTMLInputElement|null>(null);
+  const pendingSearchFocusRef=useRef(false);
+  const [searchFocused,setSearchFocused]=useState(false);
   useEffect(()=>{
     const syncFullscreen=()=>{
       if(isStandaloneApp){
@@ -776,7 +779,7 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
      {!compact&&(
       <form className={'sf-search-form'+(buyerPage.startsWith('collection/')?' is-pill-search':'')} onSubmit={e=>{e.preventDefault();if(document.activeElement instanceof HTMLElement)document.activeElement.blur();if(buyerPage==='store'){window.setTimeout(()=>document.getElementById('market-products-grid')?.scrollIntoView({behavior:'smooth',block:'start'}),60);}else if(!buyerPage.startsWith('collection/')){setFilter('All products');navigateBuyerPage('collection/all-products',true);}}}>
        <button type="submit" className="sf-search-submit" aria-label="Search products"><Search size={18}/></button>
-       <input type="search" enterKeyHint="search" aria-label="Search products" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search products, categories and brands"/>
+       <input ref={searchInputRef} type="search" enterKeyHint="search" aria-label="Search products" value={search} onFocus={()=>setSearchFocused(true)} onBlur={()=>setSearchFocused(false)} onChange={e=>setSearch(e.target.value)} placeholder="Search products, categories and brands"/>
        {search.trim()&&(
         <button type="button" className="sf-search-clear" aria-label="Clear search" onClick={()=>setSearch('')}>
          <X size={16}/>
@@ -982,8 +985,35 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
  const totalMatchingCount=Math.max(homeCatalogueList.length,catalogueTotal);
  const totalCollectionCount=collectionKey==='featured-products'?collectionSorted.length:Math.max(collectionSorted.length,catalogueTotal);
 
+ useEffect(()=>{
+  if(!pendingSearchFocusRef.current)return;
+  if(buyerPage==='store'||buyerPage.startsWith('collection/')){
+   const raf=window.requestAnimationFrame(()=>{
+    searchInputRef.current?.focus();
+    pendingSearchFocusRef.current=false;
+   });
+   return()=>window.cancelAnimationFrame(raf);
+  }
+ },[buyerPage]);
+
+ const focusAppSearch=()=>{
+  if((buyerPage==='store'||buyerPage.startsWith('collection/'))&&searchInputRef.current){
+   window.scrollTo({top:0,behavior:'smooth'});
+   window.setTimeout(()=>searchInputRef.current?.focus(),120);
+   return;
+  }
+  pendingSearchFocusRef.current=true;
+  navigateBuyerPage('collection/all-products',true);
+ };
+
+ const showAppBottomNav=isStandaloneApp&&!isCheckoutFlowRoute&&buyerPage!=='product-detail';
+ const isSearchTabActive=buyerPage.startsWith('collection/')||searchFocused||Boolean(search.trim());
+ const isHomeTabActive=buyerPage==='store'&&!isSearchTabActive;
+ const isCartTabActive=buyerPage==='cart';
+ const isAccountTabActive=isBuyerAccountRoute;
+
  return (
-  <main className="sf-shell" data-store-theme="marketplace" data-sf-theme={buyerTheme} data-fullscreen={effectiveFullscreen?'true':undefined} style={{'--store-accent':(!shop?.theme||['#7c3aed','#e47a13','#c85a17'].includes(shop.theme.toLowerCase()))?'#0068B5':shop.theme} as any}>
+  <main className="sf-shell" data-store-theme="marketplace" data-sf-theme={buyerTheme} data-fullscreen={effectiveFullscreen?'true':undefined} data-standalone-app={isStandaloneApp?'true':undefined} style={{'--store-accent':(!shop?.theme||['#7c3aed','#e47a13','#c85a17'].includes(shop.theme.toLowerCase()))?'#0068B5':shop.theme} as any}>
    {isBuyerAccountRoute?(
     <>
      <header className="sf-account-topbar">
@@ -1433,6 +1463,57 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
       onOpenFullDetails={(product)=>openProduct(product)}
      />
     </Suspense>
+   )}
+   {showAppBottomNav&&(
+    <nav className={'sf-app-bottom-nav'+(buyerPage==='cart'&&totalCartUnits>0?' has-mobile-cart-cta':'')} aria-label="App navigation">
+     <button
+      type="button"
+      className={'sf-app-bottom-nav-item'+(isHomeTabActive?' is-active':'')}
+      aria-label="Home"
+      aria-current={isHomeTabActive?'page':undefined}
+      onClick={()=>{
+       if(buyerPage==='store'){
+        setSearch('');
+        setFilter('All products');
+        window.scrollTo({top:0,behavior:'smooth'});
+       }else{
+        navigateBuyerPage('store');
+       }
+      }}
+     >
+      <Home size={20} strokeWidth={isHomeTabActive?2.15:1.8}/>
+     </button>
+     <button
+      type="button"
+      className={'sf-app-bottom-nav-item'+(isSearchTabActive?' is-active':'')}
+      aria-label="Search"
+      aria-current={isSearchTabActive?'page':undefined}
+      onClick={focusAppSearch}
+     >
+      <Search size={20} strokeWidth={isSearchTabActive?2.15:1.8}/>
+     </button>
+     <button
+      type="button"
+      className={'sf-app-bottom-nav-item'+(isCartTabActive?' is-active':'')}
+      aria-label={totalCartUnits>0?`Shopping bag (${totalCartUnits} items)`:'Shopping bag'}
+      aria-current={isCartTabActive?'page':undefined}
+      onClick={()=>navigateBuyerPage('cart')}
+     >
+      <span className="sf-app-bottom-nav-icon">
+       <ShoppingBag size={20} strokeWidth={isCartTabActive?2.15:1.8}/>
+       {totalCartUnits>0&&<span className="sf-app-bottom-nav-badge sf-num">{totalCartUnits>99?'99+':totalCartUnits}</span>}
+      </span>
+     </button>
+     <button
+      type="button"
+      className={'sf-app-bottom-nav-item'+(isAccountTabActive?' is-active':'')}
+      aria-label={buyerCustomer?'Account':'Sign in'}
+      aria-current={isAccountTabActive?'page':undefined}
+      onClick={()=>{updateBuyerReturnPage('account');navigateBuyerPage(buyerCustomer?'account':'buyer-login')}}
+     >
+      <UserRound size={20} strokeWidth={isAccountTabActive?2.15:1.8}/>
+     </button>
+    </nav>
    )}
   </main>
  );
