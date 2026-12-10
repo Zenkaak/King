@@ -1393,7 +1393,7 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
  );
 }
 function AppRoutes() {
-  const path = window.location.pathname.replace(/^\\/+|\\/+$/g, '');
+  const path = window.location.pathname.replace(/^\/+|\/+$/g, '');
   const lowerPath = path.toLowerCase();
   const hostname = window.location.hostname.toLowerCase();
   useEffect(() => {
@@ -1407,11 +1407,6 @@ function AppRoutes() {
     }
   }, [lowerPath, hostname]);
   if (lowerPath === 'whatsapp-campaigns') return <Deferred><WhatsAppCampaignStudio standalone /></Deferred>;
-  if (hostname.startsWith('adm.')) {
-    if (lowerPath === 'login' || lowerPath === 'signup' || lowerPath === 'auth') return <Deferred><AuthPage initial="login" /></Deferred>;
-    if (lowerPath === 'reset-password') return <Deferred><AuthPage initial="reset" /></Deferred>;
-    return <Deferred><SellerDashboard initialOrderNumber={lowerPath.startsWith("dashboard/")&&!lowerPath.startsWith("dashboard/subscriptions/")&&!lowerPath.startsWith("dashboard/reports/")?decodeURIComponent(path.slice("dashboard/".length)):''} initialSubscriptionCheckoutPlanId={lowerPath.startsWith("dashboard/subscriptions/checkout/")?decodeURIComponent(path.slice("dashboard/subscriptions/checkout/".length)):''} /></Deferred>;
-  }
   if (lowerPath === 'auth' || lowerPath === 'login' || lowerPath === 'signup') return <Deferred><AuthPage initial="login" /></Deferred>;
   if (lowerPath === 'reset-password') return <Deferred><AuthPage initial="reset" /></Deferred>;
   if (lowerPath === 'king' || lowerPath.startsWith('king/') || lowerPath === 'dashboard' || lowerPath.startsWith('dashboard/')) {
@@ -1422,11 +1417,16 @@ function AppRoutes() {
     const isSubscriptionRoute = dashboardSubLower.startsWith('subscriptions/');
     return <Deferred><SellerDashboard initialOrderNumber={dashboardSubpath&&!isReportRoute&&!isSubscriptionRoute?decodeURIComponent(dashboardSubpath):''} initialSubscriptionCheckoutPlanId={dashboardSubLower.startsWith('subscriptions/checkout/')?decodeURIComponent(dashboardSubpath.slice('subscriptions/checkout/'.length)):''} /></Deferred>;
   }
+  if (hostname.startsWith('adm.')) {
+    if (lowerPath === 'login' || lowerPath === 'signup' || lowerPath === 'auth') return <Deferred><AuthPage initial="login" /></Deferred>;
+    if (lowerPath === 'reset-password') return <Deferred><AuthPage initial="reset" /></Deferred>;
+    return <Deferred><SellerDashboard initialOrderNumber={lowerPath.startsWith("dashboard/")&&!lowerPath.startsWith("dashboard/subscriptions/")&&!lowerPath.startsWith("dashboard/reports/")?decodeURIComponent(path.slice("dashboard/".length)):''} initialSubscriptionCheckoutPlanId={lowerPath.startsWith("dashboard/subscriptions/checkout/")?decodeURIComponent(path.slice("dashboard/subscriptions/checkout/".length)):''} /></Deferred>;
+  }
   const storeBuyerPath = lowerPath === 'kingsley' ? '' : lowerPath.startsWith('kingsley/') ? path.slice('kingsley/'.length) : path;
   return <MerchantStore slug="kingsley" initialBuyerPage={storeBuyerPath || 'store'} />;
 }
 export default function App() {
-  const path = window.location.pathname.replace(/^\\/+|\\/+$/g, '').toLowerCase();
+  const path = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
   const hostname = window.location.hostname.toLowerCase();
   const sellerOrAuthRoute = hostname.startsWith('adm.') || path === 'auth' || path === 'king' || path.startsWith('king/') || path === 'dashboard' || path.startsWith('dashboard/') || path === 'login' || path === 'signup' || path === 'reset-password' || path === 'whatsapp-campaigns';
   return (
