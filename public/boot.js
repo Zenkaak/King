@@ -65,32 +65,36 @@
         document.title =
           'KINGSLEY COLLECTION | Online Shopping for Electronics, Fashion, Phones & Home';
       }
-      fetch(href, { cache: 'no-store' })
-        .then(function (response) {
-          return response.ok ? response.json() : null;
-        })
-        .then(function (manifest) {
-          if (!manifest) return;
-          var appName = manifest.name || manifest.short_name || 'KINGSLEY COLLECTION';
-          var appleTitle = document.querySelector('meta[name="apple-mobile-web-app-title"]');
-          var applicationName = document.querySelector('meta[name="application-name"]');
-          var ogSiteName = document.querySelector('meta[property="og:site_name"]');
-          if (appleTitle) appleTitle.setAttribute('content', appName);
-          if (applicationName) applicationName.setAttribute('content', appName);
-          if (ogSiteName) ogSiteName.setAttribute('content', appName);
-          var iconEl = document.querySelector('link[rel="icon"]');
-          var appleEl = document.querySelector('link[rel="apple-touch-icon"]');
-          if (iconEl) {
-            iconEl.setAttribute('type', 'image/png');
-            iconEl.setAttribute('href', '/kingsley-icon-192.png');
-          }
-          if (appleEl) appleEl.setAttribute('href', '/kingsley-icon-512.png');
-          if (!window.__dasmarketSeoActive && /dasmarket/i.test(document.title || '')) {
-            document.title =
-              appName + ' | Online Shopping for Electronics, Fashion, Phones & Home';
-          }
-        })
-        .catch(function () {});
+      var hasServerInjectedMeta =
+        Boolean(appMeta && appMeta.getAttribute('content') && !/dasmarket/i.test(appMeta.getAttribute('content') || ''));
+      if (!hasServerInjectedMeta) {
+        fetch(href)
+          .then(function (response) {
+            return response.ok ? response.json() : null;
+          })
+          .then(function (manifest) {
+            if (!manifest) return;
+            var appName = manifest.name || manifest.short_name || 'KINGSLEY COLLECTION';
+            var appleTitle = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+            var applicationName = document.querySelector('meta[name="application-name"]');
+            var ogSiteName = document.querySelector('meta[property="og:site_name"]');
+            if (appleTitle) appleTitle.setAttribute('content', appName);
+            if (applicationName) applicationName.setAttribute('content', appName);
+            if (ogSiteName) ogSiteName.setAttribute('content', appName);
+            var iconEl = document.querySelector('link[rel="icon"]');
+            var appleEl = document.querySelector('link[rel="apple-touch-icon"]');
+            if (iconEl) {
+              iconEl.setAttribute('type', 'image/png');
+              iconEl.setAttribute('href', '/kingsley-icon-192.png');
+            }
+            if (appleEl) appleEl.setAttribute('href', '/kingsley-icon-512.png');
+            if (!window.__dasmarketSeoActive && /dasmarket/i.test(document.title || '')) {
+              document.title =
+                appName + ' | Online Shopping for Electronics, Fashion, Phones & Home';
+            }
+          })
+          .catch(function () {});
+      }
     }
 
     if (isStore) {

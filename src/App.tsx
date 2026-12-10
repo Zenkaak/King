@@ -603,12 +603,13 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
  };
 
  const renderProductCard=(p:LiveProduct,tag?:string,eager=false)=>{
-  const outOfStock=p.stockQuantity===0||(p.stockQuantity!==null&&(cart[p.id]||0)>=p.stockQuantity);
-  const inCart=Boolean(cart[p.id]);
+  const qtyInCart=cart[p.id]||0;
+  const outOfStock=p.stockQuantity===0||(p.stockQuantity!==null&&qtyInCart>=p.stockQuantity);
   const saved=wishlistIds.includes(p.id);
   const ratingVal=Number((p.ratingCount??0)>0?p.ratingAverage:(p as any).catalogRating||5).toFixed(1);
   const ratingCountVal=Number((p.ratingCount??0)>0?p.ratingCount:(p as any).catalogRatingCount||0);
   const lowStock=p.stockQuantity!==null&&p.stockQuantity>0&&p.stockQuantity<=5;
+  const statusLabel=tag||(p.stockQuantity===0?'Out of stock':lowStock?`Only ${p.stockQuantity} left`:'');
   const cardTitle=cleanProductTitle(p.name,{brand:p.brand,category:p.category,maxLength:74});
   return (
    <article className="sf-card" key={p.id}>
@@ -629,24 +630,29 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
     <button type="button" className="sf-card-open sf-card-body-btn" onClick={()=>openProduct(p)}>
      <div className="sf-card-body">
       <div className="sf-card-meta-inline">
-       {tag&&<><span className="sf-card-kicker-accent">{tag}</span><span aria-hidden="true">·</span></>}
-       <span className="sf-card-cat">{p.category||'Shop'}</span>
-       <span aria-hidden="true">·</span>
+       {statusLabel&&<><span className={p.stockQuantity===0?'sf-card-kicker-danger':'sf-card-kicker-accent'}>{statusLabel}</span><span aria-hidden="true">·</span></>}
        <span className="sf-card-rating"><Star size={11} fill="currentColor"/> {ratingVal}{ratingCountVal>0?` (${ratingCountVal.toLocaleString()})`:''}</span>
       </div>
       <span className="sf-card-title">{cardTitle}</span>
-      <div className="sf-card-meta-row">
-       <strong className="sf-card-price sf-num">KES {Number(p.price||0).toLocaleString('en-KE')}</strong>
-       <small className={'sf-card-stock'+(p.stockQuantity===0?' out':lowStock?' low':'')}>
-        {p.stockQuantity===0?'Out of stock':lowStock?`Only ${p.stockQuantity} left`:p.stockQuantity===null?'In stock':`${p.stockQuantity} left`}
-       </small>
-      </div>
+      <strong className="sf-card-price sf-num">KES {Number(p.price||0).toLocaleString('en-KE')}</strong>
      </div>
     </button>
-    <div className="sf-card-foot">
-     <button type="button" className={'sf-card-add'+(inCart?' in-cart':'')} disabled={outOfStock} onClick={()=>addSingleToCart(p.id,p.stockQuantity)}>
-      {inCart&&<Check size={14} strokeWidth={2.4}/>}
-      <span>{p.stockQuantity===0?'Out of stock':inCart?`In cart (${cart[p.id]})`:'Add to cart'}</span>
+    <div className="sf-collection-card-foot">
+     <div className="sf-collection-card-meta">
+      <span className="sf-collection-card-store">{p.category||shop?.name||'Store'}</span>
+      <small className={p.stockQuantity===0?'is-out':lowStock?'is-low':''}>
+       {p.stockQuantity===0?'Out of stock':p.stockQuantity===null?'In stock':`${p.stockQuantity} left`}
+      </small>
+     </div>
+     <button
+      type="button"
+      className={'sf-collection-add-btn'+(qtyInCart>0?' in-cart':'')}
+      disabled={outOfStock}
+      aria-label={outOfStock?`${p.name} is out of stock`:qtyInCart>0?`Add another ${p.name} (${qtyInCart} in cart)`:`Add ${p.name} to cart`}
+      onClick={()=>addSingleToCart(p.id,p.stockQuantity)}
+     >
+      <Plus size={18} strokeWidth={2.4}/>
+      {qtyInCart>0&&<span className="sf-collection-add-count sf-num">{qtyInCart}</span>}
      </button>
     </div>
    </article>
@@ -1051,7 +1057,7 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
          <button type="button" className="sf-link-action" onClick={()=>navigateBuyerPage('collection/featured-products')}>See all <ChevronRight size={15}/></button>
         </div>
         <div className="sf-spotlight-grid">
-         {spotlightProducts.slice(0,6).map((p:LiveProduct,idx:number)=>renderProductCard(p,'Featured',idx<2))}
+         {spotlightProducts.slice(0,6).map((p:LiveProduct,idx:number)=>renderProductCard(p,'Featured',idx<6))}
         </div>
        </section>
       )}
@@ -1110,7 +1116,7 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
         </div>
        ):(
         <>
-         <div className="sf-product-grid">{homeCatalogueList.map((p:LiveProduct,idx:number)=>renderProductCard(p,undefined,idx<4))}</div>
+         <div className="sf-product-grid">{homeCatalogueList.map((p:LiveProduct,idx:number)=>renderProductCard(p,undefined,idx<6))}</div>
          {catalogueHasMore&&(
           <div className="sf-load-more" ref={catalogueSentinelRef} aria-live="polite">
            <button type="button" className="sf-btn sf-btn-secondary" disabled={loadingMore} onClick={()=>void loadMoreProducts()}>
@@ -1234,7 +1240,7 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
         </div>
        ):(
         <>
-         <div className="sf-collection-grid">{collectionSorted.map((p:LiveProduct,idx:number)=>renderCollectionCard(p,idx<4))}</div>
+         <div className="sf-collection-grid">{collectionSorted.map((p:LiveProduct,idx:number)=>renderCollectionCard(p,idx<6))}</div>
          {catalogueHasMore&&collectionKey!=='featured-products'&&(
           <div className="sf-load-more" ref={catalogueSentinelRef} aria-live="polite">
            <button type="button" className="sf-btn sf-btn-secondary" disabled={loadingMore} onClick={()=>void loadMoreProducts()}>
@@ -1336,11 +1342,13 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
         products={products}
         slug={slug}
         shopName={shop?.name||'This shop'}
+        cart={cart}
         cartQuantity={cart[selectedProduct.id]||0}
         saved={wishlistIds.includes(selectedProduct.id)}
         onToggleSaved={()=>toggleWishlist(selectedProduct.id)}
         onBack={closeProduct}
         onAdd={(quantity)=>updateCart(c=>({...c,[selectedProduct.id]:Math.min(99,selectedProduct.stockQuantity??99,(c[selectedProduct.id]||0)+quantity)}))}
+        onQuickAdd={(target)=>addSingleToCart(target.id,target.stockQuantity)}
         onOpen={openProduct}
        />
       </Deferred>

@@ -14,6 +14,7 @@ if(!warningProcess.__dasnetDep0169Trace){
 
 const env=(k:string)=>(process.env[k]||'').trim();
 const send=(res:any,s:number,b:unknown)=>res.status(s).json(b);
+const couponsPublicCache=new Map<string,{expires:number;coupons:any[]}>();
 const hash=(s:string)=>crypto.createHash('sha256').update(s).digest('hex');
 function rawCredentialsEncryptionSecret():string{return env('KINGSLEY_CREDENTIALS_ENCRYPTION_KEY')||env('DASNET_CREDENTIALS_ENCRYPTION_KEY');}
 function credentialsKey():Buffer{const raw=rawCredentialsEncryptionSecret().replace(/^hex:/i,'').trim();const key=/^[a-f0-9]{64}$/i.test(raw)?Buffer.from(raw,'hex'):Buffer.from(raw.replace(/^base64:/i,''),'base64');if(key.length!==32)throw Error('Kingsley credential encryption key must decode to exactly 32 bytes.');return key;}
@@ -482,9 +483,20 @@ export default async function handler(req:any,res:any){
    return send(res,200,{ok:true,code,discount:discount/100,total:(Math.round(subtotal*100)-discount)/100,description:cp.discount_type==='percentage'?Number(cp.discount_value)+'% off':'KES '+Number(cp.discount_value).toLocaleString('en-KE')+' off'});
   }
   if(req.method==='GET'&&action==='coupons-public'){
-   const slug=String(req.query?.slug||'').toLowerCase().trim(),shops=await sql`SELECT id FROM public.tenants WHERE slug=${slug} AND status IN ('trial','active') LIMIT 1`;
+   const slug=String(req.query?.slug||'').toLowerCase().trim();
+   const cached=slug?couponsPublicCache.get(slug):undefined;
+   if(cached&&cached.expires>Date.now()){
+    res.setHeader('Cache-Control','public, max-age=60, stale-while-revalidate=180');
+    return send(res,200,{coupons:cached.coupons});
+   }
+   const shops=await sql`SELECT id FROM public.tenants WHERE slug=${slug} AND status IN ('trial','active') LIMIT 1`;
    if(!shops.length)return send(res,404,{error:'Shop not found.'});
    const rows=await sql`SELECT code,discount_type,discount_value,minimum_order_minor,max_uses,used_count,expires_at FROM public.store_coupons WHERE tenant_id=${shops[0].id} AND is_active=true AND (starts_at IS NULL OR starts_at<=now()) AND (expires_at IS NULL OR expires_at>now()) AND (max_uses IS NULL OR used_count<max_uses) ORDER BY created_at DESC LIMIT 100`;
+   if(slug){
+    if(couponsPublicCache.size>=100){const first=couponsPublicCache.keys().next().value;if(first)couponsPublicCache.delete(first);}
+    couponsPublicCache.set(slug,{expires:Date.now()+60000,coupons:rows});
+   }
+   res.setHeader('Cache-Control','public, max-age=60, stale-while-revalidate=180');
    return send(res,200,{coupons:rows});
   }
   if(req.method==='POST'&&action==='complaint-attachment'){

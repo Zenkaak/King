@@ -171,7 +171,7 @@ export const StorefrontHeroCarousel = memo(function StorefrontHeroCarousel({
               {slides.map((p, index) => (
                 <button
                   type="button"
-                  key={p.id + '-' + activeIndex}
+                  key={p.id + '-' + index}
                   aria-label={'Show featured product ' + (index + 1)}
                   aria-current={index === activeIndex ? 'true' : 'false'}
                   className={index === activeIndex ? 'active' : ''}

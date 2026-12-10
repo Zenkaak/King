@@ -47,8 +47,8 @@ async function startServer() {
       handleSeoSitemap,
       handleSeoShopLogo,
       applyServerSeoToHtml,
+      resolveTenantSeoContext,
     },
-    { getDbForHost },
   ] = await Promise.all([
     import('./server/ai.ts'),
     import('./api/auth.ts'),
@@ -63,7 +63,6 @@ async function startServer() {
     import('./api/store.ts'),
     import('./api/storefront.ts'),
     import('./server/seo.ts'),
-    import('./server/db.ts'),
   ]);
 
   const app = express();
@@ -132,20 +131,6 @@ async function startServer() {
     'privacy',
   ]);
 
-  const isPlatformHostname = (host: string) => {
-    const bare = host.replace(/^www\./, '');
-    return (
-      bare === 'blackhole.co.ke' ||
-      host === 'adm.blackhole.co.ke' ||
-      host.endsWith('.vercel.app') ||
-      host.endsWith('.run.app') ||
-      host.endsWith('.googleusercontent.com') ||
-      host.endsWith('.aistudio.google.com') ||
-      host === 'localhost' ||
-      host === '127.0.0.1'
-    );
-  };
-
   const getRequestHost = (req: express.Request) =>
     String(req.headers['x-forwarded-host'] || req.headers.host || '')
       .split(',')[0]
@@ -168,46 +153,15 @@ async function startServer() {
       themeColor: '#0068B5',
     };
     try {
-      const sql = getDbForHost(host, explicitSlug || 'kingsley');
-      const isCustom = Boolean(host && !isPlatformHostname(host));
-      let rows: any[] = [];
-      if (isCustom) {
-        rows = await sql`
-          SELECT t.name, t.slug, s.description, s.theme
-          FROM public.domains d
-          JOIN public.tenants t ON t.id = d.tenant_id
-          LEFT JOIN public.sites s ON s.tenant_id = t.id
-          WHERE lower(d.hostname) IN (${host}, ${host.replace(/^www\./, '')})
-            AND (d.verified_at IS NOT NULL OR d.verification_data->>'storefrontVerified' = 'true')
-            AND t.status IN ('trial', 'active')
-          LIMIT 1
-        `;
-      }
-      if (!rows.length) {
-        const lookupSlug = (explicitSlug || 'kingsley').toLowerCase().trim();
-        if (lookupSlug && /^[a-z0-9-]+$/.test(lookupSlug)) {
-          rows = await sql`
-            SELECT t.name, t.slug, s.description, s.theme
-            FROM public.tenants t
-            LEFT JOIN public.sites s ON s.tenant_id = t.id
-            WHERE lower(t.slug) = ${lookupSlug}
-              AND t.status IN ('trial', 'active')
-            LIMIT 1
-          `;
-        }
-      }
-      if (rows[0]?.name) {
-        const name = String(rows[0].name).trim().slice(0, 80);
-        const slug = String(rows[0].slug || explicitSlug || 'kingsley').trim();
-        const theme = /^#[0-9a-f]{6}$/i.test(String(rows[0].theme || ''))
-          ? String(rows[0].theme)
-          : '#ea580c';
+      const ctx = await resolveTenantSeoContext(host, explicitSlug || 'kingsley');
+      if (ctx?.name) {
+        const name = String(ctx.name).trim().slice(0, 80);
         return {
           name,
           shortName: name.slice(0, 12).trim() || 'KINGSLEY',
-          description: String(rows[0].description || fallback.description).slice(0, 200),
-          slug,
-          themeColor: theme,
+          description: String(ctx.description || fallback.description).slice(0, 200),
+          slug: String(ctx.slug || explicitSlug || 'kingsley').trim(),
+          themeColor: ctx.themeColor || '#ea580c',
         };
       }
     } catch {

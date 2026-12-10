@@ -184,7 +184,45 @@ export type ResolvedTenantSeo = {
   isKingsley: boolean;
 };
 
+const TENANT_SEO_CACHE_TTL_MS = 5 * 60 * 1000;
+const tenantSeoCache = new Map<string, { expires: number; value: ResolvedTenantSeo | null }>();
+const tenantSeoInflight = new Map<string, Promise<ResolvedTenantSeo | null>>();
+
 export async function resolveTenantSeoContext(
+  host: string,
+  explicitSlug = '',
+): Promise<ResolvedTenantSeo | null> {
+  const normalizedHost = String(host || '').trim().toLowerCase();
+  const normalizedSlug = String(explicitSlug || 'kingsley').trim().toLowerCase() || 'kingsley';
+  const cacheKey = `${normalizedHost}|${normalizedSlug}`;
+  const cached = tenantSeoCache.get(cacheKey);
+  if (cached && cached.expires > Date.now()) {
+    return cached.value;
+  }
+  const existing = tenantSeoInflight.get(cacheKey);
+  if (existing) {
+    return existing;
+  }
+  const promise = resolveTenantSeoContextUncached(normalizedHost, normalizedSlug)
+    .then((result) => {
+      if (tenantSeoCache.size >= 100) {
+        const firstKey = tenantSeoCache.keys().next().value;
+        if (firstKey) tenantSeoCache.delete(firstKey);
+      }
+      tenantSeoCache.set(cacheKey, {
+        expires: Date.now() + TENANT_SEO_CACHE_TTL_MS,
+        value: result,
+      });
+      return result;
+    })
+    .finally(() => {
+      tenantSeoInflight.delete(cacheKey);
+    });
+  tenantSeoInflight.set(cacheKey, promise);
+  return promise;
+}
+
+async function resolveTenantSeoContextUncached(
   host: string,
   explicitSlug = '',
 ): Promise<ResolvedTenantSeo | null> {

@@ -143,7 +143,7 @@ function createSqlClient(url: string, dbKey: string): any {
     const rawSql = postgres(url, {
       ssl: isLocalDbHost(url) ? false : 'require',
       prepare: false,
-      max: 3,
+      max: 6,
       idle_timeout: 20,
       connect_timeout: 10,
       onnotice: () => {},
@@ -227,6 +227,22 @@ export function ensureRuntimeSchema(sql: any): Promise<void> {
   let promise = runtimeSchemaPromises.get(dbKey);
   if (!promise) {
     promise = (async () => {
+      try {
+        const schemaReady = await sql`
+          SELECT
+            to_regclass('public.buyer_delivery_preferences') IS NOT NULL AS has_prefs,
+            to_regclass('public.products_tenant_active_created_idx') IS NOT NULL AS has_idx,
+            EXISTS (
+              SELECT 1 FROM information_schema.columns
+              WHERE table_schema = 'public' AND table_name = 'orders' AND column_name = 'delivery_fee_minor'
+            ) AS has_orders_col
+        `;
+        if (schemaReady[0]?.has_prefs && schemaReady[0]?.has_idx && schemaReady[0]?.has_orders_col) {
+          return;
+        }
+      } catch {
+        // Fall through to full schema verification
+      }
       await sql`ALTER TABLE public.domains
         ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'pending',
         ADD COLUMN IF NOT EXISTS verification_data jsonb NOT NULL DEFAULT '{}'::jsonb,

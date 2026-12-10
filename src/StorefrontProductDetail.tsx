@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, CheckCircle2, ChevronRight, Heart, Package, ShieldCheck, Store, Truck } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, ChevronRight, Heart, Package, Plus, ShieldCheck, Store, Truck } from 'lucide-react';
 import { fallbackProductImage, type LiveProduct } from './storefrontMedia';
 import { StorefrontImage } from './StorefrontImage';
 import { buildEnrichedProductDetails } from './catalogPolish';
@@ -26,9 +26,11 @@ export function StorefrontProductDetail({
   products,
   slug,
   shopName,
+  cart = {},
   cartQuantity,
   onBack,
   onAdd,
+  onQuickAdd,
   onOpen,
   saved,
   onToggleSaved,
@@ -37,9 +39,11 @@ export function StorefrontProductDetail({
   products: LiveProduct[];
   slug: string;
   shopName: string;
+  cart?: Record<string, number>;
   cartQuantity: number;
   onBack: () => void;
   onAdd: (quantity: number) => void;
+  onQuickAdd?: (p: LiveProduct) => void;
   onOpen: (p: LiveProduct) => void;
   saved: boolean;
   onToggleSaved: () => void;
@@ -699,45 +703,63 @@ export function StorefrontProductDetail({
               </div>
             </div>
             <div className="sf-product-grid" ref={relatedTrackRef}>
-              {related.map((p) => (
-                <article className="sf-card" key={p.id}>
-                  <button
-                    type="button"
-                    className="sf-card-open"
-                    onClick={() => onOpen(p)}
-                    aria-label={`View ${p.name}`}
-                  >
-                    <span className="sf-card-media">
-                      <StorefrontImage
-                        src={p.images?.[0] || p.imageUrl}
-                        alt={p.name}
-                        preferredWidth={360}
-                        responsiveWidths={[240, 360, 540, 720]}
-                        sizes="(max-width: 520px) 46vw, (max-width: 960px) 31vw, 260px"
-                      />
-                    </span>
-                    <div className="sf-card-body">
-                      <span className="sf-card-cat">{p.category || 'Product'}</span>
-                      <span className="sf-card-title">{p.name}</span>
-                      <div className="sf-card-meta-row">
-                        <strong className="sf-card-price">KES {p.price.toLocaleString('en-KE')}</strong>
-                        <small className={`sf-card-stock ${p.stockQuantity === 0 ? 'out' : ''}`}>
+              {related.map((p) => {
+                const qtyInCart = cart[p.id] || 0;
+                const outOfStock = p.stockQuantity === 0 || (p.stockQuantity !== null && qtyInCart >= p.stockQuantity);
+                const lowStock = p.stockQuantity !== null && p.stockQuantity > 0 && p.stockQuantity <= 5;
+                return (
+                  <article className="sf-card" key={p.id}>
+                    <button
+                      type="button"
+                      className="sf-card-open"
+                      onClick={() => onOpen(p)}
+                      aria-label={`View ${p.name}`}
+                    >
+                      <span className="sf-card-media">
+                        <StorefrontImage
+                          src={p.images?.[0] || p.imageUrl}
+                          alt={p.name}
+                          preferredWidth={360}
+                          responsiveWidths={[240, 360, 540, 720]}
+                          sizes="(max-width: 520px) 46vw, (max-width: 960px) 31vw, 260px"
+                        />
+                      </span>
+                      <div className="sf-card-body">
+                        <span className="sf-card-title">{p.name}</span>
+                        <strong className="sf-card-price sf-num">KES {p.price.toLocaleString('en-KE')}</strong>
+                      </div>
+                    </button>
+                    <div className="sf-collection-card-foot">
+                      <div className="sf-collection-card-meta">
+                        <span className="sf-collection-card-store">{p.category || 'Product'}</span>
+                        <small className={p.stockQuantity === 0 ? 'is-out' : lowStock ? 'is-low' : ''}>
                           {p.stockQuantity === 0
                             ? 'Out of stock'
                             : p.stockQuantity == null
-                            ? 'Available'
+                            ? 'In stock'
                             : `${p.stockQuantity} left`}
                         </small>
                       </div>
+                      <button
+                        type="button"
+                        className={'sf-collection-add-btn' + (qtyInCart > 0 ? ' in-cart' : '')}
+                        disabled={outOfStock}
+                        aria-label={
+                          outOfStock
+                            ? `${p.name} is out of stock`
+                            : qtyInCart > 0
+                            ? `Add another ${p.name} (${qtyInCart} in cart)`
+                            : `Add ${p.name} to cart`
+                        }
+                        onClick={() => (onQuickAdd ? onQuickAdd(p) : onOpen(p))}
+                      >
+                        <Plus size={18} strokeWidth={2.4} />
+                        {qtyInCart > 0 && <span className="sf-collection-add-count sf-num">{qtyInCart}</span>}
+                      </button>
                     </div>
-                  </button>
-                  <div className="sf-card-foot">
-                    <button type="button" className="sf-card-add" onClick={() => onOpen(p)}>
-                      View product <ArrowRight size={14} style={{ display: 'inline', verticalAlign: 'middle' }} />
-                    </button>
-                  </div>
-                </article>
-              ))}
+                  </article>
+                );
+              })}
             </div>
           </section>
         )}

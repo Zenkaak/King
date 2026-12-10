@@ -55,27 +55,34 @@ window.addEventListener('vite:preloadError', (event) => {
 
 let updateSW: (reloadPage?: boolean) => Promise<void> = async () => undefined;
 
-updateSW = registerSW({
-  immediate: true,
-  onNeedRefresh() {
-    void updateSW(true);
-  },
-  onRegisteredSW(_swUrl, registration) {
-    if (!registration) return;
-    void registration.update().catch(() => undefined);
+if (import.meta.env.PROD) {
+  updateSW = registerSW({
+    immediate: true,
+    onNeedRefresh() {
+      void updateSW(true);
+    },
+    onRegisteredSW(_swUrl, registration) {
+      if (!registration) return;
+      void registration.update().catch(() => undefined);
 
-    // Check for a new deployment when the app returns to the foreground or network.
-    const checkForUpdate = () => {
-      if (navigator.onLine) void registration.update().catch(() => undefined);
-    };
-    window.addEventListener('focus', checkForUpdate);
-    window.addEventListener('online', checkForUpdate);
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') checkForUpdate();
-    });
-    window.setInterval(checkForUpdate, 5 * 60 * 1000);
-  },
-});
+      // Check for a new deployment when the app returns to the foreground or network.
+      const checkForUpdate = () => {
+        if (navigator.onLine) void registration.update().catch(() => undefined);
+      };
+      window.addEventListener('focus', checkForUpdate);
+      window.addEventListener('online', checkForUpdate);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') checkForUpdate();
+      });
+      window.setInterval(checkForUpdate, 5 * 60 * 1000);
+    },
+  });
+} else if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+  navigator.serviceWorker
+    .getRegistrations()
+    .then((registrations) => Promise.all(registrations.map((r) => r.unregister().catch(() => false))))
+    .catch(() => undefined);
+}
 
 type ErrorBoundaryState = { hasError: boolean; message: string };
 

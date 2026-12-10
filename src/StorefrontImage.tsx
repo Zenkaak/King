@@ -137,7 +137,7 @@ export function StorefrontImage({
   responsiveWidths = [240, 360, 540, 720],
   sizes = '(max-width: 520px) 46vw, (max-width: 960px) 31vw, 260px',
   eager = false,
-  rootMargin = '280px 0px',
+  rootMargin = '650px 0px',
   className = '',
   width,
   height,

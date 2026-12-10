@@ -26,6 +26,7 @@ import {
   Moon,
   Package,
   Phone,
+  Plus,
   RefreshCw,
   Search,
   ShieldCheck,
@@ -2554,9 +2555,10 @@ export function StorefrontFlow({
               <button
                 type="button"
                 className="sf-btn sf-btn-accent sf-checkout-main-cta"
+                style={{ minHeight: 44 }}
                 onClick={handleProceedToCheckout}
               >
-                Checkout ({formatKes(subtotal)})
+                Checkout ({formatKes(subtotal)}) <ArrowRight size={16} />
               </button>
             </div>
 
@@ -5915,35 +5917,57 @@ export function StorefrontFlow({
           />
           {savedProducts.length ? (
             <div className="sf-product-grid">
-              {savedProducts.map((product) => (
-                <article className="sf-card" key={product.id}>
-                  <button type="button" className="sf-card-open" onClick={() => onOpenProduct?.(product)}>
-                    <span className="sf-card-media">
-                      <ProductThumb product={product} />
-                    </span>
-                    <div className="sf-card-body">
-                      <span className="sf-card-cat">{product.category || 'Product'}</span>
-                      <span className="sf-card-title">{product.name}</span>
-                      <div className="sf-card-meta-row">
-                        <strong className="sf-card-price">{formatKes(product.price)}</strong>
+              {savedProducts.map((product) => {
+                const qtyInCart = cart[product.id] || 0;
+                const outOfStock =
+                  product.stockQuantity === 0 ||
+                  (product.stockQuantity != null && qtyInCart >= product.stockQuantity);
+                return (
+                  <article className="sf-card" key={product.id}>
+                    <button type="button" className="sf-card-open" onClick={() => onOpenProduct?.(product)}>
+                      <span className="sf-card-media">
+                        <ProductThumb product={product} />
+                      </span>
+                      <div className="sf-card-body">
+                        <span className="sf-card-cat">{product.category || 'Product'}</span>
+                        <span className="sf-card-title">{product.name}</span>
+                        <strong className="sf-card-price sf-num">{formatKes(product.price)}</strong>
                       </div>
+                    </button>
+                    <div className="sf-collection-card-foot">
+                      <button
+                        type="button"
+                        className="sf-btn sf-btn-ghost"
+                        style={{ minHeight: 34, padding: '0 10px', fontSize: 12 }}
+                        onClick={() => togglePersistentWishlist(product.id)}
+                      >
+                        Remove
+                      </button>
+                      <button
+                        type="button"
+                        className={'sf-collection-add-btn' + (qtyInCart > 0 ? ' in-cart' : '')}
+                        disabled={outOfStock}
+                        aria-label={
+                          outOfStock
+                            ? `${product.name} is out of stock`
+                            : qtyInCart > 0
+                            ? `Add another ${product.name} (${qtyInCart} in cart)`
+                            : `Add ${product.name} to cart`
+                        }
+                        onClick={() =>
+                          onCartChange({
+                            ...cart,
+                            [product.id]: Math.min(99, product.stockQuantity ?? 99, (cart[product.id] || 0) + 1),
+                          })
+                        }
+                      >
+                        <Plus size={18} strokeWidth={2.4} />
+                        {qtyInCart > 0 && <span className="sf-collection-add-count sf-num">{qtyInCart}</span>}
+                      </button>
                     </div>
-                  </button>
-                  <div className="sf-card-foot" style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 8 }}>
-                    <button type="button" className="sf-card-add" onClick={() => onOpenProduct?.(product)}>
-                      View item
-                    </button>
-                    <button
-                      type="button"
-                      className="sf-btn sf-btn-ghost"
-                      style={{ minHeight: 38 }}
-                      onClick={() => togglePersistentWishlist(product.id)}
-                    >
-                      Remove
-                    </button>
-                  </div>
-                </article>
-              ))}
+                  </article>
+                );
+              })}
             </div>
           ) : (
             <div className="sf-state-box">
@@ -6621,45 +6645,64 @@ export function StorefrontFlow({
             </button>
           </div>
           <div className="sf-discovery-track">
-            {discoveryProducts.map((product) => (
-              <article className="sf-card" key={product.id}>
-                <button
-                  type="button"
-                  className="sf-card-open"
-                  onClick={() => onOpenProduct?.(product)}
-                  aria-label={`View ${product.name}`}
-                >
-                  <span className="sf-card-media">
-                    <ProductThumb product={product} />
-                  </span>
-                  <div className="sf-card-body">
-                    <span className="sf-card-cat">{product.category || 'Product'}</span>
-                    <span className="sf-card-title">{product.name}</span>
-                    <div className="sf-card-meta-row">
-                      <strong className="sf-card-price">{formatKes(product.price)}</strong>
-                      <small className="sf-card-stock">
-                        {product.stockQuantity == null ? 'Available' : `${product.stockQuantity} in stock`}
-                      </small>
-                    </div>
-                  </div>
-                </button>
-                <div className="sf-card-foot">
+            {discoveryProducts.map((product) => {
+              const qtyInCart = cart[product.id] || 0;
+              const outOfStock =
+                product.stockQuantity === 0 ||
+                (product.stockQuantity != null && qtyInCart >= product.stockQuantity);
+              const lowStock = product.stockQuantity != null && product.stockQuantity > 0 && product.stockQuantity <= 5;
+              return (
+                <article className="sf-card" key={product.id}>
                   <button
                     type="button"
-                    className="sf-card-add"
-                    disabled={product.stockQuantity === 0}
-                    onClick={() =>
-                      onCartChange({
-                        ...cart,
-                        [product.id]: Math.min(99, product.stockQuantity ?? 99, (cart[product.id] || 0) + 1),
-                      })
-                    }
+                    className="sf-card-open"
+                    onClick={() => onOpenProduct?.(product)}
+                    aria-label={`View ${product.name}`}
                   >
-                    Add to cart
+                    <span className="sf-card-media">
+                      <ProductThumb product={product} />
+                    </span>
+                    <div className="sf-card-body">
+                      <span className="sf-card-title">{product.name}</span>
+                      <strong className="sf-card-price sf-num">{formatKes(product.price)}</strong>
+                    </div>
                   </button>
-                </div>
-              </article>
-            ))}
+                  <div className="sf-collection-card-foot">
+                    <div className="sf-collection-card-meta">
+                      <span className="sf-collection-card-store">{product.category || 'Product'}</span>
+                      <small className={product.stockQuantity === 0 ? 'is-out' : lowStock ? 'is-low' : ''}>
+                        {product.stockQuantity === 0
+                          ? 'Out of stock'
+                          : product.stockQuantity == null
+                          ? 'In stock'
+                          : `${product.stockQuantity} left`}
+                      </small>
+                    </div>
+                    <button
+                      type="button"
+                      className={'sf-collection-add-btn' + (qtyInCart > 0 ? ' in-cart' : '')}
+                      disabled={outOfStock}
+                      aria-label={
+                        outOfStock
+                          ? `${product.name} is out of stock`
+                          : qtyInCart > 0
+                          ? `Add another ${product.name} (${qtyInCart} in cart)`
+                          : `Add ${product.name} to cart`
+                      }
+                      onClick={() =>
+                        onCartChange({
+                          ...cart,
+                          [product.id]: Math.min(99, product.stockQuantity ?? 99, (cart[product.id] || 0) + 1),
+                        })
+                      }
+                    >
+                      <Plus size={18} strokeWidth={2.4} />
+                      {qtyInCart > 0 && <span className="sf-collection-add-count sf-num">{qtyInCart}</span>}
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         </section>
       )}

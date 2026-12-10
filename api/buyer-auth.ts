@@ -45,6 +45,12 @@ export default async function handler(req:any,res:any){
  const host=String(req.headers['x-forwarded-host']||req.headers.host||'').split(',')[0].trim().split(':')[0].toLowerCase();
  if(!hasDatabaseConfig())return handleMockBuyerAuth(req,res);
  try{
+  const isSessionGet=req.method==='GET'&&action==='session';
+  const currentSessionToken=isSessionGet?globalToken(req):'';
+  const legacySessionToken=isSessionGet?legacyToken(req):'';
+  if(isSessionGet&&!currentSessionToken&&!legacySessionToken){
+   return send(res,200,{authenticated:false,customer:null});
+  }
   const sql=getKingsleyDb();
   const isKnownStoreHost=!host||['blackhole.co.ke','www.blackhole.co.ke','adm.blackhole.co.ke','localhost','127.0.0.1'].includes(host)||host.endsWith('.vercel.app')||host.endsWith('.run.app')||host.endsWith('.googleusercontent.com')||host.endsWith('.aistudio.google.com');
   if(host&&!isKnownStoreHost){
@@ -53,13 +59,20 @@ export default async function handler(req:any,res:any){
   }
   if(!slug)slug='kingsley';
   if(!/^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$/.test(slug)){res.setHeader('Cache-Control','no-store');return send(res,400,{error:'Invalid shop.'});}
-  // Expire only this shop's temporary suspension before resolving its buyer tenant.
-  await sql`UPDATE public.tenants SET status=COALESCE(NULLIF(status_before_ban,'banned'),'active'),status_before_ban=NULL,ban_reason=NULL,ban_expires_at=NULL,updated_at=now() WHERE slug=${slug} AND status='banned' AND ban_expires_at IS NOT NULL AND ban_expires_at<=now()`;
+  if(!isSessionGet){
+   // Expire only this shop's temporary suspension before resolving its buyer tenant.
+   await sql`UPDATE public.tenants SET status=COALESCE(NULLIF(status_before_ban,'banned'),'active'),status_before_ban=NULL,ban_reason=NULL,ban_expires_at=NULL,updated_at=now() WHERE slug=${slug} AND status='banned' AND ban_expires_at IS NOT NULL AND ban_expires_at<=now()`;
+  }
   const shops=await sql`SELECT id,name FROM public.tenants WHERE slug=${slug} AND status IN ('trial','active') LIMIT 1`;
-  if(!shops.length){res.setHeader('Cache-Control','no-store');return send(res,404,{error:'Shop not found.'});}
+  if(!shops.length){
+   if(isSessionGet)return send(res,200,{authenticated:false,customer:null});
+   res.setHeader('Cache-Control','no-store');return send(res,404,{error:'Shop not found.'});
+  }
   const tenant=shops[0],tenantId=tenant.id;
   // Expire buyer restrictions only inside the resolved shop; never scan every shop per request.
-  await sql`UPDATE public.store_customers SET is_banned=false,ban_reason=NULL,banned_until=NULL,updated_at=now() WHERE tenant_id=${tenantId} AND is_banned=true AND banned_until IS NOT NULL AND banned_until<=now()`;
+  if(!isSessionGet){
+   await sql`UPDATE public.store_customers SET is_banned=false,ban_reason=NULL,banned_until=NULL,updated_at=now() WHERE tenant_id=${tenantId} AND is_banned=true AND banned_until IS NOT NULL AND banned_until<=now()`;
+  }
 
   if(req.method==='POST'&&action==='send-code'){
    const email=String(body.email||'').trim().toLowerCase().slice(0,254);if(!/^\S+@\S+\.\S+$/.test(email))return send(res,400,{error:'Enter a valid email address.'});
@@ -211,22 +224,21 @@ export default async function handler(req:any,res:any){
    return send(res,200,{ok:true,customer:customer(rows[0])});
   }
   if(req.method==='GET'&&action==='session'){
-   const current=globalToken(req);
+   const current=currentSessionToken||globalToken(req);
    if(current){
-    const rows=await sql`SELECT c.id,c.full_name,c.email,c.phone,c.alternative_phone,c.address FROM public.auth_sessions s JOIN public.store_customers c ON c.user_id=s.user_id AND c.tenant_id=${tenantId} JOIN public.users u ON u.id=s.user_id WHERE s.token_hash=${hash(current)} AND s.expires_at>now() AND c.is_banned=false LIMIT 1`;
-    if(!rows.length)return send(res,401,{error:'No buyer profile exists for this shop. Sign in to create one.'});
-    return send(res,200,{customer:customer(rows[0])});
+    const rows=await sql`SELECT c.id,c.full_name,c.email,c.phone,c.alternative_phone,c.address FROM public.auth_sessions s JOIN public.store_customers c ON c.user_id=s.user_id AND c.tenant_id=${tenantId} JOIN public.users u ON u.id=s.user_id WHERE s.token_hash=${hash(current)} AND s.expires_at>now() AND (c.is_banned=false OR (c.banned_until IS NOT NULL AND c.banned_until<=now())) LIMIT 1`;
+    if(rows.length)return send(res,200,{authenticated:true,customer:customer(rows[0])});
    }
-   const legacy=legacyToken(req);
+   const legacy=legacySessionToken||legacyToken(req);
    if(legacy){
-    const rows=await sql`SELECT c.id,c.user_id,c.full_name,c.email,c.phone,c.alternative_phone,c.address FROM public.store_customer_sessions s JOIN public.store_customers c ON c.id=s.customer_id AND c.tenant_id=s.tenant_id WHERE s.tenant_id=${tenantId} AND s.token_hash=${hash(legacy)} AND s.expires_at>now() AND c.user_id IS NOT NULL AND c.is_banned=false LIMIT 1`;
+    const rows=await sql`SELECT c.id,c.user_id,c.full_name,c.email,c.phone,c.alternative_phone,c.address FROM public.store_customer_sessions s JOIN public.store_customers c ON c.id=s.customer_id AND c.tenant_id=s.tenant_id WHERE s.tenant_id=${tenantId} AND s.token_hash=${hash(legacy)} AND s.expires_at>now() AND c.user_id IS NOT NULL AND (c.is_banned=false OR (c.banned_until IS NOT NULL AND c.banned_until<=now())) LIMIT 1`;
     if(rows.length){
      const token=newBuyerToken();
      await sql`INSERT INTO public.auth_sessions(token_hash,user_id,expires_at) VALUES(${hash(token)},${rows[0].user_id},now()+interval '7 days')`;
-     cookie(req,res,token,604800);return send(res,200,{customer:customer(rows[0])});
+     cookie(req,res,token,604800);return send(res,200,{authenticated:true,customer:customer(rows[0])});
     }
    }
-   return send(res,401,{error:'Sign in required'});
+   return send(res,200,{authenticated:false,customer:null});
   }
   if(req.method==='POST'&&action==='logout'){
    const current=globalToken(req),legacy=legacyToken(req);let userId='';
