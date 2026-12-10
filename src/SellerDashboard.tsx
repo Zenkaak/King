@@ -1556,8 +1556,15 @@ export function SellerDashboard({
       });
       const d = await readApiResponse(r);
       if (!r.ok) throw Error(d.error || "Settings save failed");
-      setNotice("Shop settings saved.");
-      await load();
+      const fieldErrors = d.errors && Object.keys(d.errors).length
+        ? Object.entries(d.errors).map(([field, message]) => field + ": " + message).join(" · ")
+        : "";
+      setNotice(
+        d.savedFields?.length
+          ? "Saved: " + d.savedFields.join(", ") + (fieldErrors ? ". Other fields need attention." : ".")
+          : "No settings fields were saved."
+      );
+      setError(fieldErrors);
     } catch (e: any) {
       setError(e.message);
     } finally {
