@@ -5235,16 +5235,16 @@ button.sf-progress-step:hover {
   margin-top: auto;
   background: var(--sf-surface);
   border-top: 1px solid var(--sf-line);
-  padding: 18px clamp(12px, 1.8vw, 28px) 76px;
+  padding: 12px clamp(12px, 1.8vw, 24px) 16px;
 }
 
 .sf-footer-grid {
   width: min(100%, var(--sf-container));
   margin: 0 auto;
   display: grid;
-  grid-template-columns: 1.4fr 1fr 1fr 1fr;
-  gap: 14px 22px;
-  padding-bottom: 12px;
+  grid-template-columns: 1.35fr 1fr 1fr 1fr;
+  gap: 10px 18px;
+  padding-bottom: 10px;
   border-bottom: 1px solid var(--sf-line);
 }
 
@@ -5252,12 +5252,12 @@ button.sf-progress-step:hover {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  gap: 2px;
 }
 
 .sf-footer-col > b {
   font-family: var(--sf-font-display);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -5269,11 +5269,11 @@ button.sf-progress-step:hover {
 .sf-footer-col a {
   border: 0;
   background: transparent;
-  padding: 0;
+  padding: 1px 0;
   color: var(--sf-muted);
   text-decoration: none;
-  font-size: 12.5px;
-  line-height: 1.4;
+  font-size: 12px;
+  line-height: 1.35;
   text-align: left;
 }
 
@@ -5282,29 +5282,57 @@ button.sf-progress-step:hover {
   color: var(--sf-accent);
 }
 
-.sf-footer-brand p {
-  margin: 6px 0 8px;
-  max-width: 32ch;
+.sf-footer-brand .sf-brand {
+  gap: 8px;
+}
+
+.sf-footer-brand .sf-brand-mark {
+  width: 24px;
+  height: 24px;
+  font-size: 11px;
+  border-radius: 6px;
+}
+
+.sf-footer-brand .sf-brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.15;
+}
+
+.sf-footer-brand .sf-brand-name {
   font-size: 12.5px;
-  line-height: 1.4;
+}
+
+.sf-footer-brand .sf-brand-sub {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--sf-muted);
+}
+
+.sf-footer-brand p {
+  margin: 4px 0 6px;
+  max-width: 34ch;
+  font-size: 11.5px;
+  line-height: 1.35;
   color: var(--sf-muted);
 }
 
 .sf-footer-brand .sf-btn {
-  min-height: 32px;
-  padding: 0 12px;
-  font-size: 12.5px;
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 11.5px;
 }
 
 .sf-footer-bottom {
   width: min(100%, var(--sf-container));
-  margin: 10px auto 0;
+  margin: 8px auto 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px;
-  font-size: 12px;
+  gap: 4px 10px;
+  font-size: 11px;
   color: var(--sf-muted);
 }
 
@@ -6716,24 +6744,47 @@ button.sf-progress-step:hover {
     gap: 10px;
   }
 
+  .sf-footer {
+    padding: 10px 12px 58px;
+  }
+
   .sf-footer-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
+    gap: 8px 10px;
+    padding-bottom: 8px;
   }
 
   .sf-footer-brand {
     grid-column: 1 / -1;
     flex-direction: row;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding-bottom: 8px;
+    padding-bottom: 6px;
     border-bottom: 1px solid var(--sf-line);
   }
 
+  .sf-footer-brand .sf-brand-sub,
   .sf-footer-brand p {
     display: none;
+  }
+
+  .sf-footer-col > b {
+    font-size: 9.5px;
+    margin-bottom: 1px;
+  }
+
+  .sf-footer-col button,
+  .sf-footer-col a {
+    font-size: 11px;
+    line-height: 1.25;
+  }
+
+  .sf-footer-bottom {
+    margin-top: 6px;
+    font-size: 10px;
+    gap: 2px 8px;
   }
 }
 
@@ -10338,7 +10389,7 @@ button.sf-progress-step:hover {
   }
 
   .sf-footer {
-    padding-bottom: 28px;
+    padding-bottom: 16px;
   }
 }
 
