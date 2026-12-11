@@ -1046,9 +1046,9 @@
   max-height: 100%;
   object-fit: contain;
   object-position: center;
-  padding: 6px;
+  padding: 4px;
   display: block;
-  mix-blend-mode: multiply;
+  mix-blend-mode: normal;
   transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
 }
 
@@ -1058,11 +1058,7 @@
 }
 
 .sf-hero-slide.is-active .sf-hero-media:hover > img {
-  transform: scale(1.03);
-}
-
-.sf-hero-slide.is-active .sf-hero-media:hover > img.is-trimmed {
-  transform: scale(calc(var(--sf-img-scale, 1) * 1.03)) translate(var(--sf-img-tx, 0%), var(--sf-img-ty, 0%));
+  transform: scale(1.02);
 }
 
 .sf-hero-controls {
@@ -6328,12 +6324,12 @@ button.sf-progress-step:hover {
   }
 
   .sf-hero {
-    min-height: 102px;
+    min-height: 148px;
   }
 
   .sf-hero-slide {
     grid-template-columns: 50% 50%;
-    min-height: 102px;
+    min-height: 148px;
   }
 
   .sf-hero.has-controls .sf-hero-media-col {
@@ -6378,14 +6374,14 @@ button.sf-progress-step:hover {
   }
 
   .sf-hero-media {
-    min-height: 92px;
+    min-height: 126px;
     max-height: none;
     padding: 0;
   }
 
   .sf-hero-media > img {
     max-height: none;
-    padding: 5px;
+    padding: 4px;
   }
 
   .sf-hero-controls {
@@ -8963,7 +8959,7 @@ button.sf-progress-step:hover {
   }
 }
 
-/* Product media consistency: square 1:1 full-bleed card images eliminate blank side bars and match e-commerce photography. */
+/* Product media consistency: square 1:1 white cards with object-fit: contain display full products without trimming. */
 .sf-card-media,
 .sf-collection-card-media,
 .sf-collection-card-media.sf-card-thumb-btn {
@@ -8973,7 +8969,7 @@ button.sf-progress-step:hover {
   aspect-ratio: 1 / 1 !important;
   padding: 0 !important;
   overflow: hidden;
-  background: #F8FAFC;
+  background: #ffffff;
 }
 
 .sf-card-media > img,
@@ -8984,7 +8980,7 @@ button.sf-progress-step:hover {
   height: 100% !important;
   max-width: 100% !important;
   max-height: 100% !important;
-  object-fit: cover !important;
+  object-fit: contain !important;
   object-position: center;
   padding: 0 !important;
   mix-blend-mode: normal;
@@ -9140,12 +9136,12 @@ button.sf-progress-step:hover {
 
 @media (min-width: 768px) {
   .sf-shell[data-fullscreen='true'] .sf-hero {
-    --sf-hero-media-w: clamp(142px, 12.5vw, 180px);
-    min-height: clamp(120px, 10vw, 144px);
+    --sf-hero-media-w: 50%;
+    min-height: clamp(176px, 16vw, 224px);
   }
 
   .sf-shell[data-fullscreen='true'] .sf-hero-slide {
-    min-height: clamp(120px, 10vw, 144px);
+    min-height: clamp(176px, 16vw, 224px);
   }
 }
 
@@ -9456,7 +9452,7 @@ button.sf-progress-step:hover {
 /* Zero-Pill Unboxed Product Card Metadata & Crisp Contrast */
 .sf-shell .sf-card-media,
 .sf-shell .sf-collection-card-media {
-  background: var(--sf-media-bg);
+  background: #ffffff;
 }
 
 .sf-shell .sf-card-meta-inline {
@@ -9746,7 +9742,7 @@ button.sf-progress-step:hover {
   aspect-ratio: 1 / 1;
   border-radius: 12px;
   overflow: hidden;
-  background: var(--sf-media-bg);
+  background: #ffffff;
   border: 1px solid var(--sf-line);
 }
 
@@ -10343,12 +10339,12 @@ button.sf-progress-step:hover {
   }
 
   .sf-shell[data-fullscreen='true'] .sf-hero {
-    --sf-hero-media-w: clamp(142px, 12.5vw, 180px);
-    min-height: clamp(120px, 10vw, 144px);
+    --sf-hero-media-w: 50%;
+    min-height: clamp(176px, 16vw, 224px);
   }
 
   .sf-shell[data-fullscreen='true'] .sf-hero-slide {
-    min-height: clamp(120px, 10vw, 144px);
+    min-height: clamp(176px, 16vw, 224px);
   }
 }
 

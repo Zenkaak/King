@@ -323,9 +323,9 @@ export function StorefrontProductDetail({
               <StorefrontImage
                 src={images[imageIndex]}
                 alt={product.name}
-                preferredWidth={840}
-                responsiveWidths={[420, 640, 840, 1080]}
-                sizes="(max-width: 767px) 100vw, 560px"
+                preferredWidth={540}
+                responsiveWidths={[360, 540, 720, 960]}
+                sizes="(max-width: 767px) 84vw, 440px"
                 eager
               />
               <button

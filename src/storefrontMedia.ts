@@ -67,7 +67,7 @@ export function optimizeProductImageUrl(url: string, targetSize = 360): string {
       const safeSize = Math.max(120, Math.min(1200, Math.round(targetSize || 360)));
       parsed.pathname = parsed.pathname.replace(
         /\/unsafe\/(?:trim\/)?fit-in\/\d+x\d+\/(?:filters:[^/]+\/)?/i,
-        `/unsafe/trim/fit-in/${safeSize}x${safeSize}/`,
+        `/unsafe/fit-in/${safeSize}x${safeSize}/filters:fill(white)/`,
       );
       return parsed.toString();
     }
