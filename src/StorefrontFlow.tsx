@@ -2729,8 +2729,8 @@ export function StorefrontFlow({
                 <div className="sf-panel" id="checkout-delivery-panel">
                   <div className="sf-panel-head">
                     <div>
-                      <h2>Choose a store / pickup point</h2>
-                      <p>{pickupComplete && !pickupStationEditor ? 'Saved collection point' : 'Select a store location for your collection'}</p>
+                      <h2>Pickup location</h2>
+                      <p>{pickupComplete && !pickupStationEditor ? 'Saved collection point' : 'Choose your county and collection station'}</p>
                     </div>
                   </div>
                   {pickupComplete && !pickupStationEditor ? (
@@ -2755,42 +2755,6 @@ export function StorefrontFlow({
                     </div>
                   ) : (
                     <div className="sf-form-grid">
-                      <div className="sf-form-full" style={{ display: 'grid', gap: 8 }}>
-                        {[
-                          { name: `${shopName || 'Store'} Flagship`, address: '12 Market Street, CBD Centre', badge: 'Ready in 2 hours' },
-                          { name: `${shopName || 'Store'} Riverside`, address: '88 Quay Road, Riverside Mall', badge: 'Ready today' },
-                          { name: `${shopName || 'Store'} Northgate`, address: '5 Station Avenue, Northgate Centre', badge: 'Ready tomorrow' },
-                        ].map((store) => {
-                          const isSelected = pickupStation === store.name;
-                          return (
-                            <button
-                              type="button"
-                              key={store.name}
-                              className={`sf-choice-card ${isSelected ? 'active' : ''}`}
-                              onClick={() => {
-                                setDeliveryCounty('Nairobi');
-                                setPickupStation(store.name);
-                              }}
-                              style={{ textAlign: 'left', alignItems: 'flex-start', padding: 12 }}
-                            >
-                              <span className="sf-choice-icon" style={{ marginTop: 2 }}>
-                                <MapPin size={16} />
-                              </span>
-                              <span className="sf-choice-copy" style={{ flex: 1 }}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                                  <strong>{store.name}</strong>
-                                  <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 99, background: 'var(--sf-accent-soft)', color: 'var(--sf-accent)' }}>
-                                    {store.badge}
-                                  </span>
-                                </div>
-                                <small style={{ color: 'var(--sf-muted)', marginTop: 2, display: 'block' }}>{store.address}</small>
-                              </span>
-                              <span className="sf-choice-check">{isSelected ? <Check size={13} /> : ''}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-
                       <SearchableLocationSelect
                         label="County"
                         value={deliveryCounty}
@@ -2801,16 +2765,33 @@ export function StorefrontFlow({
                           setDeliverySubCounty('');
                         }}
                       />
+                      <SearchableLocationSelect
+                        label="Sub-county (optional)"
+                        value={deliverySubCounty}
+                        options={kenyanSubCounties[deliveryCounty] || []}
+                        placeholder={deliveryCounty ? 'Select sub-county' : 'Select a county first'}
+                        disabled={!deliveryCounty}
+                        onChange={setDeliverySubCounty}
+                      />
                       <label className="sf-field sf-form-full">
-                        Or custom pickup station / counter
+                        Pickup station / collection point
                         <span className="sf-input-icon-wrap">
                           <MapPin size={16} aria-hidden="true" />
                           <input
+                            required
                             value={pickupStation}
                             onChange={(e) => setPickupStation(e.target.value)}
-                            placeholder="e.g. Pick-up Mtaani CBD or custom counter"
+                            placeholder="e.g. Pick-up Mtaani CBD, G4S Westlands, or shop counter"
                           />
                         </span>
+                      </label>
+                      <label className="sf-field sf-form-full">
+                        Notes or nearby landmark <small>(optional)</small>
+                        <input
+                          value={deliveryDirections}
+                          onChange={(e) => setDeliveryDirections(e.target.value)}
+                          placeholder="Any collection instructions for the seller"
+                        />
                       </label>
                       {pickupComplete && (
                         <div className="sf-form-full" style={{ display: 'flex', justifyContent: 'flex-end' }}>
