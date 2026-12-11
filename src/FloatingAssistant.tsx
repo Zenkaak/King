@@ -365,7 +365,7 @@ export function FloatingAssistant() {
       const launcherRight = vw - rightEdge;
       const launcherLeft = launcherRight - expectedWidth;
       const obstacles = document.querySelectorAll<HTMLElement>(
-        '.sf-mobile-cartbar, .sf-checkout-footer-bar, .sf-cart-mobile-actions, .sf-collection-floating-bar, .sf-pdp-sticky-bar, .sf-app-bottom-nav'
+        '.sf-mobile-cartbar, .sf-checkout-footer-bar, .sf-cart-mobile-actions, .sf-collection-floating-bar, .sf-pdp-sticky-bar, .sf-app-bottom-nav, .sf-toast'
       );
       let requiredBottom = 0;
       for (const el of Array.from(obstacles)) {

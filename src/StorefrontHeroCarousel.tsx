@@ -103,7 +103,7 @@ export const StorefrontHeroCarousel = memo(function StorefrontHeroCarousel({
                       </button>
                       <button
                         type="button"
-                        className="sf-btn sf-btn-secondary"
+                        className="sf-btn sf-btn-secondary sf-hero-secondary-cta"
                         tabIndex={isCurrent ? 0 : -1}
                         onClick={onShopCollection}
                       >

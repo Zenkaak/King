@@ -101,6 +101,10 @@ export function StorefrontProductDetail({
   wishlistIds = [],
   onToggleSaved,
   onToggleWishlist,
+  deliveryHomeFee,
+  deliveryPickupFee,
+  cashOnDeliveryEnabled = false,
+  cashOnPickupEnabled = false,
 }: {
   product: LiveProduct;
   products: LiveProduct[];
@@ -117,6 +121,10 @@ export function StorefrontProductDetail({
   wishlistIds?: string[];
   onToggleSaved: () => void;
   onToggleWishlist?: (productId: string) => void;
+  deliveryHomeFee?: number;
+  deliveryPickupFee?: number;
+  cashOnDeliveryEnabled?: boolean;
+  cashOnPickupEnabled?: boolean;
 }) {
   const [imageIndex, setImageIndex] = useState(0);
   const [summary, setSummary] = useState({ average: 0, count: 0 });
@@ -512,6 +520,46 @@ export function StorefrontProductDetail({
                   {maxAdd === 0 ? 'Out of stock' : addedFeedback ? 'Added to cart' : 'Add to Cart'}
                 </button>
               </div>
+
+              {(() => {
+                const hasHomeFee = typeof deliveryHomeFee === 'number' && Number.isFinite(deliveryHomeFee);
+                const hasPickupFee = typeof deliveryPickupFee === 'number' && Number.isFinite(deliveryPickupFee);
+                const deliveryParts: string[] = [];
+                if (hasHomeFee) {
+                  deliveryParts.push(
+                    deliveryHomeFee <= 0
+                      ? 'Free doorstep delivery'
+                      : `Doorstep delivery KES ${Math.round(deliveryHomeFee).toLocaleString('en-KE')}`
+                  );
+                }
+                if (hasPickupFee) {
+                  deliveryParts.push(
+                    deliveryPickupFee <= 0
+                      ? 'Free shop pickup'
+                      : `Pickup KES ${Math.round(deliveryPickupFee).toLocaleString('en-KE')}`
+                  );
+                }
+                const deliverySummary = deliveryParts.length
+                  ? deliveryParts.join(' · ')
+                  : 'Nationwide Kenya delivery & shop pickup';
+
+                const paymentParts = ['M-PESA', 'Card'];
+                if (cashOnDeliveryEnabled) paymentParts.push('Pay on delivery');
+                else if (cashOnPickupEnabled) paymentParts.push('Pay on pickup');
+
+                return (
+                  <div className="sf-pdp-trust-strip" aria-label="Delivery and payment options">
+                    <div className="sf-pdp-trust-item">
+                      <Truck size={15} aria-hidden="true" />
+                      <span>{deliverySummary}</span>
+                    </div>
+                    <div className="sf-pdp-trust-item">
+                      <ShieldCheck size={15} aria-hidden="true" />
+                      <span>{paymentParts.join(' · ')}</span>
+                    </div>
+                  </div>
+                );
+              })()}
             </section>
 
             {quickSpecs.length > 0 && (

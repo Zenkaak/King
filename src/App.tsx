@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, ArrowUpDown, Baby, Bell, Briefcase, Building2, Car, Check, ChevronDown, ChevronRight, Download, Dumbbell, Flag, Gamepad2, Heart, HelpCircle, Home, Laptop, LogOut, MapPin, Maximize2, Menu, MessageCircle, Minimize2, Package, PawPrint, Plus, Refrigerator, Search, ShieldCheck, Shirt, ShoppingBag, ShoppingCart, SlidersHorizontal, Smartphone, Sofa, Sparkles, Sprout, Star, Store, TicketPercent, Tv, UserCheck, UserRound, Wrench, X } from 'lucide-react';
+import { ArrowRight, ArrowUpDown, Baby, Bell, Briefcase, Building2, Car, Check, ChevronDown, ChevronRight, Clock, Download, Dumbbell, Flag, Gamepad2, Heart, HelpCircle, Home, Laptop, LogOut, MapPin, Maximize2, Menu, MessageCircle, Minimize2, Minus, Package, PawPrint, Plus, Refrigerator, Search, ShieldCheck, Shirt, ShoppingBag, ShoppingCart, SlidersHorizontal, Smartphone, Sofa, Sparkles, Sprout, Star, Store, Tag, TicketPercent, Trash2, Tv, UserCheck, UserRound, Wrench, X } from 'lucide-react';
 import { storefrontCategories } from './storefrontCatalog';
 import { type LiveProduct } from './storefrontMedia';
 import { StorefrontImage } from './StorefrontImage';
@@ -102,18 +102,44 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
  const hydratedProductIdsRef=useRef<Set<string>>(new Set());
 
  useEffect(()=>{if(!notFound)return;const previousTitle=document.title;const robots=document.head.querySelector('meta[name="robots"]') as HTMLMetaElement|null;const previousRobots=robots?.content||'';const meta=robots||document.createElement('meta');meta.name='robots';meta.content='noindex,nofollow';if(!robots)document.head.appendChild(meta);const canonical=document.head.querySelector('link[rel="canonical"]') as HTMLLinkElement|null;const previousCanonical=canonical?.href||'';canonical?.remove();document.title='Shop not found | KINGSLEY COLLECTION';return()=>{document.title=previousTitle;if(previousRobots){meta.content=previousRobots}else{meta.remove()}if(previousCanonical){const restored=document.createElement('link');restored.rel='canonical';restored.href=previousCanonical;document.head.appendChild(restored)}}},[notFound]);
+  const [cartDrawerOpen,setCartDrawerOpen]=useState(false),[cartToast,setCartToast]=useState<{key:number;title:string;qty:number}|null>(null);
+  const cartToastTimerRef=useRef<number>(0);
+  const [searchDropdownOpen,setSearchDropdownOpen]=useState(false);
+  const [recentSearches,setRecentSearches]=useState<string[]>(()=>{try{const raw=JSON.parse(localStorage.getItem('dasnet-recent-searches-'+initialCartScope)||'[]');return Array.isArray(raw)?raw.filter((v:any)=>typeof v==='string'&&v.trim()).slice(0,5):[];}catch{return[];}});
+  const searchWrapRef=useRef<HTMLDivElement|null>(null);
+  const searchInputRef=useRef<HTMLInputElement|null>(null);
+  useEffect(()=>()=>{if(cartToastTimerRef.current)window.clearTimeout(cartToastTimerRef.current);},[]);
   useEffect(()=>{
-    if(!mobileSidebarOpen&&!desktopSidebarOpen&&!buyerMobileNavOpen)return;
-    const closeOnEscape=(event:KeyboardEvent)=>{if(event.key==='Escape'){setMobileSidebarOpen(false);setDesktopSidebarOpen(false);setBuyerMobileNavOpen(false);}};
+    if(!mobileSidebarOpen&&!desktopSidebarOpen&&!buyerMobileNavOpen&&!cartDrawerOpen&&!searchDropdownOpen)return;
+    const closeOnEscape=(event:KeyboardEvent)=>{
+      if(event.key==='Escape'){
+        setMobileSidebarOpen(false);
+        setDesktopSidebarOpen(false);
+        setBuyerMobileNavOpen(false);
+        setCartDrawerOpen(false);
+        setSearchDropdownOpen(false);
+      }
+    };
     document.addEventListener('keydown',closeOnEscape);
     return()=>document.removeEventListener('keydown',closeOnEscape);
-  },[mobileSidebarOpen,desktopSidebarOpen,buyerMobileNavOpen]);
+  },[mobileSidebarOpen,desktopSidebarOpen,buyerMobileNavOpen,cartDrawerOpen,searchDropdownOpen]);
+  useEffect(()=>{
+    if(!searchDropdownOpen)return;
+    const onPointerDown=(event:MouseEvent|TouchEvent)=>{
+      if(searchWrapRef.current&&!searchWrapRef.current.contains(event.target as Node)){
+        setSearchDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown',onPointerDown);
+    document.addEventListener('touchstart',onPointerDown,{passive:true});
+    return()=>{
+      document.removeEventListener('mousedown',onPointerDown);
+      document.removeEventListener('touchstart',onPointerDown);
+    };
+  },[searchDropdownOpen]);
   const isStandaloneApp=useIsStandaloneApp();
   const [isFullscreen,setIsFullscreen]=useState(true);
   const effectiveFullscreen=isStandaloneApp||isFullscreen;
-  const searchInputRef=useRef<HTMLInputElement|null>(null);
-  const pendingSearchFocusRef=useRef(false);
-  const [searchFocused,setSearchFocused]=useState(false);
   useEffect(()=>{
     const syncFullscreen=()=>{
       if(isStandaloneApp){
@@ -292,7 +318,40 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
  const isHostScoped=isHostScopedDomain();
  const storeBasePath=isHostScoped?'':`/${slug}`;
  const buyerPath=(page:string)=>page==='store'?(storeBasePath||'/'):`${storeBasePath}/${page}`||`/${page}`;
- function navigateBuyerPage(page:string,preserveFilters=false){setQuickViewProduct(null);if(page==='reports'||page==='report-shop')page='my-reports';if(['recently-viewed','followed-shops','notification-settings','public-profile','newsletter'].includes(page))page='account';if((['account','profile','orders','order-detail','order-tracking','inbox','wishlist','recently-viewed','address-book','address-book/edit','vouchers','reviews','notifications','my-reports','followed-shops','newsletter','notification-settings','public-profile','account-management','close-account'].includes(page)||page.startsWith('orders/')||page.startsWith('my-reports/'))&&!buyerCustomer){updateBuyerReturnPage(page);page='buyer-login'}if((page==='checkout/delivery'||page==='checkout/payment'||page==='checkout/review')&&!buyerCustomer){updateBuyerReturnPage(page);page='buyer-login'}if(page==='store'&&!preserveFilters){setFilter('All products');setSearch('');setPriceBand('all');setInStockOnly(false);setExpandedCategory('');setSelectedProduct(null)}setCollectionSheet(null);setBuyerPage(page);if(page!=='product-detail')setSelectedProduct(null);setMobileSidebarOpen(false);setDesktopSidebarOpen(false);setBuyerMobileNavOpen(false);setBuyerNotificationsOpen(false);const nextPath=buyerPath(page);if(window.location.pathname!==nextPath)window.history.pushState({buyerPage:page},'',nextPath);if((page==='cart'||page.startsWith('checkout/'))&&buyerCustomerRef.current?.phone&&buyerAuthCheckedRef.current&&slugRef.current&&cartSyncPendingCountRef.current===0){void hydrateServerCart(slugRef.current);}window.scrollTo({top:0,behavior:'instant' as ScrollBehavior})}
+ function showCartToast(productName:string,qty=1){
+  const label=cleanProductTitle(productName,{maxLength:42})||'Item';
+  if(cartToastTimerRef.current)window.clearTimeout(cartToastTimerRef.current);
+  setCartToast({key:Date.now(),title:label,qty});
+  cartToastTimerRef.current=window.setTimeout(()=>setCartToast(null),3200);
+ }
+ function saveRecentSearch(term:string){
+  const clean=term.trim();
+  if(clean.length<2)return;
+  setRecentSearches(current=>{
+   const next=[clean,...current.filter(item=>item.toLocaleLowerCase()!==clean.toLocaleLowerCase())].slice(0,5);
+   try{localStorage.setItem('dasnet-recent-searches-'+cartScopeRef.current,JSON.stringify(next));}catch{}
+   return next;
+  });
+ }
+ function clearRecentSearches(){
+  setRecentSearches([]);
+  try{localStorage.removeItem('dasnet-recent-searches-'+cartScopeRef.current);}catch{}
+ }
+ function commitSearch(term?:string){
+  const activeTerm=(term!==undefined?term:search).trim();
+  if(term!==undefined)setSearch(term);
+  if(activeTerm)saveRecentSearch(activeTerm);
+  setSearchDropdownOpen(false);
+  searchInputRef.current?.blur();
+  if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
+  if(buyerPage==='store'){
+   window.setTimeout(()=>document.getElementById('market-products-grid')?.scrollIntoView({behavior:'smooth',block:'start'}),60);
+  }else if(!buyerPage.startsWith('collection/')){
+   setFilter('All products');
+   navigateBuyerPage('collection/all-products',true);
+  }
+ }
+ function navigateBuyerPage(page:string,preserveFilters=false){setQuickViewProduct(null);setCartDrawerOpen(false);setSearchDropdownOpen(false);if(page==='reports'||page==='report-shop')page='my-reports';if(['recently-viewed','followed-shops','notification-settings','public-profile','newsletter'].includes(page))page='account';if((['account','profile','orders','order-detail','order-tracking','inbox','wishlist','recently-viewed','address-book','address-book/edit','vouchers','reviews','notifications','my-reports','followed-shops','newsletter','notification-settings','public-profile','account-management','close-account'].includes(page)||page.startsWith('orders/')||page.startsWith('my-reports/'))&&!buyerCustomer){updateBuyerReturnPage(page);page='buyer-login'}if((page==='checkout/delivery'||page==='checkout/payment'||page==='checkout/review')&&!buyerCustomer){updateBuyerReturnPage(page);page='buyer-login'}if(page==='store'&&!preserveFilters){setFilter('All products');setSearch('');setPriceBand('all');setInStockOnly(false);setExpandedCategory('');setSelectedProduct(null)}setCollectionSheet(null);setBuyerPage(page);if(page!=='product-detail')setSelectedProduct(null);setMobileSidebarOpen(false);setDesktopSidebarOpen(false);setBuyerMobileNavOpen(false);setBuyerNotificationsOpen(false);const nextPath=buyerPath(page);if(window.location.pathname!==nextPath)window.history.pushState({buyerPage:page},'',nextPath);if((page==='cart'||page.startsWith('checkout/'))&&buyerCustomerRef.current?.phone&&buyerAuthCheckedRef.current&&slugRef.current&&cartSyncPendingCountRef.current===0){void hydrateServerCart(slugRef.current);}window.scrollTo({top:0,behavior:'instant' as ScrollBehavior})}
  useEffect(()=>{
   const openAssistantCheckout=()=>navigateBuyerPage('cart');
   const openAssistantSignIn=()=>navigateBuyerPage('buyer-login');
@@ -603,6 +662,8 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
 
  const addSingleToCart=(productId:string,stockQuantity:number|null)=>{
   updateCart(c=>({...c,[productId]:Math.min(99,stockQuantity??99,(c[productId]||0)+1)}));
+  const matched=productsRef.current.find(item=>item.id===productId);
+  showCartToast(matched?.name||'Item',1);
  };
 
  const renderProductCard=(p:LiveProduct,tag?:string,eager=false)=>{
@@ -777,15 +838,123 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
       </a>
      </div>
      {!compact&&(
-      <form className={'sf-search-form'+(buyerPage.startsWith('collection/')?' is-pill-search':'')} onSubmit={e=>{e.preventDefault();if(document.activeElement instanceof HTMLElement)document.activeElement.blur();if(buyerPage==='store'){window.setTimeout(()=>document.getElementById('market-products-grid')?.scrollIntoView({behavior:'smooth',block:'start'}),60);}else if(!buyerPage.startsWith('collection/')){setFilter('All products');navigateBuyerPage('collection/all-products',true);}}}>
-       <button type="submit" className="sf-search-submit" aria-label="Search products"><Search size={18}/></button>
-       <input ref={searchInputRef} type="search" enterKeyHint="search" aria-label="Search products" value={search} onFocus={()=>setSearchFocused(true)} onBlur={()=>setSearchFocused(false)} onChange={e=>setSearch(e.target.value)} placeholder="Search products, categories and brands"/>
-       {search.trim()&&(
-        <button type="button" className="sf-search-clear" aria-label="Clear search" onClick={()=>setSearch('')}>
-         <X size={16}/>
-        </button>
-       )}
-      </form>
+      <div className="sf-search-wrap" ref={searchWrapRef}>
+       <form className={'sf-search-form'+(buyerPage.startsWith('collection/')?' is-pill-search':'')} onSubmit={e=>{e.preventDefault();commitSearch();}}>
+        <button type="submit" className="sf-search-submit" aria-label="Search products"><Search size={18}/></button>
+        <input
+         ref={searchInputRef}
+         type="search"
+         enterKeyHint="search"
+         aria-label="Search products"
+         aria-expanded={searchDropdownOpen}
+         aria-controls="sf-search-suggestions"
+         value={search}
+         onFocus={()=>setSearchDropdownOpen(true)}
+         onChange={e=>{setSearch(e.target.value);setSearchDropdownOpen(true);}}
+         onKeyDown={e=>{if(e.key==='Escape'){setSearchDropdownOpen(false);e.currentTarget.blur();}}}
+         placeholder="Search products, categories and brands"
+        />
+        {search.trim()&&(
+         <button type="button" className="sf-search-clear" aria-label="Clear search" onClick={()=>{setSearch('');searchInputRef.current?.focus();setSearchDropdownOpen(true);}}>
+          <X size={16}/>
+         </button>
+        )}
+       </form>
+       {searchDropdownOpen&&(()=>{
+        const q=search.trim();
+        const ql=q.toLocaleLowerCase();
+        const catMatches:Array<{label:string;group?:string}>=[];
+        if(ql){
+         const seen=new Set<string>();
+         for(const group of storefrontCategories){
+          if(group.name.toLocaleLowerCase().includes(ql)&&!seen.has(group.name)){
+           seen.add(group.name);
+           catMatches.push({label:group.name});
+          }
+          for(const sub of group.subcategories){
+           if(!sub.startsWith('All ')&&sub.toLocaleLowerCase().includes(ql)&&!seen.has(sub)){
+            seen.add(sub);
+            catMatches.push({label:sub,group:group.name});
+           }
+          }
+         }
+        }
+        const topCats=catMatches.slice(0,3);
+        const topProducts=ql?products.filter(p=>matchesSearchTokens(p,ql)).slice(0,4):[];
+        const showRecent=!ql&&recentSearches.length>0;
+        const showLive=Boolean(ql);
+        if(!showRecent&&!showLive)return null;
+        return (
+         <div id="sf-search-suggestions" className="sf-search-dropdown" role="region" aria-label="Search suggestions">
+          {showRecent&&(
+           <div className="sf-search-section">
+            <div className="sf-search-section-head">
+             <span>Recent searches</span>
+             <button type="button" className="sf-search-clear-recent" onClick={clearRecentSearches}>Clear</button>
+            </div>
+            {recentSearches.map(term=>(
+             <button type="button" key={term} className="sf-search-row" onClick={()=>commitSearch(term)}>
+              <Clock size={14} className="sf-search-row-icon" aria-hidden="true"/>
+              <span className="sf-search-row-text">{term}</span>
+             </button>
+            ))}
+           </div>
+          )}
+          {showLive&&(
+           <>
+            {topCats.length>0&&(
+             <div className="sf-search-section">
+              <div className="sf-search-section-head"><span>Categories</span></div>
+              {topCats.map(cat=>(
+               <button
+                type="button"
+                key={cat.label}
+                className="sf-search-row"
+                onClick={()=>{setSearchDropdownOpen(false);selectStoreCategory(cat.label);}}
+               >
+                <Tag size={14} className="sf-search-row-icon" aria-hidden="true"/>
+                <span className="sf-search-row-text">
+                 <strong>{cat.label}</strong>
+                 {cat.group&&<small>in {cat.group}</small>}
+                </span>
+               </button>
+              ))}
+             </div>
+            )}
+            <div className="sf-search-section">
+             <div className="sf-search-section-head"><span>Products</span></div>
+             {topProducts.length>0?(
+              topProducts.map(item=>(
+               <button
+                type="button"
+                key={item.id}
+                className="sf-search-product-row"
+                onClick={()=>{saveRecentSearch(q);setSearchDropdownOpen(false);openProduct(item);}}
+               >
+                <span className="sf-search-product-thumb">
+                 <StorefrontImage src={item.images?.[0]||item.imageUrl} alt={item.name} preferredWidth={96} responsiveWidths={[96]} sizes="42px"/>
+                </span>
+                <span className="sf-search-product-info">
+                 <strong>{cleanProductTitle(item.name,{brand:item.brand,category:item.category,maxLength:58})}</strong>
+                 <small>{item.category||'Product'}</small>
+                </span>
+                <span className="sf-search-product-price sf-num">KES {Number(item.price||0).toLocaleString('en-KE')}</span>
+               </button>
+              ))
+             ):(
+              <div className="sf-search-empty">Searching catalogue for “{q}”…</div>
+             )}
+            </div>
+            <button type="button" className="sf-search-all-btn" onClick={()=>commitSearch(q)}>
+             <span>View all results for “{q}”</span>
+             <ArrowRight size={14}/>
+            </button>
+           </>
+          )}
+         </div>
+        );
+       })()}
+      </div>
      )}
      <div className="sf-header-actions">
       {!isStandaloneApp&&(
@@ -796,7 +965,7 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
       <button type="button" className="sf-header-action" onClick={()=>{setBuyerReturnPage('account');navigateBuyerPage(buyerCustomer?'account':'buyer-login')}} aria-label={buyerCustomer?'My account':'Account'} title={buyerCustomer?'My account':'Sign in'}>
        {buyerCustomer?<UserCheck size={22}/>:<UserRound size={22}/>}
       </button>
-      <button type="button" className="sf-header-action sf-header-cart" onClick={()=>navigateBuyerPage('cart')} aria-label="Shopping cart" title="Shopping cart">
+      <button type="button" className="sf-header-action sf-header-cart" onClick={()=>setCartDrawerOpen(true)} aria-label="Shopping cart" aria-expanded={cartDrawerOpen} title="Shopping cart">
        <span className="sf-cart-icon-wrap">
         <ShoppingCart size={22}/>
         {totalCartUnits>0&&<span className="sf-cart-count">{totalCartUnits}</span>}
@@ -985,32 +1154,34 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
  const totalMatchingCount=Math.max(homeCatalogueList.length,catalogueTotal);
  const totalCollectionCount=collectionKey==='featured-products'?collectionSorted.length:Math.max(collectionSorted.length,catalogueTotal);
 
- useEffect(()=>{
-  if(!pendingSearchFocusRef.current)return;
-  if(buyerPage==='store'||buyerPage.startsWith('collection/')){
-   const raf=window.requestAnimationFrame(()=>{
-    searchInputRef.current?.focus();
-    pendingSearchFocusRef.current=false;
-   });
-   return()=>window.cancelAnimationFrame(raf);
-  }
- },[buyerPage]);
+  const cartDrawerItems=useMemo(()=>{
+   const byId=new Map(products.map(p=>[p.id,p]));
+   return Object.entries(cart)
+    .filter(([,q])=>q>0)
+    .map(([id,quantity])=>{
+     const product=byId.get(id);
+     return {
+      id,
+      quantity,
+      product,
+      name:product?cleanProductTitle(product.name,{brand:product.brand,category:product.category,maxLength:56}):'Cart item',
+      price:Number(product?.price||0),
+      image:product?.images?.[0]||product?.imageUrl||'',
+      stock:product?.stockQuantity??99,
+     };
+    });
+  },[cart,products]);
 
- const focusAppSearch=()=>{
-  if((buyerPage==='store'||buyerPage.startsWith('collection/'))&&searchInputRef.current){
+  const showAppBottomNav=isStandaloneApp&&!isCheckoutFlowRoute&&buyerPage!=='product-detail';
+  const focusAppSearch=()=>{
+   if(buyerPage!=='store'&&!buyerPage.startsWith('collection/')){
+    navigateBuyerPage('store',true);
+    window.setTimeout(()=>{searchInputRef.current?.focus();setSearchDropdownOpen(true);},90);
+    return;
+   }
    window.scrollTo({top:0,behavior:'smooth'});
-   window.setTimeout(()=>searchInputRef.current?.focus(),120);
-   return;
-  }
-  pendingSearchFocusRef.current=true;
-  navigateBuyerPage('collection/all-products',true);
- };
-
- const showAppBottomNav=isStandaloneApp&&!isCheckoutFlowRoute&&buyerPage!=='product-detail';
- const isSearchTabActive=buyerPage.startsWith('collection/')||searchFocused||Boolean(search.trim());
- const isHomeTabActive=buyerPage==='store'&&!isSearchTabActive;
- const isCartTabActive=buyerPage==='cart';
- const isAccountTabActive=isBuyerAccountRoute;
+   window.setTimeout(()=>{searchInputRef.current?.focus();setSearchDropdownOpen(true);},60);
+  };
 
  return (
   <main className="sf-shell" data-store-theme="marketplace" data-sf-theme={buyerTheme} data-fullscreen={effectiveFullscreen?'true':undefined} data-standalone-app={isStandaloneApp?'true':undefined} style={{'--store-accent':(!shop?.theme||['#7c3aed','#e47a13','#c85a17'].includes(shop.theme.toLowerCase()))?'#0068B5':shop.theme} as any}>
@@ -1041,7 +1212,7 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
         <Bell size={18}/>
         {unreadNotifs&&<i className="sf-notif-badge"/>}
        </button>
-       <button type="button" className="sf-header-action sf-header-cart sf-account-cart-btn" aria-label="Shopping cart" onClick={()=>navigateBuyerPage('cart')}>
+       <button type="button" className="sf-header-action sf-header-cart sf-account-cart-btn" aria-label="Shopping cart" aria-expanded={cartDrawerOpen} onClick={()=>setCartDrawerOpen(true)}>
         <span className="sf-cart-icon-wrap">
          <ShoppingCart size={18}/>
          {totalCartUnits>0&&<span className="sf-cart-count">{totalCartUnits}</span>}
@@ -1188,8 +1359,8 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
         <strong>{totalCartUnits} item{totalCartUnits===1?'':'s'} in cart</strong>
         <small>KES {total.toLocaleString('en-KE')}</small>
        </div>
-       <button type="button" className="sf-btn sf-btn-accent" style={{minHeight:36,padding:'0 14px',fontSize:13}} onClick={()=>navigateBuyerPage('cart')}>
-        Go to cart <ArrowRight size={15}/>
+       <button type="button" className="sf-btn sf-btn-accent" style={{minHeight:38,padding:'0 14px',fontSize:13}} onClick={()=>setCartDrawerOpen(true)}>
+        View bag <ArrowRight size={15}/>
        </button>
       </div>
      )}
@@ -1399,10 +1570,17 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
         cartQuantity={cart[selectedProduct.id]||0}
         saved={wishlistIds.includes(selectedProduct.id)}
         wishlistIds={wishlistIds}
+        deliveryHomeFee={shop?.deliveryHomeFee}
+        deliveryPickupFee={shop?.deliveryPickupFee}
+        cashOnDeliveryEnabled={shop?.cashOnDeliveryEnabled===true}
+        cashOnPickupEnabled={shop?.cashOnPickupEnabled===true}
         onToggleSaved={()=>toggleWishlist(selectedProduct.id)}
         onToggleWishlist={toggleWishlist}
         onBack={closeProduct}
-        onAdd={(quantity)=>updateCart(c=>({...c,[selectedProduct.id]:Math.min(99,selectedProduct.stockQuantity??99,(c[selectedProduct.id]||0)+quantity)}))}
+        onAdd={(quantity)=>{
+         updateCart(c=>({...c,[selectedProduct.id]:Math.min(99,selectedProduct.stockQuantity??99,(c[selectedProduct.id]||0)+quantity)}));
+         showCartToast(selectedProduct.name,quantity);
+        }}
         onBuyNow={(quantity)=>{
          updateCart(c=>({...c,[selectedProduct.id]:Math.min(99,selectedProduct.stockQuantity??99,(c[selectedProduct.id]||0)+quantity)}));
          navigateBuyerPage('checkout/delivery');
@@ -1458,60 +1636,213 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
       onClose={()=>setQuickViewProduct(null)}
       onAdd={(quantity)=>{
        updateCart(c=>({...c,[quickViewProduct.id]:Math.min(99,quickViewProduct.stockQuantity??99,(c[quickViewProduct.id]||0)+quantity)}));
+       showCartToast(quickViewProduct.name,quantity);
       }}
       onToggleSaved={()=>{toggleWishlist(quickViewProduct.id);}}
       onOpenFullDetails={(product)=>openProduct(product)}
      />
     </Suspense>
    )}
+   {cartDrawerOpen&&<button type="button" className="sf-scrim sf-cart-drawer-scrim" aria-label="Close shopping bag" onClick={()=>setCartDrawerOpen(false)}/>}
+   <aside className={'sf-cart-drawer'+(cartDrawerOpen?' is-open':'')} role="dialog" aria-modal="true" aria-label="Shopping bag" aria-hidden={!cartDrawerOpen}>
+    <div className="sf-cart-drawer-head">
+     <div>
+      <strong>Shopping bag</strong>
+      <small className="sf-num">{totalCartUnits} item{totalCartUnits===1?'':'s'}</small>
+     </div>
+     <button type="button" className="sf-icon-btn" aria-label="Close shopping bag" onClick={()=>setCartDrawerOpen(false)}>
+      <X size={18}/>
+     </button>
+    </div>
+    <div className="sf-cart-drawer-body">
+     {cartDrawerItems.length===0?(
+      <div className="sf-cart-drawer-empty">
+       <span className="sf-cart-drawer-empty-icon"><ShoppingBag size={26} strokeWidth={1.6}/></span>
+       <strong>Your bag is empty</strong>
+       <p>Tap + on any product card to add items quickly.</p>
+       <button type="button" className="sf-btn sf-btn-primary" onClick={()=>{setCartDrawerOpen(false);if(buyerPage!=='store')navigateBuyerPage('store');}}>
+        Browse products
+       </button>
+      </div>
+     ):(
+      <ul className="sf-cart-drawer-list">
+       {cartDrawerItems.map(item=>(
+        <li className="sf-cart-drawer-item" key={item.id}>
+         <button
+          type="button"
+          className="sf-cart-drawer-thumb"
+          aria-label={`View ${item.name}`}
+          onClick={()=>{
+           if(item.product){
+            setCartDrawerOpen(false);
+            openProduct(item.product);
+           }
+          }}
+         >
+          <StorefrontImage src={item.image} alt={item.name} preferredWidth={140} responsiveWidths={[120,180]} sizes="64px"/>
+         </button>
+         <div className="sf-cart-drawer-info">
+          <button
+           type="button"
+           className="sf-cart-drawer-title"
+           onClick={()=>{
+            if(item.product){
+             setCartDrawerOpen(false);
+             openProduct(item.product);
+            }
+           }}
+          >
+           {item.name}
+          </button>
+          <div className="sf-cart-drawer-price sf-num">
+           KES {(item.price*item.quantity).toLocaleString('en-KE')}
+           {item.quantity>1&&<small> ({item.price.toLocaleString('en-KE')} each)</small>}
+          </div>
+          <div className="sf-cart-drawer-controls">
+           <div className="sf-cart-drawer-stepper">
+            <button
+             type="button"
+             aria-label={item.quantity<=1?`Remove ${item.name}`:`Decrease quantity of ${item.name}`}
+             onClick={()=>{
+              updateCart(c=>{
+               const nextQty=(c[item.id]||0)-1;
+               if(nextQty<=0){
+                const copy={...c};
+                delete copy[item.id];
+                return copy;
+               }
+               return {...c,[item.id]:nextQty};
+              });
+             }}
+            >
+             {item.quantity<=1?<Trash2 size={13}/>:<Minus size={13}/>}
+            </button>
+            <span className="sf-num">{item.quantity}</span>
+            <button
+             type="button"
+             aria-label={`Increase quantity of ${item.name}`}
+             disabled={item.quantity>=Math.min(99,item.stock??99)}
+             onClick={()=>updateCart(c=>({...c,[item.id]:Math.min(99,item.stock??99,(c[item.id]||0)+1)}))}
+            >
+             <Plus size={13}/>
+            </button>
+           </div>
+           <button
+            type="button"
+            className="sf-cart-drawer-remove"
+            aria-label={`Remove ${item.name}`}
+            onClick={()=>updateCart(c=>{const copy={...c};delete copy[item.id];return copy;})}
+           >
+            Remove
+           </button>
+          </div>
+         </div>
+        </li>
+       ))}
+      </ul>
+     )}
+    </div>
+    {cartDrawerItems.length>0&&(
+     <div className="sf-cart-drawer-foot">
+      <div className="sf-cart-drawer-subtotal">
+       <span>Subtotal</span>
+       <strong className="sf-num">KES {total.toLocaleString('en-KE')}</strong>
+      </div>
+      <p className="sf-cart-drawer-note">Delivery fee calculated at checkout</p>
+      <button
+       type="button"
+       className="sf-btn sf-btn-accent sf-cart-drawer-checkout"
+       onClick={()=>{
+        setCartDrawerOpen(false);
+        navigateBuyerPage('checkout/delivery');
+       }}
+      >
+       Checkout <ArrowRight size={16}/>
+      </button>
+      <div className="sf-cart-drawer-links">
+       <button type="button" onClick={()=>{setCartDrawerOpen(false);navigateBuyerPage('cart');}}>
+        View full cart
+       </button>
+       <button type="button" onClick={()=>setCartDrawerOpen(false)}>
+        Continue shopping
+       </button>
+      </div>
+     </div>
+    )}
+   </aside>
+   {cartToast&&(
+    <div className={'sf-toast'+(showAppBottomNav?' has-app-nav':'')} key={cartToast.key} role="status" aria-live="polite">
+     <Check size={15} className="sf-toast-icon" aria-hidden="true"/>
+     <span className="sf-toast-text">Added to bag · <strong>{cartToast.title}</strong></span>
+     <button type="button" className="sf-toast-action" onClick={()=>{setCartToast(null);setCartDrawerOpen(true);}}>
+      View
+     </button>
+    </div>
+   )}
    {showAppBottomNav&&(
-    <nav className={'sf-app-bottom-nav'+(buyerPage==='cart'&&totalCartUnits>0?' has-mobile-cart-cta':'')} aria-label="App navigation">
+    <nav
+     className={'sf-app-bottom-nav'+(buyerPage==='cart'&&totalCartUnits>0?' has-mobile-cart-cta':'')}
+     aria-label="App navigation"
+    >
      <button
       type="button"
-      className={'sf-app-bottom-nav-item'+(isHomeTabActive?' is-active':'')}
+      className={'sf-app-nav-item'+((buyerPage==='store'||buyerPage.startsWith('collection/'))&&!searchDropdownOpen&&!cartDrawerOpen?' is-active':'')}
       aria-label="Home"
-      aria-current={isHomeTabActive?'page':undefined}
+      aria-current={(buyerPage==='store'||buyerPage.startsWith('collection/'))&&!searchDropdownOpen&&!cartDrawerOpen?'page':undefined}
       onClick={()=>{
+       setCartDrawerOpen(false);
+       setSearchDropdownOpen(false);
        if(buyerPage==='store'){
-        setSearch('');
-        setFilter('All products');
         window.scrollTo({top:0,behavior:'smooth'});
        }else{
         navigateBuyerPage('store');
        }
       }}
      >
-      <Home size={20} strokeWidth={isHomeTabActive?2.15:1.8}/>
+      <Home size={20} strokeWidth={2}/>
      </button>
      <button
       type="button"
-      className={'sf-app-bottom-nav-item'+(isSearchTabActive?' is-active':'')}
-      aria-label="Search"
-      aria-current={isSearchTabActive?'page':undefined}
-      onClick={focusAppSearch}
+      className={'sf-app-nav-item'+(searchDropdownOpen?' is-active':'')}
+      aria-label="Search products"
+      onClick={()=>{
+       setCartDrawerOpen(false);
+       focusAppSearch();
+      }}
      >
-      <Search size={20} strokeWidth={isSearchTabActive?2.15:1.8}/>
+      <Search size={20} strokeWidth={2}/>
      </button>
      <button
       type="button"
-      className={'sf-app-bottom-nav-item'+(isCartTabActive?' is-active':'')}
+      className={'sf-app-nav-item'+(cartDrawerOpen||buyerPage==='cart'?' is-active':'')}
       aria-label={totalCartUnits>0?`Shopping bag (${totalCartUnits} items)`:'Shopping bag'}
-      aria-current={isCartTabActive?'page':undefined}
-      onClick={()=>navigateBuyerPage('cart')}
+      aria-expanded={cartDrawerOpen}
+      onClick={()=>{
+       setSearchDropdownOpen(false);
+       if(buyerPage==='cart'){
+        window.scrollTo({top:0,behavior:'smooth'});
+       }else{
+        setCartDrawerOpen(true);
+       }
+      }}
      >
-      <span className="sf-app-bottom-nav-icon">
-       <ShoppingBag size={20} strokeWidth={isCartTabActive?2.15:1.8}/>
-       {totalCartUnits>0&&<span className="sf-app-bottom-nav-badge sf-num">{totalCartUnits>99?'99+':totalCartUnits}</span>}
+      <span className="sf-app-nav-icon-wrap">
+       <ShoppingBag size={20} strokeWidth={2}/>
+       {totalCartUnits>0&&<span className="sf-app-nav-badge sf-num">{totalCartUnits>99?'99+':totalCartUnits}</span>}
       </span>
      </button>
      <button
       type="button"
-      className={'sf-app-bottom-nav-item'+(isAccountTabActive?' is-active':'')}
-      aria-label={buyerCustomer?'Account':'Sign in'}
-      aria-current={isAccountTabActive?'page':undefined}
-      onClick={()=>{updateBuyerReturnPage('account');navigateBuyerPage(buyerCustomer?'account':'buyer-login')}}
+      className={'sf-app-nav-item'+((isBuyerAccountRoute||buyerPage==='buyer-login'||buyerPage==='buyer-signup')&&!cartDrawerOpen?' is-active':'')}
+      aria-label={buyerCustomer?'My account':'Sign in'}
+      aria-current={isBuyerAccountRoute&&!cartDrawerOpen?'page':undefined}
+      onClick={()=>{
+       setCartDrawerOpen(false);
+       setBuyerReturnPage('account');
+       navigateBuyerPage(buyerCustomer?'account':'buyer-login');
+      }}
      >
-      <UserRound size={20} strokeWidth={isAccountTabActive?2.15:1.8}/>
+      <UserRound size={20} strokeWidth={2}/>
      </button>
     </nav>
    )}
