@@ -885,17 +885,21 @@
 .sf-hero-track {
   display: flex;
   width: 100%;
-  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
   will-change: transform;
+  backface-visibility: hidden;
+  perspective: 1000px;
 }
 
 .sf-hero-slide {
   flex: 0 0 100%;
   width: 100%;
   min-width: 100%;
+  max-width: 100%;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: 50% 50%;
   min-height: clamp(148px, 13.5vw, 196px);
+  box-sizing: border-box;
 }
 
 .sf-hero-copy {
@@ -905,17 +909,15 @@
   justify-content: center;
   gap: 6px;
   min-width: 0;
-  transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.4s ease;
 }
 
 .sf-hero-slide:not(.is-active) .sf-hero-copy {
-  opacity: 0.35;
-  transform: translateY(4px);
+  opacity: 0.4;
 }
 
 .sf-hero-slide.is-active .sf-hero-copy {
   opacity: 1;
-  transform: translateY(0);
 }
 
 .sf-hero-meta {
@@ -6300,12 +6302,11 @@ button.sf-progress-step:hover {
   }
 
   .sf-hero {
-    --sf-hero-media-w: clamp(96px, 26vw, 114px);
     min-height: 102px;
   }
 
   .sf-hero-slide {
-    grid-template-columns: minmax(0, 1fr) var(--sf-hero-media-w);
+    grid-template-columns: 50% 50%;
     min-height: 102px;
   }
 
@@ -6328,7 +6329,6 @@ button.sf-progress-step:hover {
     line-height: 1.16;
   }
 
-  .sf-hero-desc,
   .sf-hero-trust {
     display: none;
   }
