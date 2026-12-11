@@ -1171,7 +1171,7 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
  const totalMatchingCount=Math.max(homeCatalogueList.length,catalogueTotal);
  const totalCollectionCount=collectionKey==='featured-products'?collectionSorted.length:Math.max(collectionSorted.length,catalogueTotal);
 
-  const showAppBottomNav=isStandaloneApp&&!isCheckoutFlowRoute&&buyerPage!=='product-detail';
+  const showAppBottomNav = false;
   const focusAppSearch=()=>{
    if(buyerPage!=='store'&&!buyerPage.startsWith('collection/')){
     navigateBuyerPage('store',true);

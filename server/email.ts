@@ -182,9 +182,11 @@ export async function sendTenantTransactionalEmail(sql: any, tenantId: string, i
       String(error?.message || error).slice(0, 200),
     );
   }
+  const platformFrom = env('RESEND_FROM_EMAIL') || 'KINGSLEY COLLECTION <notification@blackhole.co.ke>';
   return sendWithResend({
     ...shopInput,
-    from: (typeof shopFallbackFrom === 'string' && shopFallbackFrom) || undefined,
+    from: platformFrom,
+    replyTo: (typeof shopContactEmail === 'string' && shopContactEmail) || platformFrom.match(/<([^>]+)>/)?.[1] || 'support@blackhole.co.ke',
   });
 }
 
