@@ -798,6 +798,7 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
        responsiveWidths={[240,360,540,720]}
        sizes="(max-width: 520px) 46vw, (max-width: 960px) 31vw, 260px"
        eager={eager}
+       ambientBackdrop
       />
       <span className="sf-thumb-qv" aria-hidden="true">Quick view</span>
      </button>
@@ -869,6 +870,7 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
        responsiveWidths={[240,360,540,720]}
        sizes="(max-width: 520px) 46vw, (max-width: 960px) 31vw, 240px"
        eager={eager}
+       ambientBackdrop
       />
       <span className="sf-thumb-qv" aria-hidden="true">Quick view</span>
      </button>

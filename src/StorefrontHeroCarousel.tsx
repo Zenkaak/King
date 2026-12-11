@@ -161,12 +161,22 @@ export const StorefrontHeroCarousel = memo(function StorefrontHeroCarousel({
                       onClick={() => onOpenProduct(slideProduct)}
                       aria-label={`View ${slideProduct.name}`}
                     >
+                      {(slideProduct.images?.[0] || slideProduct.imageUrl) && (
+                        <img
+                          className="sf-hero-media-bg"
+                          src={slideProduct.images?.[0] || slideProduct.imageUrl}
+                          alt=""
+                          aria-hidden="true"
+                          loading={index === 0 || isCurrent ? 'eager' : 'lazy'}
+                        />
+                      )}
                       <StorefrontImage
+                        className="sf-hero-media-fg"
                         src={slideProduct.images?.[0] || slideProduct.imageUrl}
                         alt={slideProduct.name}
-                        preferredWidth={720}
-                        responsiveWidths={[360, 540, 720, 960]}
-                        sizes="(max-width: 760px) 44vw, 360px"
+                        preferredWidth={540}
+                        responsiveWidths={[360, 540, 720]}
+                        sizes="(max-width: 760px) 48vw, 360px"
                         eager={index === 0 || isCurrent}
                       />
                     </button>
