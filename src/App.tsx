@@ -558,11 +558,70 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
  async function uploadCustomerAttachment(file?:File){if(!file||(!chatToken&&!chatOrderId))return;if(file.size>10485760){setChatError('Each attachment must be 10 MB or smaller.');return;}setChatError('');try{const sign=await fetch('/api/buyer?action=chat-attachment',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(chatToken?{token:chatToken,mode:'upload',fileName:file.name,contentType:file.type,size:file.size}:{orderId:chatOrderId,slug,mode:'upload',fileName:file.name,contentType:file.type,size:file.size})});const sd=await readApiResponse(sign);if(!sign.ok)throw Error(sd.error||'Could not prepare upload');await uploadToObjectStorage(sd.uploadUrl,file,'Chat attachment');const done=await fetch('/api/buyer?action=chat-attachment',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(chatToken?{token:chatToken,mode:'complete',attachmentId:sd.attachmentId}:{orderId:chatOrderId,slug,mode:'complete',attachmentId:sd.attachmentId})});const dd=await readApiResponse(done);if(!done.ok)throw Error(dd.error||'Could not confirm upload');setChatAttachments(a=>[...a,dd.attachment]);}catch(e:any){setChatError(e.message)}}
  async function downloadCustomerAttachment(id:string){try{const r=await fetch('/api/buyer?action=chat-attachment',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(chatToken?{token:chatToken,mode:'download',attachmentId:id}:{orderId:chatOrderId,slug,mode:'download',attachmentId:id})});const d=await readApiResponse(r);if(!r.ok)throw Error(d.error||'Download unavailable');const link=document.createElement('a');link.href=d.url;link.target='_blank';link.rel='noopener noreferrer';document.body.appendChild(link);link.click();link.remove();}catch(e:any){setChatError(e.message)}}
  useEffect(()=>{const w=window as any;let timer=0;let idle=0;const warm=()=>{void import('./StorefrontFlow');void import('./BuyerAuthPage');};if(typeof w.requestIdleCallback==='function'){idle=w.requestIdleCallback(warm,{timeout:2500});}else{timer=window.setTimeout(warm,1800);}return()=>{if(idle&&typeof w.cancelIdleCallback==='function')w.cancelIdleCallback(idle);if(timer)window.clearTimeout(timer);};},[]);
- useEffect(()=>{let live=true;let activeCtrl:AbortController|null=null;const runFetch=()=>{if(initialIsProductRoute&&!slug&&!hasCachedStorefrontRef.current){setLoading(false);return}setNotFound(false);if(!hasCachedStorefrontRef.current&&!productsRef.current.length)setLoading(true);const params=new URLSearchParams({limit:'24',offset:'0'});if(filter.trim()&&filter.trim().toLocaleLowerCase()!=='all products')params.set('category',categoryApiFilter(filter.trim()));if(search.trim())params.set('search',search.trim());const base=slug?'/api/storefront?slug='+encodeURIComponent(slug)+'&':'/api/storefront?';activeCtrl?.abort();const ctrl=typeof AbortController!=='undefined'?new AbortController():null;activeCtrl=ctrl;const timeoutId=ctrl?window.setTimeout(()=>ctrl.abort(),15000):0;fetch(base+params.toString(),ctrl?{signal:ctrl.signal}:undefined).then(async r=>{const d=await readApiResponse(r);if(!r.ok){if(r.status===400||r.status===404){setNotFound(true);setCatalogueHasMore(false);setCatalogueTotal(0);setProducts([]);setShop(null)}throw Error(d.error||'Shop unavailable')}if(!live)return;const nextProducts:LiveProduct[]=Array.isArray(d.products)?d.products:[];const resolvedSlug=String(d.shop?.slug||slug||'').trim();setShop(d.shop);if(!slug&&resolvedSlug)setSlug(resolvedSlug);setProducts((current:LiveProduct[])=>{const incomingIds=new Set(nextProducts.map((p:LiveProduct)=>p.id));const preservedCartProducts=current.filter((p:LiveProduct)=>cartRef.current[p.id]>0&&!incomingIds.has(p.id));return [...nextProducts,...preservedCartProducts];});setCatalogueOffset(Number(d.nextOffset||nextProducts.length));setCatalogueTotal(Number(d.totalProducts??nextProducts.length));setCatalogueHasMore(Boolean(d.hasMore));const requestedProduct=new URLSearchParams(window.location.search).get('product');if(requestedProduct){const match=nextProducts.find((product:any)=>product.id===requestedProduct||product.sku===requestedProduct||product.slug===requestedProduct);if(match){setSelectedProduct(match);setBuyerPage('product-detail')}}setError('');if(resolvedSlug&&filter.trim().toLocaleLowerCase()==='all products'&&!search.trim()){try{localStorage.setItem('dasnet-storefront-cache-'+resolvedSlug,JSON.stringify({shop:d.shop,products:nextProducts.slice(0,24),totalProducts:Number(d.totalProducts??nextProducts.length),cachedAt:Date.now()}));if(isHostScopedDomain())localStorage.setItem('dasnet-storefront-cache-host:'+window.location.hostname.toLowerCase(),JSON.stringify({shop:d.shop,products:nextProducts.slice(0,24),totalProducts:Number(d.totalProducts??nextProducts.length),cachedAt:Date.now()}))}catch{}}}).catch(e=>{if(!live)return;const isAbort=e?.name==='AbortError';setError(isAbort?'Storefront timed out while loading. Please try again.':(e?.message||'Could not load shop'));}).finally(()=>{if(timeoutId)window.clearTimeout(timeoutId);if(live)setLoading(false)})};if(!search.trim()){runFetch();return()=>{live=false;activeCtrl?.abort();};}const timer=window.setTimeout(runFetch,180);return()=>{live=false;activeCtrl?.abort();window.clearTimeout(timer)}},[slug,filter,search,reconnectTick]);
+ const loadedQueryRef=useRef<{slug:string;filter:string;search:string}>({slug:initialSlug,filter:'All products',search:''});
+ const catalogueOffsetRef=useRef(catalogueOffset);
+ catalogueOffsetRef.current=catalogueOffset;
+ useEffect(()=>{let live=true;let activeCtrl:AbortController|null=null;const runFetch=()=>{if(initialIsProductRoute&&!slug&&!hasCachedStorefrontRef.current){setLoading(false);return}setNotFound(false);if(!hasCachedStorefrontRef.current&&!productsRef.current.length)setLoading(true);const params=new URLSearchParams({limit:'24',offset:'0'});if(filter.trim()&&filter.trim().toLocaleLowerCase()!=='all products')params.set('category',categoryApiFilter(filter.trim()));if(search.trim())params.set('search',search.trim());const base=slug?'/api/storefront?slug='+encodeURIComponent(slug)+'&':'/api/storefront?';activeCtrl?.abort();const ctrl=typeof AbortController!=='undefined'?new AbortController():null;activeCtrl=ctrl;const timeoutId=ctrl?window.setTimeout(()=>ctrl.abort(),15000):0;fetch(base+params.toString(),ctrl?{signal:ctrl.signal}:undefined).then(async r=>{const d=await readApiResponse(r);if(!r.ok){if(r.status===400||r.status===404){setNotFound(true);setCatalogueHasMore(false);setCatalogueTotal(0);setProducts([]);setShop(null)}throw Error(d.error||'Shop unavailable')}if(!live)return;const nextProducts:LiveProduct[]=Array.isArray(d.products)?d.products:[];const resolvedSlug=String(d.shop?.slug||slug||'').trim();setShop(d.shop);if(!slug&&resolvedSlug)setSlug(resolvedSlug);const prevQuery=loadedQueryRef.current;const isSameQuery=prevQuery.filter===filter&&prevQuery.search===search&&(prevQuery.slug===resolvedSlug||prevQuery.slug==='');loadedQueryRef.current={slug:resolvedSlug,filter,search};const totalCount=Number(d.totalProducts??nextProducts.length);const preserveExistingPages=isSameQuery&&productsRef.current.length>nextProducts.length;setProducts((current:LiveProduct[])=>{const incomingById=new Map(nextProducts.map((p:LiveProduct)=>[p.id,p]));if(preserveExistingPages){const updatedCurrent=current.map((p:LiveProduct)=>incomingById.get(p.id)||p);const knownIds=new Set(updatedCurrent.map((p:LiveProduct)=>p.id));const prependedMissing=nextProducts.filter((p:LiveProduct)=>!knownIds.has(p.id));return [...prependedMissing,...updatedCurrent];}const preservedCartProducts=current.filter((p:LiveProduct)=>cartRef.current[p.id]>0&&!incomingById.has(p.id));return [...nextProducts,...preservedCartProducts];});if(preserveExistingPages){const keptOffset=Math.max(catalogueOffsetRef.current,Number(d.nextOffset||nextProducts.length));setCatalogueOffset(keptOffset);setCatalogueTotal(totalCount);setCatalogueHasMore(keptOffset<totalCount);}else{setCatalogueOffset(Number(d.nextOffset||nextProducts.length));setCatalogueTotal(totalCount);setCatalogueHasMore(Boolean(d.hasMore));}const requestedProduct=new URLSearchParams(window.location.search).get('product');if(requestedProduct){const match=nextProducts.find((product:any)=>product.id===requestedProduct||product.sku===requestedProduct||product.slug===requestedProduct);if(match){setSelectedProduct(match);setBuyerPage('product-detail')}}setError('');if(resolvedSlug&&filter.trim().toLocaleLowerCase()==='all products'&&!search.trim()){try{localStorage.setItem('dasnet-storefront-cache-'+resolvedSlug,JSON.stringify({shop:d.shop,products:nextProducts.slice(0,24),totalProducts:totalCount,cachedAt:Date.now()}));if(isHostScopedDomain())localStorage.setItem('dasnet-storefront-cache-host:'+window.location.hostname.toLowerCase(),JSON.stringify({shop:d.shop,products:nextProducts.slice(0,24),totalProducts:totalCount,cachedAt:Date.now()}))}catch{}}}).catch(e=>{if(!live)return;const isAbort=e?.name==='AbortError';setError(isAbort?'Storefront timed out while loading. Please try again.':(e?.message||'Could not load shop'));}).finally(()=>{if(timeoutId)window.clearTimeout(timeoutId);if(live)setLoading(false)})};if(!search.trim()){runFetch();return()=>{live=false;activeCtrl?.abort();};}const timer=window.setTimeout(runFetch,180);return()=>{live=false;activeCtrl?.abort();window.clearTimeout(timer)}},[slug,filter,search,reconnectTick]);
   // Contact details refresh with the storefront request; avoid polling the full catalogue.
   useEffect(()=>{let live=true;const refresh=async()=>{if(!buyerCustomer||!slug){if(live)setBuyerNotifications([]);return}try{if(localStorage.getItem('dasnet-buyer-notifications-'+slug)==='false'){if(live)setBuyerNotifications([]);return}const r=await fetch('/api/buyer?action=buyer-notifications&slug='+encodeURIComponent(slug),{credentials:'same-origin',cache:'no-store'});if(!r.ok)return;const d=await r.json();if(live)setBuyerNotifications(Array.isArray(d.notifications)?d.notifications:[])}catch{}};refresh();const timer=window.setInterval(()=>{if(!document.hidden)void refresh();},45000);const onVis=()=>{if(!document.hidden)void refresh();};document.addEventListener('visibilitychange',onVis);return()=>{live=false;window.clearInterval(timer);document.removeEventListener('visibilitychange',onVis)}},[slug,buyerCustomer?.id]);
-    async function loadMoreProducts(){if(loadingMore||!catalogueHasMore)return;setLoadingMore(true);try{const base=slug?'/api/storefront?slug='+encodeURIComponent(slug)+'&':'/api/storefront?';const params=new URLSearchParams({limit:'24',offset:String(catalogueOffset)});if(filter.trim()&&filter.trim().toLocaleLowerCase()!=='all products')params.set('category',categoryApiFilter(filter.trim()));if(search.trim())params.set('search',search.trim());const response=await fetch(base+params.toString());const data=await readApiResponse(response);if(!response.ok){const failure:any=new Error(data.error||'Could not load more products');failure.status=response.status;if(response.status===400||response.status===404)setCatalogueHasMore(false);throw failure;}const incoming=Array.isArray(data.products)?data.products:[];setProducts((current:LiveProduct[])=>{const known=new Set(current.map((p:LiveProduct)=>p.id));return [...current,...incoming.filter((p:LiveProduct)=>!known.has(p.id))]});setCatalogueOffset(Number(data.nextOffset||catalogueOffset+incoming.length));if(data.totalProducts!==undefined)setCatalogueTotal(Number(data.totalProducts));setCatalogueHasMore(Boolean(data.hasMore));}catch(error:any){if(error?.status===404||error?.status===400){setNotFound(true);setCatalogueHasMore(false);setProducts([]);setShop(null)}setError(error.message||'Could not load more products')}finally{setLoadingMore(false)}}
- useEffect(()=>{const node=catalogueSentinelRef.current;const isCollection=buyerPage.startsWith('collection/')&&buyerPage!=='collection/featured-products';if(!node||!catalogueHasMore||loadingMore||(buyerPage!=='store'&&!isCollection))return;const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting))void loadMoreProducts()},{rootMargin:'300px 0px'});observer.observe(node);return()=>observer.disconnect()},[catalogueHasMore,loadingMore,loading,catalogueOffset,buyerPage]);
+  const catalogueHasMoreRef = useRef(catalogueHasMore);
+  catalogueHasMoreRef.current = catalogueHasMore;
+  const loadingMoreRef = useRef(loadingMore);
+  loadingMoreRef.current = loadingMore;
+
+  async function loadMoreProducts() {
+    if (loadingMoreRef.current || !catalogueHasMoreRef.current) return;
+    setLoadingMore(true);
+    try {
+      const base = slug ? '/api/storefront?slug=' + encodeURIComponent(slug) + '&' : '/api/storefront?';
+      const params = new URLSearchParams({ limit: '24', offset: String(catalogueOffsetRef.current) });
+      if (filter.trim() && filter.trim().toLocaleLowerCase() !== 'all products')
+        params.set('category', categoryApiFilter(filter.trim()));
+      if (search.trim()) params.set('search', search.trim());
+      const response = await fetch(base + params.toString());
+      const data = await readApiResponse(response);
+      if (!response.ok) {
+        const failure: any = new Error(data.error || 'Could not load more products');
+        failure.status = response.status;
+        if (response.status === 400 || response.status === 404) setCatalogueHasMore(false);
+        throw failure;
+      }
+      const incoming = Array.isArray(data.products) ? data.products : [];
+      setProducts((current: LiveProduct[]) => {
+        const known = new Set(current.map((p: LiveProduct) => p.id));
+        return [...current, ...incoming.filter((p: LiveProduct) => !known.has(p.id))];
+      });
+      setCatalogueOffset(Number(data.nextOffset || catalogueOffsetRef.current + incoming.length));
+      if (data.totalProducts !== undefined) setCatalogueTotal(Number(data.totalProducts));
+      setCatalogueHasMore(Boolean(data.hasMore));
+    } catch (error: any) {
+      if (error?.status === 404 || error?.status === 400) {
+        setNotFound(true);
+        setCatalogueHasMore(false);
+        setProducts([]);
+        setShop(null);
+      }
+      setError(error.message || 'Could not load more products');
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
+  useEffect(() => {
+    const node = catalogueSentinelRef.current;
+    const isCollection = buyerPage.startsWith('collection/') && buyerPage !== 'collection/featured-products';
+    if (!node || (buyerPage !== 'store' && !isCollection)) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting) && catalogueHasMoreRef.current && !loadingMoreRef.current) {
+          void loadMoreProducts();
+        }
+      },
+      { rootMargin: '300px 0px' },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [buyerPage, filter, search, slug]);
  const normalizedFilter=filter.trim().toLocaleLowerCase();
  const normalizedSearch=search.trim().toLocaleLowerCase();
  const categoryMatches=(productCategoryValue:string,selectedValue:string,parentCategoryValue='',categoryPathValue='',brandValue='',productNameValue='')=>{const productName=String(productNameValue||'').toLocaleLowerCase();const productCategory=String(productCategoryValue||'').trim().toLocaleLowerCase();const parentCategory=String(parentCategoryValue||'').trim().toLocaleLowerCase();const brand=String(brandValue||'').trim().toLocaleLowerCase();const selected=String(selectedValue||'').trim().toLocaleLowerCase();const categoryParts=[...String(categoryPathValue||'').split('>'),...productCategory.split('>')].map(part=>part.trim().toLocaleLowerCase()).filter(Boolean);if(!selected||selected==='all products')return true;const group=storefrontCategories.find(item=>item.name.toLocaleLowerCase()===selected||item.subcategories.some(child=>child.toLocaleLowerCase()===selected));if(group&&group.name.toLocaleLowerCase()===selected){const allowed=[group.name,...group.subcategories.filter(child=>!child.startsWith('All '))].map(value=>value.toLocaleLowerCase());return allowed.includes(parentCategory)||allowed.includes(productCategory)||categoryParts.some(part=>allowed.includes(part));}if(group&&selected.startsWith('all '))return parentCategory===group.name.toLocaleLowerCase();const aliases:Record<string,string>={smartphones:'mobile phones',"men's fashion":"men's clothing","women's fashion":"women's clothing",watches:'jewellery & accessories','all games':'video games'};const alias=aliases[selected]||'';const brandLabel=selected==='iphones'?'apple':selected.endsWith(' phones')?selected.slice(0,-7).trim():'';return parentCategory===selected||productCategory===selected||categoryParts.includes(selected)||(Boolean(alias)&&(productCategory===alias||categoryParts.includes(alias)))||(Boolean(brandLabel)&&brand===brandLabel&&parentCategory==='mobile phones'&&!/(lcd|digitizer|screen replacement|replacement screen|tempered glass|screen protector|phone case|back cover|phone cover|battery replacement|charging port|flex cable|repair part|spare part|phone holder|phone stand|phone charger|charging cable|camera lens)/i.test(productName));};
@@ -600,7 +659,33 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
   const filtered=collectionBase.filter(p=>{const stockMatch=!inStockOnly||p.stockQuantity!==0;return categoryMatches(p.category,normalizedFilter,p.parentCategory,(p as any).categoryPath,p.brand,p.name)&&matchesSearchTokens(p,normalizedSearch)&&stockMatch&&matchesPriceBand(Number(p.price||0));});
   return [...filtered].sort((a,b)=>sortOrder==='price-low'?a.price-b.price:sortOrder==='price-high'?b.price-a.price:sortOrder==='rating'?(b.ratingAverage||0)-(a.ratingAverage||0)||(b.ratingCount||0)-(a.ratingCount||0):sortOrder==='name'?a.name.localeCompare(b.name):0);
  },[products,collectionKey,normalizedSearch,inStockOnly,normalizedFilter,priceBand,sortOrder]);
- const storePreviewProducts=useMemo(()=>{const groups=new Map<string,typeof products>();for(const product of products){const key=String(product.category||'Other').trim()||'Other';if(!groups.has(key))groups.set(key,[]);groups.get(key)!.push(product)}const buckets=[...groups.values()];const mixed:typeof products=[];for(let index=0;buckets.some(bucket=>bucket.length>index);index++){for(const bucket of buckets){if(bucket[index])mixed.push(bucket[index])}}return mixed},[products]);
+ const stableMixedOrderRef=useRef<{key:string;ids:string[]}>({key:'',ids:[]});
+ const storePreviewProducts=useMemo(()=>{
+  const queryKey=`${slug}|${filter}|${search}`;
+  const productById=new Map(products.map(p=>[p.id,p]));
+  if(stableMixedOrderRef.current.key!==queryKey){
+   stableMixedOrderRef.current={key:queryKey,ids:[]};
+  }
+  const existingIds=stableMixedOrderRef.current.ids.filter(id=>productById.has(id));
+  const existingSet=new Set(existingIds);
+  const incoming=products.filter(p=>!existingSet.has(p.id));
+  if(incoming.length>0){
+   const groups=new Map<string,LiveProduct[]>();
+   for(const product of incoming){
+    const key=String(product.category||'Other').trim()||'Other';
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key)!.push(product);
+   }
+   const buckets=[...groups.values()];
+   for(let index=0;buckets.some(bucket=>bucket.length>index);index++){
+    for(const bucket of buckets){
+     if(bucket[index])existingIds.push(bucket[index].id);
+    }
+   }
+  }
+  stableMixedOrderRef.current={key:queryKey,ids:existingIds};
+  return existingIds.map(id=>productById.get(id)!).filter(Boolean);
+ },[products,slug,filter,search]);
  const spotlightProducts=useMemo(()=>products.filter(p=>Boolean((p as any).spotlight)).slice(0,5),[products]);
  const heroSlides=useMemo(()=>{const homeHeroProducts=(spotlightProducts.length?spotlightProducts:products.filter(p=>Boolean(p.images?.[0]||p.imageUrl))).slice(0,5);return homeHeroProducts.length?homeHeroProducts:(products[0]?[products[0]]:[])},[spotlightProducts,products]);
  const {total,totalCartUnits}=useMemo(()=>{const entries=Object.entries(cart).filter(([,q])=>q>0);const priceById=new Map(products.map(p=>[p.id,p.price]));let sum=0,units=0;for(const [id,q] of entries){sum+=(priceById.get(id)||0)*q;units+=q;}return {total:sum,totalCartUnits:units};},[cart,products]);

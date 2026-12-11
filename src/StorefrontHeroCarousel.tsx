@@ -28,14 +28,28 @@ export const StorefrontHeroCarousel = memo(function StorefrontHeroCarousel({
   const count = slides.length;
   const activeIndex = count ? heroIndex % count : 0;
 
+  const programmaticTargetRef = useRef<number | null>(null);
+  const programmaticTimerRef = useRef<number>(0);
+
+  useEffect(() => {
+    return () => {
+      if (programmaticTimerRef.current) window.clearTimeout(programmaticTimerRef.current);
+    };
+  }, []);
+
   const scrollToSlide = (index: number) => {
-    if (!trackRef.current || count === 0) return;
+    const track = trackRef.current;
+    if (!track || count === 0) return;
     const targetIndex = (index + count) % count;
+    const slideEl = track.children[targetIndex] as HTMLElement | undefined;
+    const targetLeft = slideEl ? slideEl.offsetLeft : targetIndex * track.clientWidth;
+    programmaticTargetRef.current = targetIndex;
+    if (programmaticTimerRef.current) window.clearTimeout(programmaticTimerRef.current);
+    programmaticTimerRef.current = window.setTimeout(() => {
+      programmaticTargetRef.current = null;
+    }, 650);
     setHeroIndex(targetIndex);
-    const slideEl = trackRef.current.children[targetIndex] as HTMLElement;
-    if (slideEl) {
-      slideEl.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
-    }
+    track.scrollTo({ left: targetLeft, behavior: 'smooth' });
   };
 
   useEffect(() => {
@@ -47,10 +61,16 @@ export const StorefrontHeroCarousel = memo(function StorefrontHeroCarousel({
   }, [count, active, paused, heroIndex]);
 
   const handleScroll = () => {
-    if (!trackRef.current || count === 0) return;
-    const scrollLeft = trackRef.current.scrollLeft;
-    const width = trackRef.current.clientWidth || 1;
-    const newIndex = Math.round(scrollLeft / width);
+    const track = trackRef.current;
+    if (!track || count === 0) return;
+    const width = track.clientWidth || 1;
+    const newIndex = Math.round(track.scrollLeft / width);
+    if (programmaticTargetRef.current !== null) {
+      if (newIndex === programmaticTargetRef.current && Math.abs(track.scrollLeft - newIndex * width) < 4) {
+        programmaticTargetRef.current = null;
+      }
+      return;
+    }
     if (newIndex >= 0 && newIndex < count && newIndex !== heroIndex) {
       setHeroIndex(newIndex);
     }
