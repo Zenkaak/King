@@ -11039,10 +11039,13 @@ button.sf-progress-step:hover {
 
 @media (max-width: 767px) {
   .sf-shell[data-standalone-app='true'] .sf-header .sf-header-actions {
-    display: none;
+    display: flex !important;
   }
 
-  .sf-shell[data-standalone-app='true'] .sf-mobile-cartbar,
+  .sf-shell[data-standalone-app='true'] .sf-mobile-cartbar {
+    display: flex !important;
+  }
+
   .sf-shell[data-standalone-app='true'] .sf-collection-floating-bar {
     display: none !important;
   }
