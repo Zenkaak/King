@@ -871,14 +871,14 @@
 }
 
 .sf-hero {
-  --sf-hero-media-w: clamp(190px, 18vw, 260px);
+  --sf-hero-media-w: clamp(134px, 12vw, 174px);
   position: relative;
   background: linear-gradient(135deg, #0f2140 0%, #163260 56%, #1d427d 100%);
   border: 1px solid rgba(15, 33, 64, 0.28);
   border-radius: var(--sf-radius-lg);
-  box-shadow: 0 14px 32px -14px rgba(15, 23, 42, 0.24);
+  box-shadow: 0 12px 26px -14px rgba(15, 23, 42, 0.22);
   overflow: hidden;
-  min-height: clamp(206px, 18.5vw, 272px);
+  min-height: clamp(116px, 9.6vw, 140px);
   touch-action: pan-y;
 }
 
@@ -895,15 +895,15 @@
   min-width: 100%;
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--sf-hero-media-w);
-  min-height: clamp(206px, 18.5vw, 272px);
+  min-height: clamp(116px, 9.6vw, 140px);
 }
 
 .sf-hero-copy {
-  padding: clamp(12px, 1.7vw, 18px) clamp(16px, 2.6vw, 28px);
+  padding: clamp(12px, 1.4vw, 18px) clamp(16px, 2vw, 24px);
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
   transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -946,9 +946,9 @@
 
 .sf-hero-copy h1,
 .sf-hero-copy h2 {
-  font-size: clamp(18px, 2.1vw, 26px);
+  font-size: clamp(16px, 1.65vw, 21px);
   font-weight: 700;
-  line-height: 1.15;
+  line-height: 1.16;
   letter-spacing: -0.025em;
   color: #ffffff;
   display: -webkit-box;
@@ -960,8 +960,8 @@
 .sf-hero-desc {
   margin: 0;
   color: #cbd5e1;
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: 12.5px;
+  line-height: 1.4;
   max-width: 66ch;
   display: -webkit-box;
   -webkit-line-clamp: 1;
@@ -971,7 +971,7 @@
 
 .sf-hero-price {
   font-family: var(--sf-font-display);
-  font-size: 18px;
+  font-size: 15.5px;
   font-weight: 700;
   color: #ffffff;
   font-variant-numeric: tabular-nums;
@@ -986,9 +986,9 @@
 }
 
 .sf-hero-actions .sf-btn {
-  min-height: 36px;
-  padding: 0 15px;
-  font-size: 13px;
+  min-height: 34px;
+  padding: 0 13px;
+  font-size: 12.5px;
 }
 
 .sf-hero-actions .sf-btn-accent {
@@ -1017,7 +1017,7 @@
 }
 
 .sf-hero.has-controls .sf-hero-media-col {
-  padding-bottom: 36px;
+  padding-bottom: 30px;
 }
 
 .sf-hero-media {
@@ -1032,7 +1032,7 @@
   display: grid;
   place-items: center;
   overflow: hidden;
-  min-height: 140px;
+  min-height: 112px;
 }
 
 .sf-hero-media > img {
@@ -1044,7 +1044,7 @@
   max-height: 100%;
   object-fit: contain;
   object-position: center;
-  padding: 8px;
+  padding: 6px;
   display: block;
   mix-blend-mode: multiply;
   transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
@@ -1073,7 +1073,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 5px 8px 7px;
+  padding: 4px 6px 5px;
   border-top: 1px solid var(--sf-line);
   border-left: 1px solid var(--sf-line);
   background: var(--sf-canvas);
@@ -1152,7 +1152,7 @@
 
 /* ---------- Storefront Sections & Section Headers ---------- */
 .sf-section {
-  padding-top: clamp(18px, 2.5vw, 26px);
+  padding-top: clamp(10px, 1.4vw, 16px);
 }
 
 .sf-section-head {
@@ -1160,15 +1160,15 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 12px;
-  padding-bottom: 10px;
-  margin-bottom: 12px;
+  padding-bottom: 6px;
+  margin-bottom: 8px;
   border-bottom: 1px solid var(--sf-line);
 }
 
 .sf-section-head h2 {
-  font-size: clamp(18px, 2vw, 23px);
+  font-size: clamp(17px, 1.8vw, 21px);
   font-weight: 700;
-  margin-top: 2px;
+  margin-top: 1px;
 }
 
 .sf-section-head p {
@@ -1205,7 +1205,7 @@
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
   padding-bottom: 2px;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 .sf-cat-tabs::-webkit-scrollbar {
@@ -1216,13 +1216,13 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 34px;
-  padding: 0 13px;
+  min-height: 32px;
+  padding: 0 12px;
   border: 1px solid var(--sf-line);
   border-radius: var(--sf-radius-sm);
   background: var(--sf-surface);
   color: var(--sf-ink-2);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 500;
   white-space: nowrap;
   flex-shrink: 0;
@@ -1249,8 +1249,8 @@
   justify-content: space-between;
   flex-wrap: nowrap;
   gap: 10px;
-  margin-bottom: 16px;
-  padding: 7px 10px;
+  margin-bottom: 10px;
+  padding: 5px 9px;
   background: var(--sf-surface);
   border: 1px solid var(--sf-line);
   border-radius: var(--sf-radius-md);
@@ -1296,13 +1296,13 @@
 .sf-product-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(10px, 1.5vw, 18px);
+  gap: clamp(10px, 1.2vw, 14px);
 }
 
 .sf-spotlight-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(10px, 1.5vw, 18px);
+  gap: clamp(10px, 1.2vw, 14px);
 }
 
 .sf-card {
@@ -5346,23 +5346,24 @@ button.sf-progress-step:hover {
   padding: clamp(16px, 4vw, 40px);
   align-items: center;
   justify-content: center;
-  background: var(--sf-canvas);
+  background: var(--sf-surface);
 }
 
 .sf-auth-shell.is-split {
   padding: 0;
   min-height: 100svh;
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(340px, 440px);
+  grid-template-columns: minmax(0, 1.05fr) minmax(360px, 460px);
   align-items: stretch;
   justify-content: stretch;
 }
 
 .sf-auth-main {
+  background: var(--sf-surface);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: clamp(18px, 3.5vw, 40px) clamp(18px, 5vw, 60px);
+  padding: clamp(20px, 3.5vw, 40px) clamp(20px, 5vw, 64px);
   min-width: 0;
 }
 
@@ -5383,6 +5384,7 @@ button.sf-progress-step:hover {
   text-align: left;
   color: var(--sf-ink);
   min-width: 0;
+  cursor: pointer;
 }
 
 .sf-auth-mark {
@@ -5413,7 +5415,7 @@ button.sf-progress-step:hover {
 
 .sf-auth-brand-text {
   display: grid;
-  gap: 1px;
+  gap: 2px;
   min-width: 0;
 }
 
@@ -5431,11 +5433,8 @@ button.sf-progress-step:hover {
 
 .sf-auth-brand-text small {
   display: block;
-  font-family: var(--sf-font-mono);
-  font-size: 10px;
+  font-size: 11.5px;
   font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--sf-muted);
 }
 
@@ -5450,27 +5449,28 @@ button.sf-progress-step:hover {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
-  padding: 0 12px;
+  min-height: 40px;
+  padding: 0 14px;
   border-radius: var(--sf-radius-sm);
-  border: 1px solid var(--sf-line);
+  border: 1px solid var(--sf-line-strong);
   background: var(--sf-surface);
   color: var(--sf-ink-2);
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
+  cursor: pointer;
   transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
 }
 
 .sf-auth-back-btn:hover {
-  border-color: var(--sf-line-strong);
+  border-color: var(--sf-ink);
   color: var(--sf-ink);
   background: var(--sf-stone);
 }
 
 .sf-theme-toggle-chip {
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   border-radius: var(--sf-radius-sm);
   border: 1px solid var(--sf-line-strong);
   background: var(--sf-surface);
@@ -5478,6 +5478,7 @@ button.sf-progress-step:hover {
   display: inline-grid;
   place-items: center;
   flex-shrink: 0;
+  cursor: pointer;
   transition: border-color 0.14s ease, background-color 0.14s ease;
 }
 
@@ -5487,14 +5488,68 @@ button.sf-progress-step:hover {
 }
 
 .sf-auth-center {
-  width: min(100%, 460px);
-  margin: 24px auto;
+  width: min(100%, 440px);
+  margin: 28px auto;
   display: grid;
   gap: 18px;
 }
 
+.sf-auth-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--sf-stone);
+  border: 1px solid var(--sf-line);
+}
+
+.sf-auth-tab {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--sf-muted);
+  font-family: var(--sf-font-display);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.sf-auth-tab:hover {
+  color: var(--sf-ink);
+}
+
+.sf-auth-tab.is-active {
+  background: var(--sf-surface);
+  color: var(--sf-ink);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.sf-auth-reset-back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sf-accent);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sf-auth-reset-back:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .sf-auth-heading h1 {
-  font-size: clamp(24px, 2.8vw, 30px);
+  font-size: clamp(25px, 2.9vw, 31px);
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1.15;
@@ -5504,8 +5559,9 @@ button.sf-progress-step:hover {
 
 .sf-auth-heading p {
   margin: 0;
-  font-size: 14px;
+  font-size: 14.5px;
   color: var(--sf-muted);
+  line-height: 1.5;
 }
 
 .sf-auth-steps {
@@ -5521,9 +5577,9 @@ button.sf-progress-step:hover {
 }
 
 .sf-auth-step-bar {
-  height: 4px;
+  height: 3px;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.1);
+  background: var(--sf-line);
   transition: background-color 0.2s ease;
 }
 
@@ -5552,12 +5608,12 @@ button.sf-progress-step:hover {
 }
 
 .sf-auth-card {
-  width: min(100%, 460px);
+  width: 100%;
   background: var(--sf-surface);
   border: 1px solid var(--sf-line);
-  border-radius: var(--sf-radius-lg);
-  padding: clamp(20px, 3.2vw, 28px);
-  box-shadow: 0 1px 2px rgba(10, 22, 40, 0.03), 0 8px 24px rgba(10, 22, 40, 0.04);
+  border-radius: 16px;
+  padding: clamp(20px, 3vw, 26px);
+  box-shadow: 0 2px 6px rgba(10, 22, 40, 0.025), 0 12px 30px -8px rgba(10, 22, 40, 0.06);
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -5566,7 +5622,40 @@ button.sf-progress-step:hover {
 .sf-auth-form {
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: 16px;
+}
+
+.sf-auth-context-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--sf-stone);
+  border: 1px solid var(--sf-line);
+  font-size: 13px;
+  color: var(--sf-ink-2);
+}
+
+.sf-auth-context-row svg {
+  color: var(--sf-accent);
+  flex-shrink: 0;
+}
+
+.sf-auth-context-row > div {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sf-auth-otp-input {
+  font-family: var(--sf-font-mono) !important;
+  font-size: 19px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.34em;
+  text-align: center;
 }
 
 .sf-auth-password-wrap {
@@ -5576,26 +5665,48 @@ button.sf-progress-step:hover {
 }
 
 .sf-auth-password-wrap input {
-  padding-right: 42px;
+  padding-right: 44px;
 }
 
 .sf-auth-eye-btn {
   position: absolute;
   right: 4px;
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
   color: var(--sf-muted);
   display: grid;
   place-items: center;
+  cursor: pointer;
   transition: color 0.14s ease, background-color 0.14s ease;
 }
 
 .sf-auth-eye-btn:hover {
   color: var(--sf-ink);
   background: var(--sf-stone);
+}
+
+.sf-auth-rules {
+  list-style: none;
+  margin: -4px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+}
+
+.sf-auth-rules li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--sf-muted);
+}
+
+.sf-auth-rules li.is-met {
+  color: var(--sf-success);
+  font-weight: 500;
 }
 
 .sf-auth-label-row {
@@ -5613,10 +5724,13 @@ button.sf-progress-step:hover {
   font-size: 12.5px;
   font-weight: 600;
   text-decoration: none;
+  cursor: pointer;
+  flex-shrink: 0;
 }
 
-.sf-auth-link:hover {
+.sf-auth-link:hover:not(:disabled) {
   text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .sf-auth-actions {
@@ -5626,8 +5740,14 @@ button.sf-progress-step:hover {
 }
 
 .sf-auth-actions .sf-btn-primary,
-.sf-auth-actions .sf-btn-accent {
+.sf-auth-actions .sf-btn-accent,
+.sf-auth-submit-btn {
   flex: 1;
+  min-height: 46px;
+}
+
+.sf-auth-actions .sf-btn-secondary {
+  min-height: 46px;
 }
 
 .sf-auth-switch {
@@ -5644,10 +5764,12 @@ button.sf-progress-step:hover {
   padding: 0;
   color: var(--sf-accent);
   font-weight: 700;
+  cursor: pointer;
 }
 
 .sf-auth-switch button:hover {
   text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .sf-auth-terms {
@@ -5679,8 +5801,10 @@ button.sf-progress-step:hover {
   gap: 6px;
 }
 
-/* Buyer Auth Right Context Panel */
+/* Buyer Auth Editorial Showroom Aside */
 .sf-auth-aside {
+  position: relative;
+  overflow: hidden;
   background: #0a1628;
   color: #f8fafc;
   padding: clamp(32px, 5vw, 56px) clamp(28px, 4vw, 44px);
@@ -5689,26 +5813,51 @@ button.sf-progress-step:hover {
   justify-content: space-between;
   gap: 32px;
   border-left: 1px solid rgba(15, 23, 42, 0.14);
-  background-image: radial-gradient(rgba(96, 165, 250, 0.16) 1px, transparent 1px);
-  background-size: 22px 22px;
+}
+
+.sf-auth-aside-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.sf-auth-aside-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 22, 40, 0.78) 0%,
+    rgba(10, 22, 40, 0.62) 42%,
+    rgba(10, 22, 40, 0.94) 100%
+  );
+  pointer-events: none;
+}
+
+.sf-auth-aside-content,
+.sf-auth-aside-foot {
+  position: relative;
+  z-index: 1;
 }
 
 .sf-auth-aside-kicker {
-  font-family: var(--sf-font-mono);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: #60a5fa;
-  margin-bottom: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #93c5fd;
+  margin-bottom: 14px;
 }
 
 .sf-auth-aside h2 {
   margin: 0 0 12px;
-  font-size: clamp(22px, 2.3vw, 27px);
+  font-size: clamp(22px, 2.3vw, 28px);
   font-weight: 700;
   letter-spacing: -0.025em;
-  line-height: 1.25;
+  line-height: 1.24;
   color: #ffffff;
   text-wrap: balance;
 }
@@ -5716,45 +5865,40 @@ button.sf-progress-step:hover {
 .sf-auth-aside p {
   margin: 0;
   font-size: 14px;
-  color: rgba(248, 250, 252, 0.74);
+  color: rgba(248, 250, 252, 0.82);
   line-height: 1.65;
 }
 
 .sf-auth-aside-list {
   list-style: none;
-  margin: 24px 0 0;
+  margin: 26px 0 0;
   padding: 0;
   display: grid;
-  gap: 14px;
 }
 
 .sf-auth-aside-list li {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 11px;
+  padding: 13px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
   font-size: 13.5px;
-  color: rgba(248, 250, 252, 0.88);
-  line-height: 1.5;
+  color: rgba(248, 250, 252, 0.92);
+  line-height: 1.48;
 }
 
-.sf-auth-aside-check {
-  width: 20px;
-  height: 20px;
-  flex-shrink: 0;
-  margin-top: 1px;
-  border-radius: 6px;
-  background: rgba(0, 104, 181, 0.35);
+.sf-auth-aside-list li svg {
   color: #93c5fd;
-  display: grid;
-  place-items: center;
+  flex-shrink: 0;
+  margin-top: 2px;
 }
 
 .sf-auth-aside-foot {
-  padding-top: 20px;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 
 .sf-auth-aside-foot strong {
@@ -5765,7 +5909,7 @@ button.sf-progress-step:hover {
 
 .sf-auth-aside-foot span {
   font-size: 12.5px;
-  color: rgba(248, 250, 252, 0.68);
+  color: rgba(248, 250, 252, 0.72);
   line-height: 1.5;
 }
 
@@ -5787,7 +5931,7 @@ button.sf-progress-step:hover {
   }
 
   .sf-auth-card {
-    padding: 18px 16px;
+    padding: 20px 16px;
   }
 
   .sf-auth-shell .sf-field input {
@@ -5878,8 +6022,8 @@ button.sf-progress-step:hover {
   }
 
   html.das-ai-split-active .sf-hero-media {
-    width: min(100%, 240px);
-    min-height: 210px;
+    width: min(100%, 200px);
+    min-height: 148px;
     margin-inline: auto;
   }
 
@@ -6156,22 +6300,22 @@ button.sf-progress-step:hover {
   }
 
   .sf-hero {
-    --sf-hero-media-w: clamp(118px, 32vw, 144px);
-    min-height: 144px;
+    --sf-hero-media-w: clamp(96px, 26vw, 114px);
+    min-height: 102px;
   }
 
   .sf-hero-slide {
     grid-template-columns: minmax(0, 1fr) var(--sf-hero-media-w);
-    min-height: 144px;
+    min-height: 102px;
   }
 
   .sf-hero.has-controls .sf-hero-media-col {
-    padding-bottom: 18px;
+    padding-bottom: 20px;
   }
 
   .sf-hero-copy {
-    padding: 10px 10px 10px 12px;
-    gap: 4px;
+    padding: 9px 10px 9px 12px;
+    gap: 3px;
   }
 
   .sf-hero-meta {
@@ -6180,26 +6324,27 @@ button.sf-progress-step:hover {
 
   .sf-hero-copy h1,
   .sf-hero-copy h2 {
-    font-size: 13.5px;
-    line-height: 1.18;
+    font-size: 13px;
+    line-height: 1.16;
   }
 
-  .sf-hero-desc {
+  .sf-hero-desc,
+  .sf-hero-trust {
     display: none;
   }
 
   .sf-hero-price {
-    font-size: 13.5px;
+    font-size: 13px;
   }
 
   .sf-hero-actions {
-    margin-top: 4px;
+    margin-top: 2px;
   }
 
   .sf-hero-actions .sf-btn {
     min-height: 34px;
-    padding: 0 12px;
-    font-size: 12px;
+    padding: 0 11px;
+    font-size: 11.5px;
   }
 
   .sf-hero-secondary-cta {
@@ -6207,18 +6352,19 @@ button.sf-progress-step:hover {
   }
 
   .sf-hero-media {
-    min-height: 120px;
+    min-height: 92px;
     max-height: none;
     padding: 0;
   }
 
   .sf-hero-media > img {
     max-height: none;
+    padding: 5px;
   }
 
   .sf-hero-controls {
     width: var(--sf-hero-media-w);
-    padding: 4px 6px 5px;
+    padding: 3px 5px 4px;
     gap: 4px;
   }
 
@@ -6493,7 +6639,7 @@ button.sf-progress-step:hover {
   }
 
   .sf-card-media {
-    aspect-ratio: 1 / 1;
+    aspect-ratio: 4 / 3;
   }
 
   .sf-card-body {
@@ -8769,14 +8915,14 @@ button.sf-progress-step:hover {
   }
 }
 
-/* Product media consistency: fill fixed 1:1 boxes edge-to-edge without letterbox gaps. */
+/* Product media consistency: compact landscape 4:3 boxes keep two product rows visible on first screen while object-fit: contain prevents cropping. */
 .sf-card-media,
 .sf-collection-card-media,
 .sf-collection-card-media.sf-card-thumb-btn {
   position: relative;
   display: block;
   width: 100%;
-  aspect-ratio: 1 / 1 !important;
+  aspect-ratio: 4 / 3 !important;
   padding: 0 !important;
   overflow: hidden;
   background: #F8FAFC;
@@ -8946,12 +9092,12 @@ button.sf-progress-step:hover {
 
 @media (min-width: 768px) {
   .sf-shell[data-fullscreen='true'] .sf-hero {
-    --sf-hero-media-w: clamp(220px, 20vw, 310px);
-    min-height: clamp(246px, 22vw, 340px);
+    --sf-hero-media-w: clamp(142px, 12.5vw, 180px);
+    min-height: clamp(120px, 10vw, 144px);
   }
 
   .sf-shell[data-fullscreen='true'] .sf-hero-slide {
-    min-height: clamp(246px, 22vw, 340px);
+    min-height: clamp(120px, 10vw, 144px);
   }
 }
 
@@ -9145,14 +9291,14 @@ button.sf-progress-step:hover {
 }
 
 .sf-shell .sf-hero-copy {
-  padding: clamp(18px, 2.4vw, 30px) clamp(18px, 2.8vw, 36px);
-  gap: 8px;
+  padding: clamp(10px, 1.2vw, 15px) clamp(14px, 1.8vw, 22px);
+  gap: 3px;
 }
 
 .sf-shell .sf-hero-meta {
   text-transform: none;
   letter-spacing: 0.01em;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   color: #93c5fd;
 }
@@ -9160,28 +9306,28 @@ button.sf-progress-step:hover {
 .sf-shell .sf-hero-copy h1,
 .sf-shell .sf-hero-copy h2 {
   text-wrap: balance;
-  font-size: clamp(20px, 2.4vw, 28px);
-  line-height: 1.18;
-  max-width: 28ch;
+  font-size: clamp(16px, 1.75vw, 22px);
+  line-height: 1.16;
+  max-width: 30ch;
 }
 
 .sf-shell .sf-hero-desc {
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
   color: #dbeafe;
-  font-size: 13.5px;
+  font-size: 12.5px;
 }
 
 .sf-shell .sf-hero-price-row {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px 12px;
-  margin-top: 2px;
+  gap: 6px 10px;
+  margin-top: 1px;
 }
 
 .sf-shell .sf-hero-trust {
-  font-size: 12px;
+  font-size: 11.5px;
   color: #bfdbfe;
   font-weight: 500;
 }
@@ -9195,6 +9341,28 @@ button.sf-progress-step:hover {
 .sf-shell .sf-hero-actions .sf-btn-secondary:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.16);
   border-color: rgba(255, 255, 255, 0.42);
+}
+
+@media (max-width: 767px) {
+  .sf-shell .sf-hero-copy {
+    padding: 9px 10px 9px 12px;
+    gap: 3px;
+  }
+
+  .sf-shell .sf-hero-meta {
+    font-size: 10px;
+  }
+
+  .sf-shell .sf-hero-copy h1,
+  .sf-shell .sf-hero-copy h2 {
+    font-size: 13px;
+    line-height: 1.16;
+  }
+
+  .sf-shell .sf-hero-desc,
+  .sf-shell .sf-hero-trust {
+    display: none;
+  }
 }
 
 .sf-shell[data-sf-theme='dark'] .sf-hero-media-col,
@@ -9527,7 +9695,7 @@ button.sf-progress-step:hover {
 .sf-shell .sf-card-media-wrap {
   position: relative;
   width: 100%;
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 4 / 3;
   border-radius: 12px;
   overflow: hidden;
   background: var(--sf-media-bg);
@@ -9649,34 +9817,34 @@ button.sf-progress-step:hover {
 
 .sf-shell .sf-card-body,
 .sf-shell .sf-collection-card-body {
-  padding: 9px 2px 2px;
+  padding: 6px 2px 2px;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
 }
 
 .sf-shell .sf-card-title,
 .sf-shell .sf-collection-card-title {
   font-family: var(--sf-font-display);
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
-  line-height: 1.32;
+  line-height: 1.26;
   color: var(--sf-ink);
-  min-height: calc(13.5px * 1.32 * 2);
+  min-height: calc(13px * 1.26 * 2);
 }
 
 .sf-shell .sf-card-price-row {
   display: flex;
   align-items: baseline;
   gap: 6px;
-  margin-top: 2px;
+  margin-top: 1px;
 }
 
 .sf-shell .sf-card-price,
 .sf-shell .sf-collection-card-price {
   margin-top: 0;
   padding-top: 0;
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 800;
   line-height: 1.2;
   color: var(--sf-ink);
@@ -9688,7 +9856,7 @@ button.sf-progress-step:hover {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--sf-muted);
 }
 
@@ -9710,22 +9878,32 @@ button.sf-progress-step:hover {
   gap: 8px;
 }
 
+@media (min-width: 1025px) {
+  .sf-shell .sf-card-media-wrap,
+  .sf-shell .sf-card-media,
+  .sf-shell .sf-collection-card-media,
+  .sf-shell .sf-collection-card-media.sf-card-thumb-btn {
+    aspect-ratio: 1.44 / 1 !important;
+  }
+}
+
 @media (max-width: 767px) {
   .sf-shell .sf-card-title,
   .sf-shell .sf-collection-card-title {
-    font-size: 13px;
-    min-height: calc(13px * 1.32 * 2);
+    font-size: 12.5px;
+    line-height: 1.22;
+    min-height: calc(12.5px * 1.22 * 2);
   }
 
   .sf-shell .sf-card-price,
   .sf-shell .sf-collection-card-price {
-    font-size: 14.5px;
+    font-size: 14px;
   }
 
   .sf-shell .sf-card-media-add {
-    width: 36px;
-    height: 36px;
-    min-width: 36px;
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
   }
 }
 
@@ -10115,12 +10293,12 @@ button.sf-progress-step:hover {
   }
 
   .sf-shell[data-fullscreen='true'] .sf-hero {
-    --sf-hero-media-w: clamp(200px, 28vw, 370px);
-    min-height: clamp(220px, 23vw, 310px);
+    --sf-hero-media-w: clamp(142px, 12.5vw, 180px);
+    min-height: clamp(120px, 10vw, 144px);
   }
 
   .sf-shell[data-fullscreen='true'] .sf-hero-slide {
-    min-height: clamp(220px, 23vw, 310px);
+    min-height: clamp(120px, 10vw, 144px);
   }
 }
 
@@ -10130,7 +10308,7 @@ button.sf-progress-step:hover {
   .sf-collection-grid,
   .sf-discovery-track {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
+    gap: 10px;
   }
 }
 
@@ -10178,14 +10356,14 @@ button.sf-progress-step:hover {
   .sf-spotlight-grid,
   .sf-collection-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
+    gap: 12px;
   }
 }
 
 @media (min-width: 1280px) {
   .sf-spotlight-grid {
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 14px;
+    gap: 12px;
   }
 }
 
@@ -10193,7 +10371,7 @@ button.sf-progress-step:hover {
   .sf-product-grid,
   .sf-collection-grid {
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 16px;
+    gap: 13px;
   }
 }
 

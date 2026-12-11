@@ -6,6 +6,7 @@ import {
   getSellerPaystackCredentials,
   logPaymentCallbackFailure,
 } from '../../server/paystack.js';
+import { reconcilePendingJobsForPayment } from '../../server/paymentReconcile.js';
 
 export const config = { api: { bodyParser: false } };
 const send=(res:any,status:number,body:any)=>res.status(status).json(body);
@@ -92,7 +93,10 @@ export default async function handler(req:any,res:any){
    logPaymentCallbackFailure({provider:'paystack',stage:'webhook',reference,paymentId:String(payment.id),orderId:payment.order_id?String(payment.order_id):null,orderNumber:payment.order_number?String(payment.order_number):null,tenantId:String(payment.tenant_id),paymentRoute:String(payment.payment_route||''),environment:credentials.environment,httpStatus:401,reason:'invalid_webhook_signature',extra:{eventName,hasModernSig:Boolean(req.headers['paystack-signature']),hasLegacySig:Boolean(req.headers['x-paystack-signature'])}});
    return send(res,401,{error:'Invalid Paystack signature'});
   }
-  if(payment.status==='succeeded')return res.status(200).json({received:true,duplicate:true});
+  if(payment.status==='succeeded'){
+   await reconcilePendingJobsForPayment(sql,String(payment.id));
+   return res.status(200).json({received:true,duplicate:true});
+  }
   const verification=await verifyTransaction(reference,credentials.secretKey),tx=verification.data;
   const analysis=extractPaystackFailureReason(verification.payload,verification.httpStatus);
   if(eventName==='charge.failed'){
@@ -254,8 +258,12 @@ export default async function handler(req:any,res:any){
     INSERT INTO public.payment_reconciliation_jobs(payment_id,tenant_id,order_id,status)
     SELECT id,tenant_id,order_id,'pending' FROM inventory_finalize ON CONFLICT(payment_id) DO NOTHING RETURNING id
    ) SELECT (SELECT COUNT(*) FROM payment_mark)::int AS payment_count,(SELECT COUNT(*) FROM queued)::int AS queued_count,(SELECT COUNT(*) FROM wanted)::int AS wanted_count,(SELECT COUNT(*) FROM stock_update)::int AS stock_count`;
-  if(Number(settlement[0]?.payment_count||0)===0)return res.status(200).json({received:true,duplicate:true});
+  if(Number(settlement[0]?.payment_count||0)===0){
+   await reconcilePendingJobsForPayment(sql,String(payment.id));
+   return res.status(200).json({received:true,duplicate:true});
+  }
   if(Number(settlement[0]?.stock_count||0)!==Number(settlement[0]?.wanted_count||0))console.error('Verified Paystack payment requires inventory review',{paymentId:payment.id,orderId:payment.order_id});
+  await reconcilePendingJobsForPayment(sql,String(payment.id));
   return res.status(200).json({received:true,verified:true,reconciliationQueued:Number(settlement[0]?.queued_count||0)>0});
  }catch(error:any){
   logPaymentCallbackFailure({provider:'paystack',stage:'webhook',reference,httpStatus:500,reason:'webhook_exception',error});

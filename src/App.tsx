@@ -604,6 +604,23 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
  const spotlightProducts=useMemo(()=>products.filter(p=>Boolean((p as any).spotlight)).slice(0,5),[products]);
  const heroSlides=useMemo(()=>{const homeHeroProducts=(spotlightProducts.length?spotlightProducts:products.filter(p=>Boolean(p.images?.[0]||p.imageUrl))).slice(0,5);return homeHeroProducts.length?homeHeroProducts:(products[0]?[products[0]]:[])},[spotlightProducts,products]);
  const {total,totalCartUnits}=useMemo(()=>{const entries=Object.entries(cart).filter(([,q])=>q>0);const priceById=new Map(products.map(p=>[p.id,p.price]));let sum=0,units=0;for(const [id,q] of entries){sum+=(priceById.get(id)||0)*q;units+=q;}return {total:sum,totalCartUnits:units};},[cart,products]);
+ const cartDrawerItems=useMemo(()=>{
+  const byId=new Map(products.map(p=>[p.id,p]));
+  return Object.entries(cart)
+   .filter(([,q])=>q>0)
+   .map(([id,quantity])=>{
+    const product=byId.get(id);
+    return {
+     id,
+     quantity,
+     product,
+     name:product?cleanProductTitle(product.name,{brand:product.brand,category:product.category,maxLength:56}):'Cart item',
+     price:Number(product?.price||0),
+     image:product?.images?.[0]||product?.imageUrl||'',
+     stock:product?.stockQuantity??99,
+    };
+   });
+ },[cart,products]);
  const unreadNotifs=buyerNotifications.some((n:any)=>!n.read_at);
  const chatPanel=Boolean(chatOrderId||chatToken)&&(buyerPage==='inbox'||buyerPage==='order-tracking')?(
   <section className="sf-chat-box">
@@ -1153,24 +1170,6 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
   :mixedProducts;
  const totalMatchingCount=Math.max(homeCatalogueList.length,catalogueTotal);
  const totalCollectionCount=collectionKey==='featured-products'?collectionSorted.length:Math.max(collectionSorted.length,catalogueTotal);
-
-  const cartDrawerItems=useMemo(()=>{
-   const byId=new Map(products.map(p=>[p.id,p]));
-   return Object.entries(cart)
-    .filter(([,q])=>q>0)
-    .map(([id,quantity])=>{
-     const product=byId.get(id);
-     return {
-      id,
-      quantity,
-      product,
-      name:product?cleanProductTitle(product.name,{brand:product.brand,category:product.category,maxLength:56}):'Cart item',
-      price:Number(product?.price||0),
-      image:product?.images?.[0]||product?.imageUrl||'',
-      stock:product?.stockQuantity??99,
-     };
-    });
-  },[cart,products]);
 
   const showAppBottomNav=isStandaloneApp&&!isCheckoutFlowRoute&&buyerPage!=='product-detail';
   const focusAppSearch=()=>{

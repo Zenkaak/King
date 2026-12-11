@@ -1,13 +1,29 @@
 import './auth-pages.css';
 import { useState, type FormEvent } from 'react';
-import { ArrowLeft, ArrowRight, Check, Mail } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Eye,
+  EyeOff,
+  Lock,
+  Mail,
+  MailCheck,
+  ShieldCheck,
+} from 'lucide-react';
+import authShowcaseImg from './assets/images/kingsley_auth_showcase_1796966473717.jpg';
 
 type Mode = 'login' | 'reset';
 
 function BrandMark() {
   return (
     <a className="dm-auth-brand" href="/" aria-label="KINGSLEY COLLECTION home">
-      <svg className="dm-auth-brand-mark" viewBox="0 0 40 40" role="img" aria-label="KINGSLEY COLLECTION mark">
+      <svg
+        className="dm-auth-brand-mark"
+        viewBox="0 0 40 40"
+        role="img"
+        aria-label="KINGSLEY COLLECTION mark"
+      >
         <rect x="1" y="1" width="38" height="38" rx="9" fill="#0068B5" />
         <path
           d="M11 10h8.8c6.7 0 11.2 4.1 11.2 10s-4.5 10-11.2 10H11V10Zm8.3 15.6c3.8 0 6.1-2 6.1-5.6s-2.3-5.6-6.1-5.6h-2.8v11.2h2.8Z"
@@ -28,6 +44,7 @@ export function AuthPage({ initial = 'login' }: { initial?: Mode }) {
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState('');
   const [verificationEmail, setVerificationEmail] = useState('');
   const [emailChangeMode, setEmailChangeMode] = useState(false);
@@ -63,7 +80,7 @@ export function AuthPage({ initial = 'login' }: { initial?: Mode }) {
     setError('');
     setMessage('');
     try {
-      const d = await call('reset-code', { email });
+      const d = await call('reset-code', { email: email.trim() });
       setSent(true);
       setMessage(d.message || 'Check your email for the 6-digit code.');
     } catch (err) {
@@ -84,15 +101,16 @@ export function AuthPage({ initial = 'login' }: { initial?: Mode }) {
     setBusy(true);
     try {
       if (mode === 'login') {
-        await call('login', { phone, password });
+        await call('login', { phone: phone.trim(), password });
         window.location.href = '/dashboard';
       } else {
-        const d = await call('reset-password', { email, code, password });
+        const d = await call('reset-password', { email: email.trim(), code, password });
         setMessage(d.message || 'Password reset. Sign in again.');
         setMode('login');
         setSent(false);
         setCode('');
         setPassword('');
+        setShowPassword(false);
       }
     } catch (err: any) {
       if (err?.code === 'EMAIL_NOT_VERIFIED') {
@@ -113,10 +131,10 @@ export function AuthPage({ initial = 'login' }: { initial?: Mode }) {
     setMessage('');
     try {
       const d = emailChangeMode
-        ? await call('set-email-for-verification', { phone, email, password })
-        : await call('resend-email-verification', { phone });
+        ? await call('set-email-for-verification', { phone: phone.trim(), email: email.trim(), password })
+        : await call('resend-email-verification', { phone: phone.trim() });
       if (emailChangeMode) {
-        setVerificationEmail(email);
+        setVerificationEmail(email.trim());
         if (d.phone) setPhone(d.phone);
         setEmailChangeMode(false);
         setPassword('');
@@ -138,9 +156,13 @@ export function AuthPage({ initial = 'login' }: { initial?: Mode }) {
     setSent(false);
     setCode('');
     setPassword('');
+    setShowPassword(false);
     setError('');
     setMessage('');
   }
+
+  const hasMinLen = password.length >= 8;
+  const hasLetterAndNum = /[A-Za-z]/.test(password) && /[0-9]/.test(password);
 
   return (
     <main className="dm-auth-shell">
@@ -153,12 +175,18 @@ export function AuthPage({ initial = 'login' }: { initial?: Mode }) {
         </header>
 
         <div className="dm-auth-center">
+          {mode === 'reset' && (
+            <button type="button" className="dm-auth-reset-back" onClick={() => changeMode('login')}>
+              <ArrowLeft size={14} /> Back to sign in
+            </button>
+          )}
+
           <div className="dm-auth-heading">
-            <h1>{mode === 'login' ? 'Sign in to KINGSLEY COLLECTION' : 'Reset password'}</h1>
+            <h1>{mode === 'login' ? 'Sign in to Seller Workspace' : 'Reset your password'}</h1>
             <p>
               {mode === 'login'
-                ? 'Access orders, catalogue inventory, and M-PESA / Paystack settlement controls.'
-                : 'Enter your registered email address to receive a reset code.'}
+                ? 'Manage inventory, fulfil customer orders, and reconcile M-PESA & Paystack payouts.'
+                : 'Enter your registered email address to receive a 6-digit verification code.'}
             </p>
           </div>
 
@@ -190,26 +218,38 @@ export function AuthPage({ initial = 'login' }: { initial?: Mode }) {
                     </label>
                     <label className="dm-auth-field">
                       Confirm your password
-                      <input
-                        type="password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        required
-                        minLength={8}
-                        maxLength={128}
-                        autoComplete="current-password"
-                        placeholder="Enter your account password"
-                      />
+                      <div className="dm-auth-password-wrap">
+                        <input
+                          type={showPassword ? 'text' : 'password'}
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          required
+                          minLength={8}
+                          maxLength={128}
+                          autoComplete="current-password"
+                          placeholder="Enter your account password"
+                        />
+                        <button
+                          type="button"
+                          className="dm-auth-eye-btn"
+                          onClick={() => setShowPassword((v) => !v)}
+                          aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        >
+                          {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                        </button>
+                      </div>
                     </label>
                   </div>
                 ) : (
                   <>
-                    <p className="dm-auth-verify-address">
-                      {verificationEmail
-                        ? 'Verification link sent to: '
-                        : 'No email address is on file. '}
-                      <b>{verificationEmail || 'Email unavailable'}</b>
-                    </p>
+                    <div className="dm-auth-verify-address">
+                      <span>
+                        {verificationEmail
+                          ? 'Verification link sent to '
+                          : 'No email address is on file. '}
+                        <b>{verificationEmail || 'Email unavailable'}</b>
+                      </span>
+                    </div>
                     <button
                       className="dm-auth-link"
                       type="button"
@@ -247,7 +287,7 @@ export function AuthPage({ initial = 'login' }: { initial?: Mode }) {
                     : emailChangeMode
                     ? 'Send link to new email'
                     : 'Resend verification email'}
-                  <ArrowRight size={16} />
+                  {!busy && <ArrowRight size={16} />}
                 </button>
 
                 <button
@@ -265,29 +305,51 @@ export function AuthPage({ initial = 'login' }: { initial?: Mode }) {
             ) : (
               <>
                 <form className="dm-auth-form" onSubmit={submit}>
-                  <label className="dm-auth-field">
-                    {mode === 'login' ? 'Phone number or email address' : 'Registered email address'}
-                    <input
-                      type={mode === 'login' ? 'text' : 'email'}
-                      value={mode === 'reset' ? email : phone}
-                      onChange={(e) =>
-                        mode === 'reset'
-                          ? setEmail(e.target.value.trim())
-                          : setPhone(e.target.value)
-                      }
-                      required
-                      placeholder={
-                        mode === 'login' ? '07XX XXX XXX or name@example.com' : 'name@example.com'
-                      }
-                      autoComplete={mode === 'login' ? 'username' : 'email'}
-                    />
-                  </label>
+                  {mode === 'reset' && sent ? (
+                    <div className="dm-auth-context-row">
+                      <MailCheck size={16} aria-hidden="true" />
+                      <span>
+                        Code sent to <strong>{email}</strong>
+                      </span>
+                      <button
+                        type="button"
+                        className="dm-auth-link"
+                        onClick={() => {
+                          setSent(false);
+                          setCode('');
+                          setMessage('');
+                          setError('');
+                        }}
+                      >
+                        Change
+                      </button>
+                    </div>
+                  ) : (
+                    <label className="dm-auth-field">
+                      {mode === 'login' ? 'Phone number or email address' : 'Registered email address'}
+                      <input
+                        type={mode === 'login' ? 'text' : 'email'}
+                        value={mode === 'reset' ? email : phone}
+                        onChange={(e) =>
+                          mode === 'reset'
+                            ? setEmail(e.target.value.trim())
+                            : setPhone(e.target.value)
+                        }
+                        required
+                        placeholder={
+                          mode === 'login' ? '07XX XXX XXX or name@example.com' : 'name@example.com'
+                        }
+                        autoComplete={mode === 'login' ? 'username' : 'email'}
+                      />
+                    </label>
+                  )}
 
                   {mode === 'reset' && sent && (
                     <>
                       <label className="dm-auth-field">
-                        Verification code
+                        6-digit verification code
                         <input
+                          className="dm-auth-otp-input"
                           inputMode="numeric"
                           value={code}
                           onChange={(e) =>
@@ -297,7 +359,7 @@ export function AuthPage({ initial = 'login' }: { initial?: Mode }) {
                           minLength={6}
                           maxLength={6}
                           autoComplete="one-time-code"
-                          placeholder="Enter 6-digit email code"
+                          placeholder="000000"
                         />
                       </label>
                       <button
@@ -313,18 +375,52 @@ export function AuthPage({ initial = 'login' }: { initial?: Mode }) {
 
                   {(mode === 'login' || (mode === 'reset' && sent)) && (
                     <label className="dm-auth-field">
-                      {mode === 'reset' ? 'New password' : 'Password'}
-                      <input
-                        type="password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        required
-                        minLength={8}
-                        maxLength={128}
-                        autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                        placeholder="Enter password"
-                      />
+                      <span className="dm-auth-label-row">
+                        <span>{mode === 'reset' ? 'New password' : 'Password'}</span>
+                        {mode === 'login' && !emailVerificationRequired && (
+                          <button
+                            className="dm-auth-link"
+                            type="button"
+                            onClick={() => changeMode('reset')}
+                          >
+                            Forgot password?
+                          </button>
+                        )}
+                      </span>
+                      <div className="dm-auth-password-wrap">
+                        <input
+                          type={showPassword ? 'text' : 'password'}
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          required
+                          minLength={8}
+                          maxLength={128}
+                          autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                          placeholder="Enter your password"
+                        />
+                        <button
+                          type="button"
+                          className="dm-auth-eye-btn"
+                          onClick={() => setShowPassword((v) => !v)}
+                          aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        >
+                          {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                        </button>
+                      </div>
                     </label>
+                  )}
+
+                  {mode === 'reset' && sent && (
+                    <ul className="dm-auth-rules" aria-label="Password guidance">
+                      <li className={hasMinLen ? 'is-met' : undefined}>
+                        <Check size={13} aria-hidden="true" />
+                        <span>At least 8 characters</span>
+                      </li>
+                      <li className={hasLetterAndNum ? 'is-met' : undefined}>
+                        <Check size={13} aria-hidden="true" />
+                        <span>Includes letters and numbers</span>
+                      </li>
+                    </ul>
                   )}
 
                   {error && (
@@ -345,88 +441,58 @@ export function AuthPage({ initial = 'login' }: { initial?: Mode }) {
                         : mode === 'login'
                         ? 'Sign in'
                         : sent
-                        ? 'Reset password'
+                        ? 'Update password'
                         : 'Send reset code'}
-                      <ArrowRight size={16} />
+                      {!busy && <ArrowRight size={16} />}
                     </button>
                   </div>
                 </form>
-
-                <div className="dm-auth-links-row">
-                  {mode === 'reset' && sent && (
-                    <button
-                      className="dm-auth-link"
-                      type="button"
-                      onClick={() => {
-                        setSent(false);
-                        setCode('');
-                        setMessage('');
-                      }}
-                    >
-                      Change email address
-                    </button>
-                  )}
-                  {mode === 'login' && !emailVerificationRequired && (
-                    <button
-                      className="dm-auth-link"
-                      type="button"
-                      onClick={() => changeMode('reset')}
-                    >
-                      Forgot your password?
-                    </button>
-                  )}
-                  {mode === 'reset' && (
-                    <button
-                      className="dm-auth-link"
-                      type="button"
-                      onClick={() => changeMode('login')}
-                    >
-                      Back to sign in
-                    </button>
-                  )}
-                </div>
               </>
             )}
           </section>
         </div>
 
         <footer className="dm-auth-footer">
-          <span>© {new Date().getFullYear()} KINGSLEY COLLECTION · Nairobi, Kenya</span>
+          <span className="dm-auth-footer-trust">
+            <Lock size={13} aria-hidden="true" />
+            <span>© {new Date().getFullYear()} KINGSLEY COLLECTION · Nairobi, Kenya</span>
+          </span>
           <a href="mailto:support@blackhole.co.ke">Need help? Contact support</a>
         </footer>
       </section>
 
       <aside className="dm-auth-aside" aria-label="Workspace overview">
-        <div>
-          <div className="dm-auth-aside-kicker">KINGSLEY COLLECTION WORKSPACE</div>
-          <h2>Manage your store, orders, and payments in one place.</h2>
+        <img
+          src={authShowcaseImg}
+          alt=""
+          className="dm-auth-aside-bg"
+          aria-hidden="true"
+          referrerPolicy="no-referrer"
+        />
+        <div className="dm-auth-aside-scrim" aria-hidden="true" />
+
+        <div className="dm-auth-aside-content">
+          <div className="dm-auth-aside-kicker">KINGSLEY COLLECTION</div>
+          <h2>Manage inventory, orders, and payouts in one workspace.</h2>
           <p>
-            Operate your storefront on blackhole.co.ke, process M-PESA and Paystack payments, and
-            track fulfilment and customer messages from one dashboard.
+            Operate your storefront on blackhole.co.ke, process M-PESA and Paystack settlements,
+            and coordinate fulfilment directly with customers.
           </p>
           <ul className="dm-auth-aside-list">
             <li>
-              <span className="dm-auth-aside-check">
-                <Check size={12} />
-              </span>
+              <ShieldCheck size={16} aria-hidden="true" />
               <span>Dedicated public storefront on blackhole.co.ke</span>
             </li>
             <li>
-              <span className="dm-auth-aside-check">
-                <Check size={12} />
-              </span>
+              <ShieldCheck size={16} aria-hidden="true" />
               <span>M-PESA Till, PayBill STK push &amp; Paystack card checkout</span>
             </li>
             <li>
-              <span className="dm-auth-aside-check">
-                <Check size={12} />
-              </span>
+              <ShieldCheck size={16} aria-hidden="true" />
               <span>Bulk CSV/JSON product catalogue importer with live stock sync</span>
             </li>
             <li>
-              <span className="dm-auth-aside-check">
-                <Check size={12} />
-              </span>
+              <ShieldCheck size={16} aria-hidden="true" />
               <span>Kenyan county, sub-county &amp; estate delivery ledger</span>
             </li>
           </ul>
@@ -435,11 +501,11 @@ export function AuthPage({ initial = 'login' }: { initial?: Mode }) {
         <div className="dm-auth-aside-meta">
           <div>
             <strong>KES</strong>
-            <span>Native local currency</span>
+            <span>Native settlement currency</span>
           </div>
           <div>
             <strong>24/7</strong>
-            <span>Live order tracking</span>
+            <span>Live order reconciliation</span>
           </div>
         </div>
       </aside>

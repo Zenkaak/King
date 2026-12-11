@@ -7,6 +7,7 @@ import {
   resolveSafeReturnOrigin,
   sanitizeRequestHostOrigin,
 } from '../../server/paystack.js';
+import { reconcilePendingJobsForPayment } from '../../server/paymentReconcile.js';
 
 export default async function handler(req:any,res:any){
  res.setHeader('Cache-Control','no-store');
@@ -114,7 +115,10 @@ export default async function handler(req:any,res:any){
      const recheck=await sql`SELECT status FROM public.payments WHERE id=${p.id} LIMIT 1`;
      if(String(recheck[0]?.status||'')==='succeeded')settledOnCallback=true;
     }
+    if(settledOnCallback)await reconcilePendingJobsForPayment(sql,String(p.id));
    }
+  }else if(settledOnCallback&&!isSubscription){
+   await reconcilePendingJobsForPayment(sql,String(p.id));
   }
 
   if(!verified){

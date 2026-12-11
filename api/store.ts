@@ -3,6 +3,9 @@ import { ensureRuntimeSchema, getConfiguredDbTargets, getDbForRequest, getKingsl
 import { handleMockCommerce } from '../server/mockStore.js';
 import { quoteUsdInKes, initializeCentralPaystack, getSellerPaystackCredentials, getCentralPaystackCredentials, extractPaystackFailureReason, logPaymentCallbackFailure, sanitizeReturnOrigin, resolveTenantPaystackCallbackUrl } from '../server/paystack.js';
 import { sendTransactionalEmail, sendTenantTransactionalEmail, sendUsingResendConfig, brandedEmail, encryptTenantEmailConfig, decryptTenantEmailConfig, escapeEmailHtml } from '../server/email.js';
+import { storageUrl } from '../server/storageUrl.js';
+import { orderEmailItems, reconcilePaymentJob, reconcilePendingJobsForPayment, sendOrderLifecycleEmails, shopEmailOrderUrl } from '../server/paymentReconcile.js';
+export { storageUrl };
 
 // Keep a stack trace for legacy URL parser warnings so the originating dependency
 // can be identified and upgraded instead of hiding the warning.
@@ -85,21 +88,6 @@ async function notifyBuyer(sql:any,tenantId:string,buyerPhone:string,orderId:str
  }
 }
 async function notifyOrderBuyer(sql:any,tenantId:string,orderId:string,type:string,title:string,detail:string){const rows=await sql`SELECT customer_phone FROM public.orders WHERE id=${orderId} AND tenant_id=${tenantId} LIMIT 1`;if(rows.length)await notifyBuyer(sql,tenantId,rows[0].customer_phone,orderId,type,title,detail);}
-async function orderEmailItems(sql:any,tenantId:string,orderId:string){
- const rows=await sql`SELECT oi.product_name,oi.quantity,oi.line_total_minor,oi.unit_price_minor,p.images FROM public.order_items oi LEFT JOIN public.products p ON p.id=oi.product_id AND p.tenant_id=oi.tenant_id WHERE oi.tenant_id=${tenantId} AND oi.order_id=${orderId} ORDER BY oi.created_at ASC LIMIT 8`;
- return rows.map((row:any)=>{
-  let images:any[]=Array.isArray(row.images)?row.images:[];
-  if(typeof row.images==='string'){try{const parsed=JSON.parse(row.images);images=Array.isArray(parsed)?parsed:[]}catch{images=[]}}
-  const first=images[0],raw=typeof first==='string'?first:String(first?.url||first?.src||first?.publicUrl||first?.public_url||first?.key||first?.path||'');
-  const imageUrl=raw.startsWith('neon-object:')?storageUrl(raw.slice(12),'GET'):raw.startsWith('s3://')?storageUrl(raw.slice(5).replace('documents/',''),'GET'):(raw.startsWith('https://')||raw.startsWith('http://'))?raw:'';
-  const total=(Number(row.line_total_minor??(Number(row.unit_price_minor||0)*Number(row.quantity||1)))/100).toLocaleString('en-KE',{style:'currency',currency:'KES'});
-  return {name:String(row.product_name||'Product'),quantity:Math.max(1,Number(row.quantity)||1),lineTotal:total,imageUrl};
- });
-}
-function shopEmailOrderUrl(_slug:string,orderNumber:string,seller=false){
- const base=(env('APP_URL')||env('DASNET_PUBLIC_URL')||'https://blackhole.co.ke').replace(/\/$/,'');
- return seller?base+'/dashboard/'+encodeURIComponent(orderNumber):base+'/order-detail?order='+encodeURIComponent(orderNumber);
-}
 
 async function reserveInventory(sql:any,paymentId:string){
  try{await sql`SELECT public.reserve_inventory_for_payment(${paymentId})`;}catch(error:any){if(String(error?.message||'').includes('OUT_OF_STOCK'))throw Error('OUT_OF_STOCK');throw error;}
@@ -126,33 +114,6 @@ async function verifyInventoryCronOidc(token:string){
   const publicKey=crypto.createPublicKey({key:jwk,format:'jwk'});
   return crypto.verify('RSA-SHA256',Buffer.from(parts[0]+'.'+parts[1]),publicKey,Buffer.from(parts[2],'base64url'));
  }catch{return false;}
-}
-async function reconcilePaymentJob(sql:any,jobId:string){
- try{
-  const result=await sql`WITH claimed AS (UPDATE public.payment_reconciliation_jobs SET status='completed',attempts=attempts+1,processed_at=now(),updated_at=now(),last_error=NULL WHERE id=${jobId} AND status='pending' RETURNING id,tenant_id,order_id,payment_id), order_update AS (UPDATE public.orders o SET status='confirmed',updated_at=now() FROM claimed j JOIN public.payments p ON p.id=j.payment_id WHERE o.id=j.order_id AND o.tenant_id=j.tenant_id AND o.status='pending' AND COALESCE(p.provider_result->>'inventoryIssue','')='' RETURNING o.id), payment_notice AS (INSERT INTO public.buyer_notifications(tenant_id,buyer_phone,order_id,notification_type,title,detail) SELECT j.tenant_id,o.customer_phone,j.order_id,'payment_update',CASE WHEN COALESCE(p.provider_result->>'inventoryIssue','')<>'' THEN 'Payment received — stock review required' ELSE 'Payment confirmed' END,CASE WHEN COALESCE(p.provider_result->>'inventoryIssue','')<>'' THEN 'Your M-PESA payment was confirmed, but stock changed during checkout. The shop must review availability before dispatch.' ELSE 'Your M-PESA payment was confirmed.' END FROM claimed j JOIN public.orders o ON o.id=j.order_id AND o.tenant_id=j.tenant_id JOIN public.payments p ON p.id=j.payment_id WHERE NULLIF(o.customer_phone,'') IS NOT NULL RETURNING id), order_notice AS (INSERT INTO public.buyer_notifications(tenant_id,buyer_phone,order_id,notification_type,title,detail) SELECT j.tenant_id,o.customer_phone,j.order_id,'order_update','Order confirmed','Your order has been confirmed by the shop.' FROM claimed j JOIN public.orders o ON o.id=j.order_id AND o.tenant_id=j.tenant_id JOIN public.payments p ON p.id=j.payment_id WHERE NULLIF(o.customer_phone,'') IS NOT NULL AND COALESCE(p.provider_result->>'inventoryIssue','')='' RETURNING id), coupon_update AS (UPDATE public.store_coupons c SET used_count=c.used_count+1,updated_at=now() FROM claimed j JOIN public.orders o ON o.id=j.order_id AND o.tenant_id=j.tenant_id JOIN public.payments p ON p.id=j.payment_id WHERE o.coupon_code IS NOT NULL AND c.tenant_id=j.tenant_id AND c.code=o.coupon_code AND COALESCE(p.provider_result->>'inventoryIssue','')='' RETURNING c.id), callback_update AS (UPDATE public.payment_configs pc SET callback_verified_at=now() FROM claimed j WHERE pc.tenant_id=j.tenant_id RETURNING pc.tenant_id) SELECT (SELECT COUNT(*) FROM claimed)::integer AS claimed,(SELECT COUNT(*) FROM order_update)::integer AS orders_updated,(SELECT COUNT(*) FROM payment_notice)::integer AS payment_notifications,(SELECT COUNT(*) FROM order_notice)::integer AS order_notifications,(SELECT COUNT(*) FROM coupon_update)::integer AS coupons_updated,(SELECT COUNT(*) FROM callback_update)::integer AS configs_updated`;
-  const claimed=Number(result[0]?.claimed||0)>0;
-  if(claimed){
-   try{
-    await ensureRuntimeSchema(sql);
-    const details=await sql`SELECT j.tenant_id,j.order_id,o.order_number,o.customer_name,o.customer_email,o.total_minor,p.provider_receipt,t.name AS shop_name,t.slug AS shop_slug,COALESCE(NULLIF(ec.notification_email,''),NULLIF(u.email,''),NULLIF(ec.reply_to_email,'')) AS seller_email FROM public.payment_reconciliation_jobs j JOIN public.orders o ON o.id=j.order_id AND o.tenant_id=j.tenant_id JOIN public.payments p ON p.id=j.payment_id AND p.tenant_id=j.tenant_id JOIN public.tenants t ON t.id=j.tenant_id LEFT JOIN public.users u ON u.id=t.created_by LEFT JOIN public.tenant_email_configs ec ON ec.tenant_id=t.id AND ec.enabled=true WHERE j.id=${jobId} LIMIT 1`;
-    const order=details[0];
-    const name=String(order?.customer_name||'Customer'),shop=String(order?.shop_name||'the shop'),number=String(order?.order_number||''),amount=(Number(order?.total_minor||0)/100).toLocaleString('en-KE',{style:'currency',currency:'KES'}),receipt=String(order?.provider_receipt||''),emailItems=await orderEmailItems(sql,String(order.tenant_id||''),String(order.order_id||'')),shopSlug=String(order?.shop_slug||'');
-    if(order?.customer_email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(order.customer_email))){
-     const message=brandedEmail(shop,'Payment confirmed','Your payment has been successfully confirmed. You can review the order summary and follow delivery updates using the secure link below.',{'Order number':number,'Total paid':amount,...(receipt?{'M-PESA receipt':receipt}:{})},{items:emailItems,buttonLabel:'View my order',buttonUrl:shopEmailOrderUrl(shopSlug,number)});
-     await sendTenantTransactionalEmail(sql,String(order.tenant_id||''),{to:String(order.customer_email),subject:'Payment confirmed — order '+number,...message,idempotencyKey:'order-payment-confirmed-'+number});
-    }
-    if(order?.seller_email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(order.seller_email))){
-     const sellerMail=brandedEmail(shop,'Payment received','A customer’s payment has been confirmed. Review the order details and proceed with fulfilment from your seller dashboard.',{'Order number':number,'Customer':name,'Amount received':amount,...(receipt?{'M-PESA receipt':receipt}:{})},{items:emailItems,buttonLabel:'Open order',buttonUrl:shopEmailOrderUrl(shopSlug,number,true)});
-     await sendTenantTransactionalEmail(sql,String(order.tenant_id||''),{to:String(order.seller_email),subject:'Payment received — order '+number,...sellerMail,idempotencyKey:'seller-order-payment-confirmed-'+number});
-    }
-   }catch(emailError:any){console.error('Order confirmation email could not be sent',String(emailError?.message||emailError).slice(0,240));}
-  }
-  return claimed;
- }catch(error:any){
-  const message=String(error?.message||'Reconciliation failed').slice(0,1000);
-  await sql`UPDATE public.payment_reconciliation_jobs SET attempts=attempts+1,last_error=${message},updated_at=now() WHERE id=${jobId} AND status='pending'`;
-  throw error;
- }
 }
 const slugify=(s:string)=>s.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,70);
 function normalizePhone(value:any){
@@ -205,19 +166,6 @@ function darajaPassword(shortcode:string,passkey:string,stamp:string){return Buf
 
 const storageEnv=(k:string)=>(process.env[k]||'').trim();
 const fileTypes:any={pdf:{mime:'application/pdf',ext:'pdf'},doc:{mime:'application/msword',ext:'doc'},docx:{mime:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',ext:'docx'},xls:{mime:'application/vnd.ms-excel',ext:'xls'},xlsx:{mime:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',ext:'xlsx'},txt:{mime:'text/plain',ext:'txt'},jpg:{mime:'image/jpeg',ext:'jpg'},jpeg:{mime:'image/jpeg',ext:'jpeg'},png:{mime:'image/png',ext:'png'},webp:{mime:'image/webp',ext:'webp'}};
-function awsEncode(s:string){return encodeURIComponent(s).replace(/[!'()*]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase())}
-function hmac(key:any,value:string,encoding?:any){return crypto.createHmac('sha256',key).update(value).digest(encoding)}
-export function storageUrl(key:string,method:'PUT'|'GET',mime='application/octet-stream'){
- const endpoint=storageEnv('AWS_ENDPOINT_URL_S3'),access=storageEnv('AWS_ACCESS_KEY_ID'),secret=storageEnv('AWS_SECRET_ACCESS_KEY'),configuredRegion=storageEnv('AWS_REGION'),bucket=storageEnv('S3_BUCKET')||storageEnv('NEON_STORAGE_BUCKET')||'documents';
- if(!endpoint||!access||!secret)throw Error('ATTACHMENT_STORAGE_CONFIG');
- const host=new URL(endpoint).host,endpointRegion=host.match(/\.([a-z]{2}-[a-z]+-\d)\.aws\.neon\.tech$/)?.[1],region=endpointRegion||configuredRegion||'us-east-2',bucketTime=method==='GET'?Math.floor(Date.now()/600000)*600000:Date.now(),now=new Date(bucketTime),amz=now.toISOString().slice(0,19).replace(/[-:T]/g,'')+'Z',day=amz.slice(0,8),scope=day+'/'+region+'/s3/aws4_request',path='/'+bucket+'/'+key.split('/').map(awsEncode).join('/');
- const params:any={'X-Amz-Algorithm':'AWS4-HMAC-SHA256','X-Amz-Credential':access+'/'+scope,'X-Amz-Date':amz,'X-Amz-Expires':method==='GET'?'3600':'300','X-Amz-SignedHeaders':'host'};
- const canonicalQuery=Object.keys(params).sort().map(k=>awsEncode(k)+'='+awsEncode(params[k])).join('&');
- const canonical=[method,path,canonicalQuery,'host:'+host+'\n','host','UNSIGNED-PAYLOAD'].join('\n');
- const toSign=['AWS4-HMAC-SHA256',amz,scope,crypto.createHash('sha256').update(canonical).digest('hex')].join('\n');
- const kDate=hmac('AWS4'+secret,day),kRegion=hmac(kDate,region),kService=hmac(kRegion,'s3'),kSigning=hmac(kService,'aws4_request'),signature=hmac(kSigning,toSign,'hex');
- return endpoint.replace(/\/$/,'')+path+'?'+canonicalQuery+'&X-Amz-Signature='+signature;
-}
 function resolveMediaUrl(value:string){
  const raw=String(value||'').trim();
  if(!raw)return '';
@@ -795,6 +743,7 @@ export default async function handler(req:any,res:any){
    if(!payments.length)return send(res,200,{orderId,paymentStatus:'unpaid',terminal:true});
    const payment=payments[0];
    if(['succeeded','failed','cancelled','reversed'].includes(String(payment.status))){
+    if(String(payment.status)==='succeeded')await reconcilePendingJobsForPayment(sql,String(payment.id));
     const failureReason=String(payment.provider_result?.paystackFailure?.failureReason||payment.provider_result?.queryResultDescription||payment.provider_result?.resultDescription||'')||null;
     const reasonCode=String(payment.provider_result?.paystackFailure?.reasonCode||'')||null;
     return send(res,200,{orderId,paymentStatus:payment.status,receipt:payment.provider_receipt||null,terminal:true,reasonCode,failureReason,...(failureReason&&payment.status!=='succeeded'?{message:failureReason}:{})});
@@ -824,6 +773,7 @@ export default async function handler(req:any,res:any){
       await sql`SELECT public.consume_inventory_reservations(${payment.id})`;
       const settlement=await sql`WITH wanted AS (SELECT product_id,SUM(quantity)::integer AS quantity FROM public.order_items WHERE tenant_id=${tenantId} AND order_id=${orderId} AND product_id IS NOT NULL GROUP BY product_id), payment_mark AS (UPDATE public.payments SET status='succeeded',provider_receipt=${String(tx.id||payment.provider_reference)},verified_at=now(),provider_result=COALESCE(provider_result,'{}'::jsonb)||${JSON.stringify({paystack:{reference:payment.provider_reference,channel:tx.channel||null,paidAt:tx.paid_at||null},statusQuerySettlement:true})}::jsonb,updated_at=now() WHERE id=${payment.id} AND tenant_id=${tenantId} AND status IN ('initiated','pending') RETURNING id,tenant_id,order_id), stock_update AS (UPDATE public.products pr SET stock_quantity=CASE WHEN pr.stock_quantity IS NULL THEN NULL ELSE pr.stock_quantity-w.quantity END,updated_at=now() FROM wanted w,payment_mark pm WHERE pr.id=w.product_id AND pr.tenant_id=${tenantId} AND (pr.stock_quantity IS NULL OR pr.stock_quantity>=w.quantity) AND NOT EXISTS(SELECT 1 FROM public.inventory_reservations ir WHERE ir.payment_id=pm.id) RETURNING pr.id), inventory_finalize AS (UPDATE public.payments p2 SET provider_result=p2.provider_result||jsonb_build_object('inventoryApplied',(EXISTS(SELECT 1 FROM public.inventory_reservations ir WHERE ir.payment_id=p2.id AND ir.status='consumed') OR ((SELECT COUNT(*) FROM stock_update)=(SELECT COUNT(*) FROM wanted) AND NOT EXISTS(SELECT 1 FROM public.inventory_reservations ir WHERE ir.payment_id=p2.id))),'inventoryIssue',CASE WHEN EXISTS(SELECT 1 FROM public.inventory_reservations ir WHERE ir.payment_id=p2.id) AND NOT EXISTS(SELECT 1 FROM public.inventory_reservations ir WHERE ir.payment_id=p2.id AND ir.status='consumed') THEN 'Payment confirmed after stock reservation was released. Seller review required.' WHEN (SELECT COUNT(*) FROM stock_update)=(SELECT COUNT(*) FROM wanted) THEN NULL ELSE 'Payment confirmed, but stock changed during checkout. Seller review required.' END),updated_at=now() FROM payment_mark pm WHERE p2.id=pm.id RETURNING p2.id,p2.tenant_id,p2.order_id), queued AS (INSERT INTO public.payment_reconciliation_jobs(payment_id,tenant_id,order_id,status) SELECT id,tenant_id,order_id,'pending' FROM inventory_finalize ON CONFLICT(payment_id) DO NOTHING RETURNING id) SELECT (SELECT COUNT(*) FROM payment_mark)::int AS payment_count,(SELECT COUNT(*) FROM queued)::int AS queued_count,(SELECT COUNT(*) FROM wanted)::int AS wanted_count,(SELECT COUNT(*) FROM stock_update)::int AS stock_count`;
       if(Number(settlement[0]?.payment_count||0)>0&&Number(settlement[0]?.stock_count||0)!==Number(settlement[0]?.wanted_count||0))console.error('Status-query verified Paystack payment requires inventory review',{paymentId:payment.id,orderId});
+      await reconcilePendingJobsForPayment(sql,String(payment.id));
       return send(res,200,{orderId,paymentStatus:'succeeded',receipt:String(tx.id||payment.provider_reference),terminal:true,providerResponded:true,message:'Paystack payment verified and order payment confirmed.'});
      }
      if(verifyRes.ok&&verifyJson?.status&&analysis.isTerminal&&analysis.terminalStatus){
@@ -1254,7 +1204,27 @@ export default async function handler(req:any,res:any){
     if(!cashOrder.length){const prior=await sql`SELECT o.id,o.order_number,o.total_minor,o.subtotal_minor,o.delivery_fee_minor,o.discount_minor,o.coupon_code FROM public.orders o WHERE o.tenant_id=${tenantId} AND o.checkout_idempotency_key=${idempotency} LIMIT 1`;if(!prior.length)return send(res,409,{error:'Checkout is already being processed. Refresh your orders in a moment.'});return send(res,200,{ok:true,orderId:prior[0].id,orderNumber:prior[0].order_number,paymentStatus:'cash_due',paymentMethod:'delivery',subtotal:Number(prior[0].subtotal_minor)/100,deliveryFee:Number(prior[0].delivery_fee_minor||0)/100,discount:Number(prior[0].discount_minor||0)/100,total:Number(prior[0].total_minor)/100,couponCode:prior[0].coupon_code||null,chatToken:''});}
     await reserveInventory(sql,String(cashOrder[0].payment_id));
     if(buyer.user_id){try{await ensureBuyerCartTable(sql);await sql`DELETE FROM public.buyer_cart_items WHERE buyer_user_id=${buyer.user_id} AND tenant_id=${tenantId}`;}catch{}}
-    try{await sql`CREATE TABLE IF NOT EXISTS public.tenant_email_configs(tenant_id uuid PRIMARY KEY REFERENCES public.tenants(id) ON DELETE CASCADE,encrypted_config jsonb NOT NULL,from_email text NOT NULL,reply_to_email text NOT NULL,notification_email text,enabled boolean NOT NULL DEFAULT true,updated_at timestamptz NOT NULL DEFAULT now())`;await sql`ALTER TABLE public.tenant_email_configs ADD COLUMN IF NOT EXISTS notification_email text`;const info=await sql`SELECT o.order_number,o.customer_name,o.customer_email,t.name AS shop_name,COALESCE(NULLIF(ec.notification_email,''),NULLIF(u.email,''),NULLIF(ec.reply_to_email,'')) AS seller_email FROM public.orders o JOIN public.tenants t ON t.id=o.tenant_id LEFT JOIN public.users u ON u.id=t.created_by LEFT JOIN public.tenant_email_configs ec ON ec.tenant_id=t.id AND ec.enabled=true WHERE o.id=${cashOrder[0].id} AND o.tenant_id=${tenantId} LIMIT 1`;const order=info[0];const mail=brandedEmail(String(order?.shop_name||'Your shop'),'Cash order received','An order has been placed with cash payment due when it is delivered or collected. The order summary is included below.',{'Order number':String(order?.order_number||''),'Buyer':String(order?.customer_name||name),'Collection':deliveryMethod==='pickup'?'Cash on pickup':'Cash on delivery','Amount due':(payableTotal/100).toLocaleString('en-KE',{style:'currency',currency:'KES'})});if(order?.customer_email)await sendTenantTransactionalEmail(sql,tenantId,{to:String(order.customer_email),subject:'Order received — cash payment due',...mail,idempotencyKey:'cash-order-buyer-'+String(order.order_number)});if(order?.seller_email)await sendTenantTransactionalEmail(sql,tenantId,{to:String(order.seller_email),subject:'New cash order — '+String(order.order_number),...mail,idempotencyKey:'cash-order-seller-'+String(order.order_number)});}catch(emailError:any){console.error('Cash order notification failed',String(emailError?.message||emailError).slice(0,200));}
+    try{
+     await ensureRuntimeSchema(sql);
+     await sql`CREATE TABLE IF NOT EXISTS public.tenant_email_configs(tenant_id uuid PRIMARY KEY REFERENCES public.tenants(id) ON DELETE CASCADE,encrypted_config jsonb NOT NULL,from_email text NOT NULL,reply_to_email text NOT NULL,notification_email text,enabled boolean NOT NULL DEFAULT true,updated_at timestamptz NOT NULL DEFAULT now())`;
+     await sql`ALTER TABLE public.tenant_email_configs ADD COLUMN IF NOT EXISTS notification_email text`;
+     const info=await sql`SELECT o.order_number,o.customer_name,o.customer_email,t.name AS shop_name,t.slug AS shop_slug,COALESCE(NULLIF(ec.notification_email,''),NULLIF(u.email,''),NULLIF(ec.reply_to_email,''),NULLIF(si.contact_email,'')) AS seller_email FROM public.orders o JOIN public.tenants t ON t.id=o.tenant_id LEFT JOIN public.users u ON u.id=t.created_by LEFT JOIN public.sites si ON si.tenant_id=t.id LEFT JOIN public.tenant_email_configs ec ON ec.tenant_id=t.id AND ec.enabled=true WHERE o.id=${cashOrder[0].id} AND o.tenant_id=${tenantId} LIMIT 1`;
+     const order=info[0],orderNo=String(order?.order_number||cashOrder[0].order_number||''),shopName=String(order?.shop_name||'KINGSLEY COLLECTION'),shopSlug=String(order?.shop_slug||slug||''),amountDue=(payableTotal/100).toLocaleString('en-KE',{style:'currency',currency:'KES'}),collectionLabel=deliveryMethod==='pickup'?'Cash on pickup':'Cash on delivery',emailItems=await orderEmailItems(sql,tenantId,String(cashOrder[0].id));
+     await sendOrderLifecycleEmails({
+      sql,tenantId,orderNumber:orderNo,shopName,
+      buyerEmail:order?.customer_email||customerEmail,sellerEmail:order?.seller_email,items:emailItems,
+      buyerSubject:'Order received — '+orderNo,
+      buyerHeading:'We received your order',
+      buyerIntro:'Thank you for your order. Cash payment is due when your order is delivered or ready for collection.',
+      buyerDetails:{'Order number':orderNo,'Payment method':collectionLabel,'Amount due':amountDue},
+      buyerButtonLabel:'View my order',buyerButtonUrl:shopEmailOrderUrl(shopSlug,orderNo),buyerIdempotencyKey:'cash-order-buyer-'+orderNo,
+      sellerSubject:'New cash order — '+orderNo,
+      sellerHeading:'New order received',
+      sellerIntro:'A customer has placed a new order with cash payment due upon delivery or pickup. Review the order and accept it from your seller dashboard.',
+      sellerDetails:{'Shop':shopName,'Order number':orderNo,'Customer':String(order?.customer_name||name),'Payment method':collectionLabel,'Amount due':amountDue},
+      sellerButtonLabel:'Open order',sellerButtonUrl:shopEmailOrderUrl(shopSlug,orderNo,true),sellerIdempotencyKey:'cash-order-seller-'+orderNo,
+     });
+    }catch(emailError:any){console.error('Cash order notification failed',String(emailError?.message||emailError).slice(0,200));}
     return send(res,201,{ok:true,orderId:cashOrder[0].id,orderNumber:cashOrder[0].order_number,paymentStatus:'cash_due',paymentMethod:'delivery',subtotal:total/100,deliveryFee:deliveryFeeMinor/100,discount:discountMinor/100,total:payableTotal/100,couponCode:couponCode||null,chatToken:customerChatToken,message:'Order placed. Cash is due when delivered or collected; seller acceptance is required.'});
    }
    if(requestedMethod==='paystack'||requestedMethod==='card'){
@@ -1359,6 +1329,27 @@ export default async function handler(req:any,res:any){
       initialized={authorizationUrl:payload.data.authorization_url,accessCode:payload.data.access_code,reference:payload.data.reference};
      }else initialized=await initializeCentralPaystack({email:ownerEmail,reference:targetReference,amountSubunits:payableTotal,callbackUrl,metadata,subaccountCode:String(routeRows[0].paystack_subaccount_code),channels:['card']},sql);
      await sql`UPDATE public.payments SET provider_checkout_id=${initialized.accessCode},status='pending',provider_result=COALESCE(provider_result,'{}'::jsonb)||${JSON.stringify({authorizationUrl:initialized.authorizationUrl,accessCode:initialized.accessCode,reference:targetReference,source:'buyer_checkout',paymentRoute:route,returnOrigin})}::jsonb,updated_at=now() WHERE id=${targetPaymentId} AND status='initiated'`;
+     if(httpStatus===201){
+      try{
+       await ensureRuntimeSchema(sql);
+       const context=await sql`SELECT t.name AS shop_name,t.slug,COALESCE(NULLIF(ec.notification_email,''),NULLIF(u.email,''),NULLIF(ec.reply_to_email,''),NULLIF(si.contact_email,'')) AS seller_email FROM public.tenants t LEFT JOIN public.users u ON u.id=t.created_by LEFT JOIN public.sites si ON si.tenant_id=t.id LEFT JOIN public.tenant_email_configs ec ON ec.tenant_id=t.id AND ec.enabled=true WHERE t.id=${tenantId} LIMIT 1`;
+       const shopName=String(context[0]?.shop_name||'KINGSLEY COLLECTION'),shopSlug=String(context[0]?.slug||slug||''),safeTotal=(payableTotal/100).toLocaleString('en-KE',{style:'currency',currency:'KES'}),emailItems=await orderEmailItems(sql,tenantId,targetOrderId);
+       await sendOrderLifecycleEmails({
+        sql,tenantId,orderNumber:targetOrderNumber,shopName,
+        buyerEmail:ownerEmail,sellerEmail:context[0]?.seller_email,items:emailItems,
+        buyerSubject:'Order received — '+targetOrderNumber,
+        buyerHeading:'We received your order',
+        buyerIntro:'Thank you for your order. Complete your card payment to confirm it, and we will send your payment receipt right away.',
+        buyerDetails:{'Order number':targetOrderNumber,'Order total':safeTotal,'Payment status':'Awaiting card payment'},
+        buyerButtonLabel:'View my order',buyerButtonUrl:shopEmailOrderUrl(shopSlug,targetOrderNumber),buyerIdempotencyKey:'order-received-'+targetOrderId,
+        sellerSubject:'New order — '+targetOrderNumber,
+        sellerHeading:'New order received',
+        sellerIntro:'A customer has started card checkout for a new order. You will receive another confirmation as soon as payment settles.',
+        sellerDetails:{'Shop':shopName,'Order number':targetOrderNumber,'Customer':name,'Order total':safeTotal,'Payment status':'Awaiting card payment'},
+        sellerButtonLabel:'Open order',sellerButtonUrl:shopEmailOrderUrl(shopSlug,targetOrderNumber,true),sellerIdempotencyKey:'seller-new-order-'+targetOrderId,
+       });
+      }catch(emailError:any){console.error('Paystack order notification failed',String(emailError?.message||emailError).slice(0,220));}
+     }
      await audit(sql,tenantId,buyer.user_id||null,'buyer.order.paystack.initialized','order',targetOrderId,{orderNumber:targetOrderNumber,amountMinor:payableTotal,paymentRoute:route});
      return send(res,httpStatus,{ok:true,orderId:targetOrderId,orderNumber:targetOrderNumber,paymentStatus:'pending',paymentMethod:'paystack',accessCode:initialized.accessCode,authorizationUrl:initialized.authorizationUrl,reference:targetReference,subtotal:total/100,deliveryFee:deliveryFeeMinor/100,discount:discountMinor/100,total:payableTotal/100,currency:'KES',chatToken:targetChatToken});
     }catch(error:any){
@@ -1453,17 +1444,22 @@ export default async function handler(req:any,res:any){
    }
    try{
     await ensureRuntimeSchema(sql);
-    const context=await sql`SELECT t.name AS shop_name,t.slug,COALESCE(NULLIF(ec.notification_email,''),NULLIF(u.email,''),NULLIF(ec.reply_to_email,'')) AS seller_email FROM public.tenants t LEFT JOIN public.users u ON u.id=t.created_by LEFT JOIN public.tenant_email_configs ec ON ec.tenant_id=t.id AND ec.enabled=true WHERE t.id=${tenantId} LIMIT 1`;
-    const shopName=String(context[0]?.shop_name||'the shop'),shopSlug=String(context[0]?.slug||''),safeTotal=(payableTotal/100).toLocaleString('en-KE',{style:'currency',currency:'KES'}),emailItems=await orderEmailItems(sql,tenantId,String(o[0].id));
-    if(customerEmail&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)){
-     const mail=brandedEmail(shopName,'We received your order','Thank you for your order. We have received your order details and will send another update when the payment status is confirmed.',{'Order number':orderNo,'Order total':safeTotal,'Payment status':'Awaiting M-PESA confirmation'},{items:emailItems,buttonLabel:'View my order',buttonUrl:shopEmailOrderUrl(shopSlug,orderNo)});
-     await sendTenantTransactionalEmail(sql,tenantId,{to:customerEmail,subject:'Order received — '+orderNo,...mail,idempotencyKey:'order-received-'+o[0].id});
-    }
-    const sellerEmail=String(context[0]?.seller_email||'');
-    if(sellerEmail&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(sellerEmail)){
-     const mail=brandedEmail(shopName,'New order received','A new customer order has been placed. Sign in to your seller dashboard to review the order and arrange fulfilment.',{'Order number':orderNo,'Customer':name,'Order total':safeTotal,'Payment status':'Awaiting confirmation'},{items:emailItems,buttonLabel:'Open order',buttonUrl:shopEmailOrderUrl(shopSlug,orderNo,true)});
-     await sendTenantTransactionalEmail(sql,tenantId,{to:sellerEmail,subject:'New order — '+orderNo,...mail,idempotencyKey:'seller-new-order-'+o[0].id});
-    }
+    const context=await sql`SELECT t.name AS shop_name,t.slug,COALESCE(NULLIF(ec.notification_email,''),NULLIF(u.email,''),NULLIF(ec.reply_to_email,''),NULLIF(si.contact_email,'')) AS seller_email FROM public.tenants t LEFT JOIN public.users u ON u.id=t.created_by LEFT JOIN public.sites si ON si.tenant_id=t.id LEFT JOIN public.tenant_email_configs ec ON ec.tenant_id=t.id AND ec.enabled=true WHERE t.id=${tenantId} LIMIT 1`;
+    const shopName=String(context[0]?.shop_name||'KINGSLEY COLLECTION'),shopSlug=String(context[0]?.slug||slug||''),safeTotal=(payableTotal/100).toLocaleString('en-KE',{style:'currency',currency:'KES'}),emailItems=await orderEmailItems(sql,tenantId,String(o[0].id));
+    await sendOrderLifecycleEmails({
+     sql,tenantId,orderNumber:orderNo,shopName,
+     buyerEmail:customerEmail,sellerEmail:context[0]?.seller_email,items:emailItems,
+     buyerSubject:'Order received — '+orderNo,
+     buyerHeading:'We received your order',
+     buyerIntro:'Thank you for your order. We have sent an M-PESA prompt to your phone and will confirm by email once payment completes.',
+     buyerDetails:{'Order number':orderNo,'Order total':safeTotal,'Payment status':'Awaiting M-PESA confirmation'},
+     buyerButtonLabel:'View my order',buyerButtonUrl:shopEmailOrderUrl(shopSlug,orderNo),buyerIdempotencyKey:'order-received-'+o[0].id,
+     sellerSubject:'New order — '+orderNo,
+     sellerHeading:'New order received',
+     sellerIntro:'A new customer order has been placed and is awaiting M-PESA confirmation. Open your seller dashboard to review the items.',
+     sellerDetails:{'Shop':shopName,'Order number':orderNo,'Customer':name,'Order total':safeTotal,'Payment status':'Awaiting M-PESA confirmation'},
+     sellerButtonLabel:'Open order',sellerButtonUrl:shopEmailOrderUrl(shopSlug,orderNo,true),sellerIdempotencyKey:'seller-new-order-'+o[0].id,
+    });
    }catch(emailError:any){console.error('New order email notification failed',String(emailError?.message||emailError).slice(0,220));}
    const p=[{id:o[0].payment_id}];
    try{
@@ -2499,7 +2495,7 @@ if(req.method==='POST'&&action==='subscription-paystack'){
    }
    const r=await sql`UPDATE public.orders SET status=${status},updated_at=now() WHERE id=${id} AND tenant_id=${me.tenant_id} RETURNING id`;
    if(r.length&&status==='cancelled'){await sql`UPDATE public.payments SET status='cancelled',provider_result=COALESCE(provider_result,'{}'::jsonb)||${JSON.stringify({cashOrderCancelled:true})}::jsonb,updated_at=now() WHERE tenant_id=${me.tenant_id} AND order_id=${id} AND provider='cash_on_delivery' AND status='pending'`;const cashPayment=await sql`SELECT id FROM public.payments WHERE tenant_id=${me.tenant_id} AND order_id=${id} AND provider='cash_on_delivery' LIMIT 1`;if(cashPayment.length)await releaseInventory(sql,String(cashPayment[0].id));}
-    if(r.length){await notifyOrderBuyer(sql,me.tenant_id,id,'order_update','Order status updated','The latest status of your order is '+status.replaceAll('_',' ')+'. Sign in to your shop account to review the details.');try{await ensureRuntimeSchema(sql);const details=await sql`SELECT o.order_number,o.customer_name,o.customer_email,t.name AS shop_name,COALESCE(NULLIF(ec.notification_email,''),NULLIF(u.email,''),NULLIF(ec.reply_to_email,'')) AS seller_email FROM public.orders o JOIN public.tenants t ON t.id=o.tenant_id LEFT JOIN public.users u ON u.id=t.created_by LEFT JOIN public.tenant_email_configs ec ON ec.tenant_id=t.id AND ec.enabled=true WHERE o.id=${id} AND o.tenant_id=${me.tenant_id} LIMIT 1`;const order=details[0],label=status.replaceAll('_',' '),shop=String(order?.shop_name||me.shop_name||'Your shop'),number=String(order?.order_number||'');if(order?.customer_email){const mail=brandedEmail(shop,'Order '+label,'Hi '+String(order.customer_name||'Customer')+', the status of your order has been updated. Please review the latest information below.',{'Order number':number,'New status':label});await sendTenantTransactionalEmail(sql,me.tenant_id,{to:String(order.customer_email),subject:'Order update — '+number,...mail,idempotencyKey:'order-status-'+id+'-'+status});}if(order?.seller_email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(order.seller_email))){const mail=brandedEmail(shop,'Order status changed','An order in your shop has a new status.',{'Order number':number,'Customer':String(order.customer_name||'Customer'),'New status':label});await sendTenantTransactionalEmail(sql,me.tenant_id,{to:String(order.seller_email),subject:'Order status changed — '+number,...mail,idempotencyKey:'seller-order-status-'+id+'-'+status});}}catch(emailError:any){console.error('Order status email failed',String(emailError?.message||emailError).slice(0,240));}await audit(sql,me.tenant_id,me.user_id,'order.status.updated','order',id,{status});}
+    if(r.length){await notifyOrderBuyer(sql,me.tenant_id,id,'order_update','Order status updated','The latest status of your order is '+status.replaceAll('_',' ')+'. Sign in to your shop account to review the details.');try{await ensureRuntimeSchema(sql);const details=await sql`SELECT o.order_number,o.customer_name,o.customer_email,t.name AS shop_name,t.slug AS shop_slug,COALESCE(NULLIF(ec.notification_email,''),NULLIF(u.email,''),NULLIF(ec.reply_to_email,''),NULLIF(si.contact_email,'')) AS seller_email FROM public.orders o JOIN public.tenants t ON t.id=o.tenant_id LEFT JOIN public.users u ON u.id=t.created_by LEFT JOIN public.sites si ON si.tenant_id=t.id LEFT JOIN public.tenant_email_configs ec ON ec.tenant_id=t.id AND ec.enabled=true WHERE o.id=${id} AND o.tenant_id=${me.tenant_id} LIMIT 1`;const order=details[0],label=status.replaceAll('_',' '),shop=String(order?.shop_name||me.shop_name||'KINGSLEY COLLECTION'),shopSlug=String(order?.shop_slug||''),number=String(order?.order_number||'');await sendOrderLifecycleEmails({sql,tenantId:me.tenant_id,orderNumber:number,shopName:shop,buyerEmail:order?.customer_email,sellerEmail:order?.seller_email,buyerSubject:'Order update — '+number,buyerHeading:'Order '+label,buyerIntro:'Hi '+String(order?.customer_name||'Customer')+', the status of your order has been updated.',buyerDetails:{'Order number':number,'New status':label},buyerButtonLabel:'View my order',buyerButtonUrl:shopEmailOrderUrl(shopSlug,number),buyerIdempotencyKey:'order-status-'+id+'-'+status,sellerSubject:'Order status changed — '+number,sellerHeading:'Order status updated',sellerIntro:'An order in your shop has moved to a new status.',sellerDetails:{'Shop':shop,'Order number':number,'Customer':String(order?.customer_name||'Customer'),'New status':label},sellerButtonLabel:'Open order',sellerButtonUrl:shopEmailOrderUrl(shopSlug,number,true),sellerIdempotencyKey:'seller-order-status-'+id+'-'+status});}catch(emailError:any){console.error('Order status email failed',String(emailError?.message||emailError).slice(0,240));}await audit(sql,me.tenant_id,me.user_id,'order.status.updated','order',id,{status});}
    return r.length?send(res,200,{ok:true}):send(res,404,{error:'Order not found.'});
   }
   if(req.method==='POST'&&action==='order-delivery-status'){
@@ -2513,7 +2509,7 @@ if(req.method==='POST'&&action==='subscription-paystack'){
    }
    const r=await sql`UPDATE public.orders SET delivery_status=${deliveryStatus},delivery_updated_at=now(),updated_at=now() WHERE id=${id} AND tenant_id=${me.tenant_id} RETURNING id`;
    if(r.length&&deliveryStatus==='delivered'){await sql`UPDATE public.payments SET status='succeeded',verified_at=now(),provider_result=COALESCE(provider_result,'{}'::jsonb)||${JSON.stringify({cashCollected:true,collectionStatus:'collected'})}::jsonb,updated_at=now() WHERE tenant_id=${me.tenant_id} AND order_id=${id} AND provider='cash_on_delivery' AND status='pending'`;}
-   if(r.length){const title=deliveryStatus==='delivered'?'Order delivered':deliveryStatus==='in_transit'?'Order in transit':'Delivery status updated';await notifyOrderBuyer(sql,me.tenant_id,id,'delivery_update',title,'Your delivery status is now '+deliveryStatus.replaceAll('_',' ')+'. You can use the order page to follow the latest progress.');try{await ensureRuntimeSchema(sql);const details=await sql`SELECT o.order_number,o.customer_name,o.customer_email,t.name AS shop_name,COALESCE(NULLIF(ec.notification_email,''),NULLIF(u.email,''),NULLIF(ec.reply_to_email,'')) AS seller_email FROM public.orders o JOIN public.tenants t ON t.id=o.tenant_id LEFT JOIN public.users u ON u.id=t.created_by LEFT JOIN public.tenant_email_configs ec ON ec.tenant_id=t.id AND ec.enabled=true WHERE o.id=${id} AND o.tenant_id=${me.tenant_id} LIMIT 1`;const order=details[0],label=deliveryStatus.replaceAll('_',' '),shop=String(order?.shop_name||me.shop_name||'Your shop'),number=String(order?.order_number||'');if(order?.customer_email){const mail=brandedEmail(shop,title,'Hi '+String(order.customer_name||'Customer')+', your delivery status has been updated.',{'Order number':number,'Delivery status':label});await sendTenantTransactionalEmail(sql,me.tenant_id,{to:String(order.customer_email),subject:title+' — '+number,...mail,idempotencyKey:'order-delivery-'+id+'-'+deliveryStatus});}if(order?.seller_email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(order.seller_email))){const mail=brandedEmail(shop,'Delivery status changed','The delivery status of an order in your shop has been updated. Review the latest details below.',{'Order number':number,'Customer':String(order.customer_name||'Customer'),'Delivery status':label});await sendTenantTransactionalEmail(sql,me.tenant_id,{to:String(order.seller_email),subject:'Delivery status changed — '+number,...mail,idempotencyKey:'seller-order-delivery-'+id+'-'+deliveryStatus});}}catch(emailError:any){console.error('Order delivery email failed',String(emailError?.message||emailError).slice(0,240));}await audit(sql,me.tenant_id,me.user_id,'order.delivery.updated','order',id,{deliveryStatus});}
+   if(r.length){const title=deliveryStatus==='delivered'?'Order delivered':deliveryStatus==='in_transit'?'Order in transit':'Delivery status updated';await notifyOrderBuyer(sql,me.tenant_id,id,'delivery_update',title,'Your delivery status is now '+deliveryStatus.replaceAll('_',' ')+'. You can use the order page to follow the latest progress.');try{await ensureRuntimeSchema(sql);const details=await sql`SELECT o.order_number,o.customer_name,o.customer_email,t.name AS shop_name,t.slug AS shop_slug,COALESCE(NULLIF(ec.notification_email,''),NULLIF(u.email,''),NULLIF(ec.reply_to_email,''),NULLIF(si.contact_email,'')) AS seller_email FROM public.orders o JOIN public.tenants t ON t.id=o.tenant_id LEFT JOIN public.users u ON u.id=t.created_by LEFT JOIN public.sites si ON si.tenant_id=t.id LEFT JOIN public.tenant_email_configs ec ON ec.tenant_id=t.id AND ec.enabled=true WHERE o.id=${id} AND o.tenant_id=${me.tenant_id} LIMIT 1`;const order=details[0],label=deliveryStatus.replaceAll('_',' '),shop=String(order?.shop_name||me.shop_name||'KINGSLEY COLLECTION'),shopSlug=String(order?.shop_slug||''),number=String(order?.order_number||'');await sendOrderLifecycleEmails({sql,tenantId:me.tenant_id,orderNumber:number,shopName:shop,buyerEmail:order?.customer_email,sellerEmail:order?.seller_email,buyerSubject:title+' — '+number,buyerHeading:title,buyerIntro:'Hi '+String(order?.customer_name||'Customer')+', your delivery status has been updated.',buyerDetails:{'Order number':number,'Delivery status':label},buyerButtonLabel:'Track my order',buyerButtonUrl:shopEmailOrderUrl(shopSlug,number),buyerIdempotencyKey:'order-delivery-'+id+'-'+deliveryStatus,sellerSubject:'Delivery status changed — '+number,sellerHeading:'Delivery status updated',sellerIntro:'The delivery status for this order has been updated.',sellerDetails:{'Shop':shop,'Order number':number,'Customer':String(order?.customer_name||'Customer'),'Delivery status':label},sellerButtonLabel:'Open order',sellerButtonUrl:shopEmailOrderUrl(shopSlug,number,true),sellerIdempotencyKey:'seller-order-delivery-'+id+'-'+deliveryStatus});}catch(emailError:any){console.error('Order delivery email failed',String(emailError?.message||emailError).slice(0,240));}await audit(sql,me.tenant_id,me.user_id,'order.delivery.updated','order',id,{deliveryStatus});}
    return r.length?send(res,200,{ok:true}):send(res,404,{error:'Order not found.'});
   }
   return send(res,404,{error:'Unknown store action.'});
