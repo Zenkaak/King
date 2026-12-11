@@ -871,21 +871,21 @@
 }
 
 .sf-hero {
-  --sf-hero-media-w: clamp(134px, 12vw, 174px);
+  --sf-hero-media-w: 50%;
   position: relative;
   background: linear-gradient(135deg, #0f2140 0%, #163260 56%, #1d427d 100%);
   border: 1px solid rgba(15, 33, 64, 0.28);
   border-radius: var(--sf-radius-lg);
   box-shadow: 0 12px 26px -14px rgba(15, 23, 42, 0.22);
   overflow: hidden;
-  min-height: clamp(116px, 9.6vw, 140px);
+  min-height: clamp(148px, 13.5vw, 196px);
   touch-action: pan-y;
 }
 
 .sf-hero-track {
   display: flex;
   width: 100%;
-  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
   will-change: transform;
 }
 
@@ -894,18 +894,18 @@
   width: 100%;
   min-width: 100%;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--sf-hero-media-w);
-  min-height: clamp(116px, 9.6vw, 140px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: clamp(148px, 13.5vw, 196px);
 }
 
 .sf-hero-copy {
-  padding: clamp(12px, 1.4vw, 18px) clamp(16px, 2vw, 24px);
+  padding: clamp(12px, 1.8vw, 22px) clamp(16px, 2.4vw, 28px);
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 4px;
+  gap: 6px;
   min-width: 0;
-  transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .sf-hero-slide:not(.is-active) .sf-hero-copy {
@@ -9745,16 +9745,18 @@ button.sf-progress-step:hover {
   height: 34px;
   min-width: 34px;
   border-radius: 999px;
-  border: 1px solid var(--sf-line);
-  background: var(--sf-overlay-btn-bg);
-  color: var(--sf-ink);
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+  border: 1px solid var(--sf-accent);
+  background: var(--sf-accent);
+  color: var(--sf-accent-ink);
+  box-shadow: 0 4px 14px rgba(0, 104, 181, 0.24);
 }
 
 .sf-shell .sf-card-media-add:hover:not(:disabled) {
-  background: var(--sf-surface);
-  border-color: var(--sf-line-strong);
-  transform: scale(1.04);
+  background: var(--sf-accent-hover);
+  border-color: var(--sf-accent-hover);
+  color: var(--sf-accent-ink);
+  transform: scale(1.05);
+  box-shadow: 0 6px 16px rgba(0, 104, 181, 0.32);
 }
 
 .sf-shell .sf-card-media-add.in-cart {
