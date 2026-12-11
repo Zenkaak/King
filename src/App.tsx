@@ -798,7 +798,6 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
        responsiveWidths={[240,360,540,720]}
        sizes="(max-width: 520px) 46vw, (max-width: 960px) 31vw, 260px"
        eager={eager}
-       ambientBackdrop
       />
       <span className="sf-thumb-qv" aria-hidden="true">Quick view</span>
      </button>
@@ -870,7 +869,6 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
        responsiveWidths={[240,360,540,720]}
        sizes="(max-width: 520px) 46vw, (max-width: 960px) 31vw, 240px"
        eager={eager}
-       ambientBackdrop
       />
       <span className="sf-thumb-qv" aria-hidden="true">Quick view</span>
      </button>
@@ -945,7 +943,7 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
       <a className="sf-brand" href={buyerPath('store')} aria-label={shop?.name||'Store home'} title={shop?.name||'Store'} onClick={e=>{e.preventDefault();navigateBuyerPage('store')}}>
        {(()=>{const headerLogo=shop?.logoUrl||(slug==='kingsley'||isHostScoped?'/kingsley-logo.jpg':'');const brandInitial=(shop?.name||'K').trim().charAt(0).toUpperCase();return (
         <span className="sf-brand-mark" aria-hidden="true">
-         {headerLogo?<img src={headerLogo} alt="" referrerPolicy="no-referrer"/>:brandInitial}
+         {headerLogo?<img src={headerLogo} alt="" referrerPolicy="no-referrer" onError={e=>{const img=e.currentTarget;img.style.display='none';const parent=img.parentElement;if(parent)parent.textContent=brandInitial;}}/>:brandInitial}
         </span>
        );})()}
        <strong className="sf-brand-name">{shop?.name||'Kingsley Collection'}</strong>

@@ -128,29 +128,31 @@ export const StorefrontHeroCarousel = memo(function StorefrontHeroCarousel({
                         shopDescription ||
                         'Explore quality products with transparent pricing and direct seller coordination.'}
                     </p>
-                    <div className="sf-hero-price-row">
-                      <strong className="sf-hero-price">
-                        KES {Number(slideProduct.price || 0).toLocaleString('en-KE')}
-                      </strong>
-                      <span className="sf-hero-trust">M-PESA &amp; Card · Kenya delivery</span>
-                    </div>
-                    <div className="sf-hero-actions">
-                      <button
-                        type="button"
-                        className="sf-btn sf-btn-accent"
-                        tabIndex={isCurrent ? 0 : -1}
-                        onClick={() => onOpenProduct(slideProduct)}
-                      >
-                        Shop deal <ArrowRight size={14} />
-                      </button>
-                      <button
-                        type="button"
-                        className="sf-btn sf-btn-secondary sf-hero-secondary-cta"
-                        tabIndex={isCurrent ? 0 : -1}
-                        onClick={onShopCollection}
-                      >
-                        Browse catalogue
-                      </button>
+                    <div className="sf-hero-footer-row">
+                      <div className="sf-hero-price-row">
+                        <strong className="sf-hero-price">
+                          KES {Number(slideProduct.price || 0).toLocaleString('en-KE')}
+                        </strong>
+                        <span className="sf-hero-trust">M-PESA &amp; Card · Kenya delivery</span>
+                      </div>
+                      <div className="sf-hero-actions">
+                        <button
+                          type="button"
+                          className="sf-btn sf-btn-accent"
+                          tabIndex={isCurrent ? 0 : -1}
+                          onClick={() => onOpenProduct(slideProduct)}
+                        >
+                          Shop deal <ArrowRight size={13} />
+                        </button>
+                        <button
+                          type="button"
+                          className="sf-btn sf-btn-secondary sf-hero-secondary-cta"
+                          tabIndex={isCurrent ? 0 : -1}
+                          onClick={onShopCollection}
+                        >
+                          Browse catalogue
+                        </button>
+                      </div>
                     </div>
                   </div>
                   <div className="sf-hero-media-col">
@@ -161,22 +163,13 @@ export const StorefrontHeroCarousel = memo(function StorefrontHeroCarousel({
                       onClick={() => onOpenProduct(slideProduct)}
                       aria-label={`View ${slideProduct.name}`}
                     >
-                      {(slideProduct.images?.[0] || slideProduct.imageUrl) && (
-                        <img
-                          className="sf-hero-media-bg"
-                          src={slideProduct.images?.[0] || slideProduct.imageUrl}
-                          alt=""
-                          aria-hidden="true"
-                          loading={index === 0 || isCurrent ? 'eager' : 'lazy'}
-                        />
-                      )}
                       <StorefrontImage
                         className="sf-hero-media-fg"
                         src={slideProduct.images?.[0] || slideProduct.imageUrl}
                         alt={slideProduct.name}
-                        preferredWidth={540}
-                        responsiveWidths={[360, 540, 720]}
-                        sizes="(max-width: 760px) 48vw, 360px"
+                        preferredWidth={360}
+                        responsiveWidths={[240, 360, 540]}
+                        sizes="(max-width: 760px) 84px, 140px"
                         eager={index === 0 || isCurrent}
                       />
                     </button>
@@ -195,15 +188,17 @@ export const StorefrontHeroCarousel = memo(function StorefrontHeroCarousel({
                   {shopDescription ||
                     'Explore quality products with transparent pricing and direct seller coordination.'}
                 </p>
-                <div className="sf-hero-actions">
-                  <button type="button" className="sf-btn sf-btn-accent" onClick={onShopCollection}>
-                    Shop collection <ArrowRight size={14} />
-                  </button>
+                <div className="sf-hero-footer-row">
+                  <div className="sf-hero-actions">
+                    <button type="button" className="sf-btn sf-btn-accent" onClick={onShopCollection}>
+                      Shop collection <ArrowRight size={13} />
+                    </button>
+                  </div>
                 </div>
               </div>
               <div className="sf-hero-media-col">
                 <div className="sf-hero-media" aria-hidden="true">
-                  <ShoppingBag size={40} strokeWidth={1.3} />
+                  <ShoppingBag size={32} strokeWidth={1.4} />
                 </div>
               </div>
             </div>

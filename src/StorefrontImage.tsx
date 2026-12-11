@@ -19,7 +19,6 @@ export type StorefrontImageProps = {
   className?: string;
   width?: number;
   height?: number;
-  ambientBackdrop?: boolean;
 };
 
 export function StorefrontImage({
@@ -34,7 +33,6 @@ export function StorefrontImage({
   className = '',
   width,
   height,
-  ambientBackdrop = false,
 }: StorefrontImageProps) {
   const rawSrc = String(src || '').trim();
   const imgRef = useRef<HTMLImageElement | null>(null);
@@ -108,49 +106,33 @@ export function StorefrontImage({
       ? 'is-loaded'
       : 'is-loading';
 
-  const showAmbient = Boolean(ambientBackdrop && inView && !failed && rawSrc && activeUrl !== BLANK_PIXEL_SVG);
-
   return (
-    <>
-      {showAmbient && (
-        <img
-          className="sf-media-ambient-bg"
-          src={activeUrl}
-          srcSet={activeSrcSet}
-          sizes={activeSrcSet ? sizes : undefined}
-          alt=""
-          aria-hidden="true"
-          loading={eager ? 'eager' : 'lazy'}
-          decoding="async"
-        />
-      )}
-      <img
-        ref={imgRef}
-        className={['sf-lazy-img', stateClass, className].filter(Boolean).join(' ')}
-        src={activeUrl}
-        srcSet={activeSrcSet}
-        sizes={activeSrcSet ? sizes : undefined}
-        alt={alt}
-        width={width}
-        height={height}
-        loading={eager ? 'eager' : 'lazy'}
-        decoding="async"
-        fetchPriority={eager ? 'high' : undefined}
-        onLoad={() => {
-          if (inView) setLoaded(true);
-        }}
-        onError={() => {
-          if (!inView || !rawSrc) return;
-          if (!useRawFallback && optimizedUrl && optimizedUrl !== rawSrc) {
-            setUseRawFallback(true);
-            return;
-          }
-          if (!failed) {
-            setFailed(true);
-            setLoaded(true);
-          }
-        }}
-      />
-    </>
+    <img
+      ref={imgRef}
+      className={['sf-lazy-img', stateClass, className].filter(Boolean).join(' ')}
+      src={activeUrl}
+      srcSet={activeSrcSet}
+      sizes={activeSrcSet ? sizes : undefined}
+      alt={alt}
+      width={width}
+      height={height}
+      loading={eager ? 'eager' : 'lazy'}
+      decoding="async"
+      fetchPriority={eager ? 'high' : undefined}
+      onLoad={() => {
+        if (inView) setLoaded(true);
+      }}
+      onError={() => {
+        if (!inView || !rawSrc) return;
+        if (!useRawFallback && optimizedUrl && optimizedUrl !== rawSrc) {
+          setUseRawFallback(true);
+          return;
+        }
+        if (!failed) {
+          setFailed(true);
+          setLoaded(true);
+        }
+      }}
+    />
   );
 }
