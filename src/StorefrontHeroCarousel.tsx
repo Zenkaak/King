@@ -23,18 +23,38 @@ export const StorefrontHeroCarousel = memo(function StorefrontHeroCarousel({
 }: StorefrontHeroCarouselProps) {
   const [heroIndex, setHeroIndex] = useState(0);
   const [paused, setPaused] = useState(false);
-  const touchStartX = useRef<number | null>(null);
+  const trackRef = useRef<HTMLDivElement | null>(null);
 
   const count = slides.length;
   const activeIndex = count ? heroIndex % count : 0;
 
+  const scrollToSlide = (index: number) => {
+    if (!trackRef.current || count === 0) return;
+    const targetIndex = (index + count) % count;
+    setHeroIndex(targetIndex);
+    const slideEl = trackRef.current.children[targetIndex] as HTMLElement;
+    if (slideEl) {
+      slideEl.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
+    }
+  };
+
   useEffect(() => {
     if (count < 2 || !active || paused) return;
     const timer = window.setInterval(() => {
-      setHeroIndex((index) => (index + 1) % count);
-    }, 5500);
+      scrollToSlide((heroIndex + 1) % count);
+    }, 6000);
     return () => window.clearInterval(timer);
-  }, [count, active, paused, activeIndex]);
+  }, [count, active, paused, heroIndex]);
+
+  const handleScroll = () => {
+    if (!trackRef.current || count === 0) return;
+    const scrollLeft = trackRef.current.scrollLeft;
+    const width = trackRef.current.clientWidth || 1;
+    const newIndex = Math.round(scrollLeft / width);
+    if (newIndex >= 0 && newIndex < count && newIndex !== heroIndex) {
+      setHeroIndex(newIndex);
+    }
+  };
 
   return (
     <section className="sf-hero-wrap" aria-label="Featured showcase">
@@ -46,19 +66,20 @@ export const StorefrontHeroCarousel = memo(function StorefrontHeroCarousel({
         onBlurCapture={(e) => {
           if (!e.currentTarget.contains(e.relatedTarget as Node)) setPaused(false);
         }}
-        onTouchStart={(e) => {
-          touchStartX.current = e.touches[0]?.clientX ?? null;
-        }}
-        onTouchEnd={(e) => {
-          if (touchStartX.current === null || count < 2) return;
-          const dx = (e.changedTouches[0]?.clientX ?? touchStartX.current) - touchStartX.current;
-          touchStartX.current = null;
-          if (Math.abs(dx) > 40) {
-            setHeroIndex((i) => (dx < 0 ? (i + 1) % count : (i + count - 1) % count));
-          }
-        }}
       >
-        <div className="sf-hero-track" style={{ transform: `translate3d(-${activeIndex * 100}%, 0, 0)` }}>
+        <div
+          className="sf-hero-track"
+          ref={trackRef}
+          onScroll={handleScroll}
+          style={{
+            display: 'flex',
+            overflowX: 'auto',
+            scrollSnapType: 'x mandatory',
+            scrollBehavior: 'smooth',
+            scrollbarWidth: 'none',
+            msOverflowStyle: 'none',
+          }}
+        >
           {count ? (
             slides.map((slideProduct, index) => {
               const isCurrent = index === activeIndex;
@@ -67,6 +88,7 @@ export const StorefrontHeroCarousel = memo(function StorefrontHeroCarousel({
                 <div
                   className={'sf-hero-slide' + (isCurrent ? ' is-active' : '')}
                   key={slideProduct.id}
+                  style={{ scrollSnapAlign: 'start', scrollSnapStop: 'always', flex: '0 0 100%', width: '100%' }}
                   aria-hidden={!isCurrent}
                 >
                   <div className="sf-hero-copy">
@@ -133,7 +155,7 @@ export const StorefrontHeroCarousel = memo(function StorefrontHeroCarousel({
               );
             })
           ) : (
-            <div className="sf-hero-slide is-active">
+            <div className="sf-hero-slide is-active" style={{ scrollSnapAlign: 'start', flex: '0 0 100%', width: '100%' }}>
               <div className="sf-hero-copy">
                 <div className="sf-hero-meta">
                   <span className="sf-hero-cat">{shopName || 'Featured Collection'}</span>
@@ -163,7 +185,7 @@ export const StorefrontHeroCarousel = memo(function StorefrontHeroCarousel({
               type="button"
               className="sf-hero-arrow"
               aria-label="Previous slide"
-              onClick={() => setHeroIndex((i) => (i + count - 1) % count)}
+              onClick={() => scrollToSlide(heroIndex - 1)}
             >
               <ChevronLeft size={15} />
             </button>
@@ -175,7 +197,7 @@ export const StorefrontHeroCarousel = memo(function StorefrontHeroCarousel({
                   aria-label={'Show featured product ' + (index + 1)}
                   aria-current={index === activeIndex ? 'true' : 'false'}
                   className={index === activeIndex ? 'active' : ''}
-                  onClick={() => setHeroIndex(index)}
+                  onClick={() => scrollToSlide(index)}
                 />
               ))}
             </div>
@@ -183,7 +205,7 @@ export const StorefrontHeroCarousel = memo(function StorefrontHeroCarousel({
               type="button"
               className="sf-hero-arrow"
               aria-label="Next slide"
-              onClick={() => setHeroIndex((i) => (i + 1) % count)}
+              onClick={() => scrollToSlide(heroIndex + 1)}
             >
               <ChevronRight size={15} />
             </button>
