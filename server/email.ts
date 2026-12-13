@@ -109,6 +109,7 @@ export async function sendUsingResendConfig(
 
 export async function sendTenantTransactionalEmail(sql: any, tenantId: string, input: EmailInput) {
   let shopInput = input;
+  let shopContactEmail = '';
   let shopFallbackFrom = '';
   try {
     await sql`CREATE TABLE IF NOT EXISTS public.tenant_email_configs (
@@ -140,7 +141,7 @@ export async function sendTenantTransactionalEmail(sql: any, tenantId: string, i
       } else {
         shopInput = { ...shopInput, html: shopInput.html.replace('<!--SHOP_LOGO_SLOT-->', '') };
       }
-      const shopContactEmail = String(branding[0]?.contact_email || '').trim();
+      shopContactEmail = String(branding[0]?.contact_email || '').trim();
       const shopSupportMarkup = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(shopContactEmail)
         ? '<tr><td style="padding:14px 28px 0;text-align:center;color:#64748b;font-size:12px;line-height:1.5">Questions about your order? Contact <a href="mailto:' +
           escapeEmailHtml(shopContactEmail) +
