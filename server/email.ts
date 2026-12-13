@@ -110,7 +110,6 @@ export async function sendUsingResendConfig(
 export async function sendTenantTransactionalEmail(sql: any, tenantId: string, input: EmailInput) {
   let shopInput = input;
   let shopContactEmail = '';
-  let shopFallbackFrom = '';
   try {
     await sql`CREATE TABLE IF NOT EXISTS public.tenant_email_configs (
       tenant_id uuid PRIMARY KEY REFERENCES public.tenants(id) ON DELETE CASCADE,
@@ -129,7 +128,6 @@ export async function sendTenantTransactionalEmail(sql: any, tenantId: string, i
       const shopLabel = String(branding[0]?.shop_name || 'Shop').replace(/[<>\r\n]/g, '').slice(0, 80);
       const configuredFrom = env('RESEND_FROM_EMAIL') || 'KINGSLEY COLLECTION <notification@blackhole.co.ke>';
       const senderAddress = configuredFrom.match(/<([^>]+)>/)?.[1] || configuredFrom;
-      shopFallbackFrom = shopLabel + ' via KINGSLEY COLLECTION <' + senderAddress + '>';
       if (logo && shopInput.html.includes('<!--SHOP_LOGO_SLOT-->')) {
         const logoMarkup =
           '<img src="' +
