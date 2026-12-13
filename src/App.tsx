@@ -1,14 +1,14 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, ArrowUpDown, Baby, Bell, Briefcase, Building2, Car, Check, ChevronDown, ChevronRight, Clock, Download, Dumbbell, Flag, Gamepad2, Heart, HelpCircle, Home, Laptop, LogOut, MapPin, Maximize2, Menu, MessageCircle, Minimize2, Minus, Package, PawPrint, Plus, Refrigerator, Search, ShieldCheck, Shirt, ShoppingBag, ShoppingCart, SlidersHorizontal, Smartphone, Sofa, Sparkles, Sprout, Star, Store, Tag, TicketPercent, Trash2, Tv, UserCheck, UserRound, Wrench, X } from 'lucide-react';
+import { ArrowRight, ArrowUpDown, Baby, Bell, Briefcase, Building2, Car, Check, ChevronDown, ChevronRight, Clock, Download, Dumbbell, Flag, Gamepad2, Heart, HelpCircle, Home, Laptop, LogOut, MapPin, Menu, MessageCircle, Minus, Package, PawPrint, Plus, Refrigerator, Search, ShieldCheck, Shirt, ShoppingBag, ShoppingCart, SlidersHorizontal, Smartphone, Sofa, Sparkles, Sprout, Star, Store, Tag, TicketPercent, Trash2, Tv, UserCheck, UserRound, Wrench, X } from 'lucide-react';
 import { storefrontCategories } from './storefrontCatalog';
 import { type LiveProduct } from './storefrontMedia';
 import { StorefrontImage } from './StorefrontImage';
 import { StorefrontHeroCarousel } from './StorefrontHeroCarousel';
-import { MobileFullscreenPwaBanner, OfflineIndicator, PWAInstallButton, useIsStandaloneApp } from './PwaInstall';
+import { OfflineIndicator, PWAInstallButton, useIsStandaloneApp } from './PwaInstall';
 import './storefront-redesign.css';
 import { FloatingAssistant } from './FloatingAssistant';
 import { applyStorefrontSeo } from './storefrontSeo';
-import { cleanProductTitle } from './catalogPolish';
+import { cleanProductTitle, formatCardTitle, formatKes } from './catalogPolish';
 
 import { StorefrontProductDetail } from './StorefrontProductDetail';
 const StorefrontQuickView = lazy(()=>import('./StorefrontQuickView').then(m=>({default:m.StorefrontQuickView})));
@@ -138,31 +138,6 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
     };
   },[searchDropdownOpen]);
   const isStandaloneApp=useIsStandaloneApp();
-  const [isFullscreen,setIsFullscreen]=useState(true);
-  const effectiveFullscreen=isStandaloneApp||isFullscreen;
-  useEffect(()=>{
-    const syncFullscreen=()=>{
-      if(isStandaloneApp){
-        setIsFullscreen(true);
-        return;
-      }
-      setIsFullscreen(Boolean(document.fullscreenElement));
-    };
-    document.addEventListener('fullscreenchange',syncFullscreen);
-    return()=>document.removeEventListener('fullscreenchange',syncFullscreen);
-  },[isStandaloneApp]);
-  const toggleFullscreen=async()=>{
-    if(isStandaloneApp)return;
-    const next=!isFullscreen;
-    setIsFullscreen(next);
-    try{
-      if(next){
-        if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();
-      }else if(document.fullscreenElement&&document.exitFullscreen){
-        await document.exitFullscreen();
-      }
-    }catch{}
-  };
  const initialRouteParts=(initialBuyerPage||'store').split('/').filter(Boolean);const initialIsProductRoute=initialRouteParts.length>=3;const [buyerPage,setBuyerPage]=useState(initialIsProductRoute?'product-detail':initialBuyerPage||'store'),[expandedCategory,setExpandedCategory]=useState('');
  const emailOrderNumber=useRef(new URLSearchParams(window.location.search).get('order')||'');
   const [wishlistIds,setWishlistIds]=useState<string[]>(()=>{try{const saved=JSON.parse(localStorage.getItem('dasnet-wishlist-'+initialCartScope)||'[]');return Array.isArray(saved)?saved.filter((id:any)=>typeof id==='string'):[]}catch{return[]}});
@@ -786,7 +761,7 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
   const ratingCountVal=Number((p.ratingCount??0)>0?p.ratingCount:(p as any).catalogRatingCount||0);
   const lowStock=p.stockQuantity!==null&&p.stockQuantity>0&&p.stockQuantity<=5;
   const badgeText=p.stockQuantity===0?'Out of stock':lowStock?`Only ${p.stockQuantity} left`:tag||'';
-  const cardTitle=cleanProductTitle(p.name,{brand:p.brand,category:p.category,maxLength:74});
+  const cardTitle=formatCardTitle(p.name,{brand:p.brand,category:p.category,maxLength:38});
   return (
    <article className="sf-card" key={p.id}>
     <div className="sf-card-media-wrap">
@@ -796,7 +771,7 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
        alt={cardTitle}
        preferredWidth={360}
        responsiveWidths={[240,360,540,720]}
-       sizes="(max-width: 520px) 46vw, (max-width: 960px) 31vw, 260px"
+       sizes="(max-width: 767px) 47vw, (max-width: 1024px) 31vw, 260px"
        eager={eager}
       />
       <span className="sf-thumb-qv" aria-hidden="true">Quick view</span>
@@ -830,7 +805,7 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
      <div className="sf-card-body">
       <span className="sf-card-title">{cardTitle}</span>
       <div className="sf-card-price-row">
-       <strong className="sf-card-price sf-num">KES {Number(p.price||0).toLocaleString('en-KE')}</strong>
+       <strong className="sf-card-price sf-num">{formatKes(p.price)}</strong>
       </div>
       <div className="sf-card-meta-inline">
        <span className="sf-card-rating">
@@ -857,7 +832,7 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
   const ratingVal=Number((p.ratingCount??0)>0?p.ratingAverage:(p as any).catalogRating||5).toFixed(1);
   const ratingCountVal=Number((p.ratingCount??0)>0?p.ratingCount:(p as any).catalogRatingCount||0);
   const badgeText=p.stockQuantity===0?'Out of stock':lowStock?`Only ${p.stockQuantity} left`:'';
-  const cardTitle=cleanProductTitle(p.name,{brand:p.brand,category:p.category,maxLength:74});
+  const cardTitle=formatCardTitle(p.name,{brand:p.brand,category:p.category,maxLength:38});
   return (
    <article className="sf-collection-card" key={p.id}>
     <div className="sf-card-media-wrap">
@@ -867,7 +842,7 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
        alt={cardTitle}
        preferredWidth={360}
        responsiveWidths={[240,360,540,720]}
-       sizes="(max-width: 520px) 46vw, (max-width: 960px) 31vw, 240px"
+       sizes="(max-width: 767px) 47vw, (max-width: 1024px) 31vw, 240px"
        eager={eager}
       />
       <span className="sf-thumb-qv" aria-hidden="true">Quick view</span>
@@ -900,7 +875,7 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
     <button type="button" className="sf-collection-card-open sf-card-body-btn" onClick={()=>openProduct(p)}>
      <div className="sf-collection-card-body">
       <span className="sf-collection-card-title">{cardTitle}</span>
-      <strong className="sf-collection-card-price sf-num">KES {Number(p.price||0).toLocaleString('en-KE')}</strong>
+      <strong className="sf-collection-card-price sf-num">{formatKes(p.price)}</strong>
       <div className="sf-card-meta-inline">
        <span className="sf-collection-card-rating">
         <Star size={11} fill="currentColor"/>
@@ -1047,10 +1022,10 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
                  <StorefrontImage src={item.images?.[0]||item.imageUrl} alt={item.name} preferredWidth={96} responsiveWidths={[96]} sizes="42px"/>
                 </span>
                 <span className="sf-search-product-info">
-                 <strong>{cleanProductTitle(item.name,{brand:item.brand,category:item.category,maxLength:58})}</strong>
+                 <strong>{formatCardTitle(item.name,{brand:item.brand,category:item.category,maxLength:48})}</strong>
                  <small>{item.category||'Product'}</small>
                 </span>
-                <span className="sf-search-product-price sf-num">KES {Number(item.price||0).toLocaleString('en-KE')}</span>
+                <span className="sf-search-product-price sf-num">{formatKes(item.price)}</span>
                </button>
               ))
              ):(
@@ -1069,11 +1044,6 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
       </div>
      )}
      <div className="sf-header-actions">
-      {!isStandaloneApp&&(
-       <button type="button" className="sf-header-action sf-fullscreen-btn" onClick={()=>{void toggleFullscreen();}} aria-label={effectiveFullscreen?'Exit app mode':'App mode'} aria-pressed={effectiveFullscreen} title={effectiveFullscreen?'Exit app mode':'App mode'}>
-        {effectiveFullscreen?<Minimize2 size={18}/>:<Maximize2 size={18}/>}
-       </button>
-      )}
       <button type="button" className="sf-header-action" onClick={()=>{setBuyerReturnPage('account');navigateBuyerPage(buyerCustomer?'account':'buyer-login')}} aria-label={buyerCustomer?'My account':'Account'} title={buyerCustomer?'My account':'Sign in'}>
        {buyerCustomer?<UserCheck size={22}/>:<UserRound size={22}/>}
       </button>
@@ -1086,7 +1056,6 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
      </div>
     </div>
    </header>
-   <MobileFullscreenPwaBanner isFullscreen={effectiveFullscreen} onEnterFullscreen={isStandaloneApp?undefined:()=>{void toggleFullscreen();}} shopName={shop?.name}/>
    {buyerNotificationsOpen&&buyerCustomer&&(
     <section className="sf-popover" aria-label="Recent notifications">
      <div className="sf-popover-head">
@@ -1255,8 +1224,6 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
    onOpenChat={(token,orderNumber,orderId)=>{setChatToken(token||'');setChatOrderId(orderId||'');setChatOrderNumber(orderNumber);setChatMessages([]);setChatAttachments([]);setChatOrder(null);setChatDraft('');setChatError('');}}
    onOrderCreated={(token,orderNumber)=>{setChatToken(token);setChatOrderId('');setChatOrderNumber(orderNumber);setChatError('');}}
    theme={buyerTheme}
-   isFullscreen={effectiveFullscreen}
-   onToggleFullscreen={isStandaloneApp?undefined:()=>{void toggleFullscreen();}}
   />
  );
 
@@ -1278,7 +1245,7 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
   };
 
  return (
-  <main className="sf-shell" data-store-theme="marketplace" data-sf-theme={buyerTheme} data-fullscreen={effectiveFullscreen?'true':undefined} data-standalone-app={isStandaloneApp?'true':undefined} style={{'--store-accent':(!shop?.theme||['#7c3aed','#e47a13','#c85a17'].includes(shop.theme.toLowerCase()))?'#0068B5':shop.theme} as any}>
+  <main className="sf-shell" data-store-theme="marketplace" data-sf-theme={buyerTheme} data-standalone-app={isStandaloneApp?'true':undefined} style={{'--store-accent':(!shop?.theme||['#7c3aed','#e47a13','#c85a17'].includes(shop.theme.toLowerCase()))?'#0068B5':shop.theme} as any}>
    {isBuyerAccountRoute?(
     <>
      <header className="sf-account-topbar">
@@ -1292,11 +1259,6 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
        </button>
       </div>
       <div className="sf-account-topbar-right">
-       {!isStandaloneApp&&(
-        <button type="button" className="sf-header-action sf-fullscreen-btn" onClick={()=>{void toggleFullscreen();}} aria-label={effectiveFullscreen?'Exit app mode':'App mode'} aria-pressed={effectiveFullscreen} title={effectiveFullscreen?'Exit app mode':'App mode'}>
-         {effectiveFullscreen?<Minimize2 size={18}/>:<Maximize2 size={18}/>}
-        </button>
-       )}
        <button type="button" className="sf-btn sf-btn-secondary sf-account-back-btn" onClick={()=>navigateBuyerPage('store')} aria-label="Back to shop">
         <Store size={15}/>
         <span className="sf-account-back-full">Back to shop</span>
@@ -1317,7 +1279,6 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
        </button>
       </div>
      </header>
-     <MobileFullscreenPwaBanner isFullscreen={effectiveFullscreen} onEnterFullscreen={isStandaloneApp?undefined:()=>{void toggleFullscreen();}} shopName={shop?.name}/>
      {buyerMobileNavOpen&&<button type="button" className="sf-scrim" aria-label="Close account navigation" onClick={()=>setBuyerMobileNavOpen(false)}/>}
      <div className="sf-account-frame">
       <aside className={'sf-account-sidebar'+(buyerMobileNavOpen?' is-open':'')} aria-label="Buyer account navigation">
@@ -1451,7 +1412,7 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
       <div className="sf-mobile-cartbar">
        <div className="sf-mobile-cartbar-meta">
         <strong>{totalCartUnits} item{totalCartUnits===1?'':'s'} in cart</strong>
-        <small>KES {total.toLocaleString('en-KE')}</small>
+        <small>{formatKes(total)}</small>
        </div>
        <button type="button" className="sf-btn sf-btn-accent" style={{minHeight:38,padding:'0 14px',fontSize:13}} onClick={()=>setCartDrawerOpen(true)}>
         View bag <ArrowRight size={15}/>
@@ -1787,8 +1748,8 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
            {item.name}
           </button>
           <div className="sf-cart-drawer-price sf-num">
-           KES {(item.price*item.quantity).toLocaleString('en-KE')}
-           {item.quantity>1&&<small> ({item.price.toLocaleString('en-KE')} each)</small>}
+           {formatKes(item.price*item.quantity)}
+           {item.quantity>1&&<small> ({Math.round(Number(item.price||0)).toLocaleString('en-KE')} each)</small>}
           </div>
           <div className="sf-cart-drawer-controls">
            <div className="sf-cart-drawer-stepper">
@@ -1838,7 +1799,7 @@ function MerchantStore({ slug: initialSlug, initialBuyerPage = 'store' }: { slug
      <div className="sf-cart-drawer-foot">
       <div className="sf-cart-drawer-subtotal">
        <span>Subtotal</span>
-       <strong className="sf-num">KES {total.toLocaleString('en-KE')}</strong>
+       <strong className="sf-num">{formatKes(total)}</strong>
       </div>
       <p className="sf-cart-drawer-note">Delivery fee calculated at checkout</p>
       <button

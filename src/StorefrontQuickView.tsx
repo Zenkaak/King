@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, Check, ChevronLeft, ChevronRight, Heart, ShieldCheck, Star, X } from 'lucide-react';
 import { type LiveProduct } from './storefrontMedia';
 import { StorefrontImage } from './StorefrontImage';
-import { buildEnrichedProductDetails } from './catalogPolish';
+import { buildEnrichedProductDetails, formatKes } from './catalogPolish';
 export function StorefrontQuickView({
   product,
   shopName,
@@ -177,7 +177,7 @@ export function StorefrontQuickView({
             )}
 
             <div className="sf-qv-price-row">
-              <strong className="sf-qv-price sf-num">KES {activePrice.toLocaleString('en-KE')}</strong>
+              <strong className="sf-qv-price sf-num">{formatKes(activePrice)}</strong>
               <span className="sf-qv-stock">
                 {effectiveStock === null ? 'In stock' : effectiveStock <= 0 ? 'Out of stock' : `${effectiveStock} available`}
               </span>

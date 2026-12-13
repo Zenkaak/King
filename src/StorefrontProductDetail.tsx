@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { fallbackProductImage, type LiveProduct } from './storefrontMedia';
 import { StorefrontImage } from './StorefrontImage';
-import { buildEnrichedProductDetails } from './catalogPolish';
+import { buildEnrichedProductDetails, formatCardTitle, formatKes } from './catalogPolish';
 
 export { fallbackProductImage, type LiveProduct };
 
@@ -403,7 +403,7 @@ export function StorefrontProductDetail({
                 {[product.category || 'Product', enriched.condition, enriched.warranty].filter(Boolean).join(' · ')}
               </p>
               <div className="sf-pdp-price-row">
-                <strong className="sf-pdp-price sf-num">KES {activePrice.toLocaleString('en-KE')}</strong>
+                <strong className="sf-pdp-price sf-num">{formatKes(activePrice)}</strong>
                 <span className={`sf-pdp-stock-text ${effectiveStock === 0 ? 'out' : ''}`}>
                   {effectiveStock === 0
                     ? 'Out of stock'
@@ -464,7 +464,7 @@ export function StorefrontProductDetail({
                               >
                                 <span>{opt.label}</span>
                                 {typeof opt.price === 'number' && opt.price !== product.price && (
-                                  <small>KES {opt.price.toLocaleString('en-KE')}</small>
+                                  <small>{formatKes(opt.price)}</small>
                                 )}
                               </button>
                             );
@@ -905,7 +905,7 @@ export function StorefrontProductDetail({
                           alt={p.name}
                           preferredWidth={360}
                           responsiveWidths={[240, 360, 540, 720]}
-                          sizes="(max-width: 520px) 46vw, (max-width: 960px) 31vw, 260px"
+                          sizes="(max-width: 767px) 47vw, (max-width: 1024px) 31vw, 260px"
                         />
                       </button>
                       {(p.stockQuantity === 0 || lowStock) && (
@@ -947,9 +947,9 @@ export function StorefrontProductDetail({
                       onClick={() => onOpen(p)}
                     >
                       <div className="sf-card-body">
-                        <span className="sf-card-title">{p.name}</span>
+                        <span className="sf-card-title">{formatCardTitle(p.name, { brand: p.brand, category: p.category, maxLength: 38 })}</span>
                         <div className="sf-card-price-row">
-                          <strong className="sf-card-price sf-num">KES {p.price.toLocaleString('en-KE')}</strong>
+                          <strong className="sf-card-price sf-num">{formatKes(p.price)}</strong>
                         </div>
                         <div className="sf-card-meta-inline">
                           <span className="sf-card-rating">

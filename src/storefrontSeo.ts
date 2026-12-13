@@ -258,7 +258,7 @@ export function applyStorefrontSeo(input: StorefrontSeoInput): void {
     pageTitle = `${shortTitle} - Best Price Online in Kenya | ${brandName}`;
 
     const firstSentence = cleanPlainText(product.description || '').split(/(?<=[.!?])\s+/)[0] || '';
-    const pricePart = price > 0 ? `KES ${price.toLocaleString('en-KE')}` : 'great price';
+    const pricePart = price > 0 ? `KES ${Math.round(price).toLocaleString('en-KE')}` : 'great price';
     pageDescription = truncateAtWord(
       firstSentence && firstSentence.length >= 45
         ? `Buy ${shortTitle} at ${pricePart} on ${brandName} (${displayHost}). ${firstSentence}`

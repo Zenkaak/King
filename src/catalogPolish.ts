@@ -166,6 +166,26 @@ function smartCapWords(text: string): string {
   return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
 }
 
+export function formatKes(amount: unknown): string {
+  const num = Number(amount);
+  const safe = Number.isFinite(num) ? Math.max(0, Math.round(num)) : 0;
+  return `KES ${safe.toLocaleString('en-KE', { maximumFractionDigits: 0 })}`;
+}
+
+export function truncateWholeWords(text: string, maxLength = 38): string {
+  const clean = normSpace(text);
+  if (!clean) return '';
+  if (clean.length <= maxLength) return clean;
+  const budget = Math.max(8, maxLength - 3);
+  const slice = clean.slice(0, budget);
+  const lastSpace = slice.lastIndexOf(' ');
+  const candidate = lastSpace > 10 ? slice.slice(0, lastSpace) : slice;
+  const trimmed = trimTrailingDanglingWords(candidate) || candidate;
+  const finalBase = trimmed.replace(/[.,;:\-·/|&+\s]+$/g, '').trim();
+  if (!finalBase) return `${clean.slice(0, budget).trim()}...`;
+  return `${finalBase}...`;
+}
+
 export function normalizeBrandName(rawBrand: string | null | undefined, title = ''): string {
   const b = normSpace(rawBrand);
   if (b && !NOISE_BRAND_RE.test(b)) {
@@ -516,6 +536,18 @@ export function cleanProductTitle(
   return s;
 }
 
+export function formatCardTitle(
+  rawName: string,
+  opts?: { brand?: string | null; category?: string | null; maxLength?: number },
+): string {
+  const cleaned = cleanProductTitle(rawName, {
+    brand: opts?.brand,
+    category: opts?.category,
+    maxLength: 140,
+  });
+  return truncateWholeWords(cleaned, opts?.maxLength ?? 38);
+}
+
 function parseExistingBullets(description: string): ProductSpecItem[] {
   const out: ProductSpecItem[] = [];
   const seen = new Set<string>();
@@ -732,7 +764,7 @@ export function buildEnrichedProductDetails(product: PolishProductInput): Enrich
   const category = normSpace(product.category) || 'General Catalogue';
   const condition = resolveProductCondition(product.condition, product.name, product.description, product.brand);
   const title = cleanProductTitle(product.name, { brand: product.brand, category, maxLength: 88 });
-  const cardTitle = cleanProductTitle(product.name, { brand: product.brand, category, maxLength: 74 });
+  const cardTitle = formatCardTitle(product.name, { brand: product.brand, category, maxLength: 38 });
   const brand = normalizeBrandName(product.brand, title);
   const warranty = extractWarrantyLabel(product.name, product.description, category, condition);
   const rawDesc = normSpace(product.description);
