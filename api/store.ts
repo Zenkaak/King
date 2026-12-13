@@ -1698,11 +1698,11 @@ export default async function handler(req:any,res:any){
    if(req.method==='GET'&&action==='email-credentials'){
     const rows=await sql`SELECT ec.encrypted_config,ec.from_email,ec.reply_to_email,ec.notification_email,ec.enabled,ec.updated_at,u.email AS owner_email FROM public.tenant_email_configs ec LEFT JOIN public.users u ON u.id=${me.user_id} WHERE ec.tenant_id=${me.tenant_id} LIMIT 1`;
     const row=rows[0];
-    let fromName=String(me.shop_name||''),credentialsReadable=false;
+    let fromName=String(me.shop_name||'');
     if(row?.encrypted_config?.ciphertext){
-     try{const dec=decryptTenantEmailConfig(row.encrypted_config);credentialsReadable=Boolean(String(dec?.apiKey||'').trim());if(String(dec?.fromName||'').trim())fromName=String(dec.fromName).trim();}catch{}
+     try{const dec=decryptTenantEmailConfig(row.encrypted_config);if(String(dec?.fromName||'').trim())fromName=String(dec.fromName).trim();}catch{}
     }
-    return send(res,200,{configured:!!row?.enabled&&credentialsReadable,needsReconnect:!!row?.enabled&&!credentialsReadable,fromName,fromEmail:row?.from_email||'',replyToEmail:row?.reply_to_email||'',notificationEmail:row?.notification_email||row?.owner_email||'',updatedAt:row?.updated_at||null,apiKeyConfigured:!!row?.enabled&&credentialsReadable});
+    return send(res,200,{configured:!!row?.enabled,fromName,fromEmail:row?.from_email||'',replyToEmail:row?.reply_to_email||'',notificationEmail:row?.notification_email||row?.owner_email||'',updatedAt:row?.updated_at||null,apiKeyConfigured:Boolean(row?.enabled&&row?.encrypted_config?.ciphertext)});
    }
    if(!['owner','admin'].includes(me.role))return send(res,403,{error:'Only the shop owner or admin can manage email credentials.'});
    const encryptionKey=rawCredentialsEncryptionSecret();
@@ -1712,15 +1712,10 @@ export default async function handler(req:any,res:any){
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fromEmail)||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(replyToEmail))return send(res,400,{error:'Enter valid sender and reply-to email addresses.'});
     if(notificationEmail&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(notificationEmail))return send(res,400,{error:'Enter a valid order notification email address.'});
     const current=await sql`SELECT encrypted_config FROM public.tenant_email_configs WHERE tenant_id=${me.tenant_id} LIMIT 1`;
-    const supplied=String(b.apiKey||'').trim();
-    if(supplied&&!/^re_[A-Za-z0-9_-]{10,}$/.test(supplied))return send(res,400,{error:'That does not look like a valid Resend API key.'});
     let secret:any={};
-    if(supplied){
-     // A fresh, explicitly supplied API key safely replaces an unreadable legacy ciphertext.
-     secret={apiKey:supplied};
-    }else if(current[0]?.encrypted_config?.ciphertext){
-     try{secret=decryptTenantEmailConfig(current[0].encrypted_config)}catch{return send(res,409,{error:'The saved Resend key cannot be decrypted. Re-enter the Resend API key to reconnect this shop.'});}
-    }
+    if(current[0]?.encrypted_config?.ciphertext){try{secret=decryptTenantEmailConfig(current[0].encrypted_config)}catch{return send(res,500,{error:'Saved Resend credentials could not be decrypted. Contact support before replacing them.'});}}
+    const supplied=String(b.apiKey||'').trim();
+    if(supplied){if(!/^re_[A-Za-z0-9_-]{10,}$/.test(supplied))return send(res,400,{error:'That does not look like a valid Resend API key.'});secret.apiKey=supplied;}
     if(b.clearApiKey===true)secret.apiKey='';
     if(!secret.apiKey)return send(res,400,{error:'Enter your Resend API key before saving.'});
     secret.fromName=fromName;

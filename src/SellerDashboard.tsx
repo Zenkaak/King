@@ -4254,9 +4254,8 @@ export function SellerDashboard({
                           required={!emailStatus.configured}
                         />
                         <small>
-                          {emailStatus.configured
-                            ? "Encrypted on the server and never shown again. Leave blank to keep the saved key."
-                            : "Enter your Resend API key to connect or reconnect this shop. The key is encrypted on the server and never shown again."}
+                          Encrypted on the server and never shown again. Leave blank to keep the
+                          saved key.
                         </small>
                       </label>
                       <button className="seller-primary-btn" disabled={saving}>

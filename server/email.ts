@@ -109,7 +109,7 @@ export async function sendUsingResendConfig(
 
 export async function sendTenantTransactionalEmail(sql: any, tenantId: string, input: EmailInput) {
   let shopInput = input;
-  let shopContactEmail = '';
+  let shopFallbackFrom = '';
   try {
     await sql`CREATE TABLE IF NOT EXISTS public.tenant_email_configs (
       tenant_id uuid PRIMARY KEY REFERENCES public.tenants(id) ON DELETE CASCADE,
@@ -128,6 +128,7 @@ export async function sendTenantTransactionalEmail(sql: any, tenantId: string, i
       const shopLabel = String(branding[0]?.shop_name || 'Shop').replace(/[<>\r\n]/g, '').slice(0, 80);
       const configuredFrom = env('RESEND_FROM_EMAIL') || 'KINGSLEY COLLECTION <notification@blackhole.co.ke>';
       const senderAddress = configuredFrom.match(/<([^>]+)>/)?.[1] || configuredFrom;
+      shopFallbackFrom = shopLabel + ' via KINGSLEY COLLECTION <' + senderAddress + '>';
       if (logo && shopInput.html.includes('<!--SHOP_LOGO_SLOT-->')) {
         const logoMarkup =
           '<img src="' +
@@ -139,7 +140,7 @@ export async function sendTenantTransactionalEmail(sql: any, tenantId: string, i
       } else {
         shopInput = { ...shopInput, html: shopInput.html.replace('<!--SHOP_LOGO_SLOT-->', '') };
       }
-      shopContactEmail = String(branding[0]?.contact_email || '').trim();
+      const shopContactEmail = String(branding[0]?.contact_email || '').trim();
       const shopSupportMarkup = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(shopContactEmail)
         ? '<tr><td style="padding:14px 28px 0;text-align:center;color:#64748b;font-size:12px;line-height:1.5">Questions about your order? Contact <a href="mailto:' +
           escapeEmailHtml(shopContactEmail) +
