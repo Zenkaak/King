@@ -1696,9 +1696,9 @@ export default async function handler(req:any,res:any){
   if(req.method==='POST'&&action==='email-send'){
    if(!['owner','admin'].includes(me.role))return send(res,403,{error:'Only the shop owner or admin can send custom emails.'});
    const b=req.body||{},to=String(b.to||'').trim().toLowerCase(),subject=String(b.subject||'').trim().slice(0,180),bodyText=String(b.text||'').trim().slice(0,10000);
-   if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(to))return send(res,400,{error:'Enter a valid recipient email address.'});
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to))return send(res,400,{error:'Enter a valid recipient email address.'});
    if(!subject||!bodyText)return send(res,400,{error:'Email subject and message are required.'});
-   const attachment=b.attachment||{},filename=String(attachment.filename||'').trim().slice(0,120),content=String(attachment.content||'').replace(/^data:application\\/pdf;base64,/i,'').replace(/\\s/g,'');
+   const attachment=b.attachment||{},filename=String(attachment.filename||'').trim().slice(0,120),content=String(attachment.content||'').replace(/^data:application\/pdf;base64,/i,'').replace(/\s/g,'');
    if(!filename.toLowerCase().endsWith('.pdf')||!content||content.length>8*1024*1024||!/^[A-Za-z0-9+/]+={0,2}$/.test(content))return send(res,400,{error:'Attach a valid PDF under 6 MB.'});
    const pdf=Buffer.from(content,'base64');
    if(pdf.length<5||pdf.length>6*1024*1024||pdf.subarray(0,5).toString('ascii')!=='%PDF-')return send(res,400,{error:'The attachment is not a valid PDF.'});
