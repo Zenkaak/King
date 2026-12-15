@@ -9,6 +9,7 @@ type EmailInput = {
   from?: string;
   apiKey?: string;
   idempotencyKey?: string;
+  attachments?: Array<{ filename: string; content: string; contentType?: string }>;
 };
 
 const env = (key: string) => String((globalThis as any).process?.env?.[key] || '').trim();
@@ -74,6 +75,7 @@ async function sendWithResend(input: EmailInput) {
       html: input.html,
       text: input.text,
       reply_to: replyTo,
+      ...(input.attachments?.length ? { attachments: input.attachments } : {}),
     }),
     signal: AbortSignal.timeout(10000),
   });
