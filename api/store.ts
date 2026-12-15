@@ -1693,6 +1693,26 @@ export default async function handler(req:any,res:any){
    await audit(sql,me.tenant_id,me.user_id,'payout.destination.updated','payment_config',me.tenant_id,{defaultMethod:method,tillConfigured:!!till,paybillConfigured:!!paybill});
    return send(res,200,{ok:true,defaultPayoutMethod:method,payoutMethod:method,accountType:type,partyB,tillPartyB:till,paybillPartyB:paybill,accountReference:savedAccountRef||''});
   }
+  if(req.method==='POST'&&action==='email-send'){
+   if(!['owner','admin'].includes(me.role))return send(res,403,{error:'Only the shop owner or admin can send custom emails.'});
+   const b=req.body||{},to=String(b.to||'').trim().toLowerCase(),subject=String(b.subject||'').trim().slice(0,180),bodyText=String(b.text||'').trim().slice(0,10000);
+   if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(to))return send(res,400,{error:'Enter a valid recipient email address.'});
+   if(!subject||!bodyText)return send(res,400,{error:'Email subject and message are required.'});
+   const attachment=b.attachment||{},filename=String(attachment.filename||'').trim().slice(0,120),content=String(attachment.content||'').replace(/^data:application\\/pdf;base64,/i,'').replace(/\\s/g,'');
+   if(!filename.toLowerCase().endsWith('.pdf')||!content||content.length>8*1024*1024||!/^[A-Za-z0-9+/]+={0,2}$/.test(content))return send(res,400,{error:'Attach a valid PDF under 6 MB.'});
+   const pdf=Buffer.from(content,'base64');
+   if(pdf.length<5||pdf.length>6*1024*1024||pdf.subarray(0,5).toString('ascii')!=='%PDF-')return send(res,400,{error:'The attachment is not a valid PDF.'});
+   const rows=await sql`SELECT encrypted_config,from_email,reply_to_email,enabled FROM public.tenant_email_configs WHERE tenant_id=${me.tenant_id} LIMIT 1`;
+   if(!rows[0]?.enabled||!rows[0]?.encrypted_config?.ciphertext)return send(res,400,{error:'Configure your seller Resend credentials first.'});
+   let secret:any;try{secret=decryptTenantEmailConfig(rows[0].encrypted_config)}catch{return send(res,500,{error:'Saved Resend credentials could not be decrypted.'});}
+   const fromName=String(b.fromName||secret.fromName||me.shop_name||'').trim().slice(0,100);
+   if(!secret.apiKey)return send(res,400,{error:'Seller Resend API key is missing.'});
+   const html='<div style="font-family:Arial,sans-serif;white-space:pre-wrap">'+escapeEmailHtml(bodyText)+'</div>';
+   const result=await sendUsingResendConfig(String(secret.apiKey),rows[0].from_email,fromName,rows[0].reply_to_email,{to,subject,text:bodyText,html,attachments:[{filename,content,contentType:'application/pdf'}],idempotencyKey:String(b.idempotencyKey||'').slice(0,256)||undefined});
+   if(!result.sent)return send(res,502,{error:'Resend rejected the email. Check the seller API key and verified sender domain.',reason:result.reason});
+   await audit(sql,me.tenant_id,me.user_id,'email.custom.sent','email',String(result.id||''),{recipient:to,attachment:filename});
+   return send(res,200,{ok:true,sent:true,emailId:result.id});
+  }
   if(['email-credentials','email-test'].includes(action)){
    // Provisioned by db/migrations/0029_tenant_resend_email.sql and 0031_tenant_email_notification_recipient.sql.
    if(req.method==='GET'&&action==='email-credentials'){
