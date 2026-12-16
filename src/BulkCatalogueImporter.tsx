@@ -92,6 +92,8 @@ export function BulkCatalogueImporter({
   const [loadingIndex, setLoadingIndex] = useState(false);
 
   const [fileName, setFileName] = useState('');
+  const [sourceUrl, setSourceUrl] = useState('');
+  const [loadingSourceUrl, setLoadingSourceUrl] = useState(false);
   const [zipName, setZipName] = useState('');
   const [imageFiles, setImageFiles] = useState<Record<string, File>>({});
   const [parsedRows, setParsedRows] = useState<ParsedCatalogueRow[]>([]);
@@ -299,6 +301,55 @@ export function BulkCatalogueImporter({
       setParsedRows([]);
       setFileName('');
       setError(e?.message || 'Could not read catalogue file.');
+    }
+  }
+
+  async function handleCatalogueUrl() {
+    if (loadingSourceUrl || busy) return;
+    setError('');
+    setResultMessage('');
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(sourceUrl.trim());
+    } catch {
+      setError('Enter a valid HTTPS raw GitHub file URL.');
+      return;
+    }
+    if (
+      parsedUrl.protocol !== 'https:' ||
+      parsedUrl.hostname.toLowerCase() !== 'raw.githubusercontent.com' ||
+      parsedUrl.username ||
+      parsedUrl.password
+    ) {
+      setError('For security, import URLs must use https://raw.githubusercontent.com/.');
+      return;
+    }
+    setLoadingSourceUrl(true);
+    try {
+      const response = await fetch(parsedUrl.toString(), {
+        method: 'GET',
+        mode: 'cors',
+        credentials: 'omit',
+        cache: 'no-store',
+        redirect: 'error',
+        headers: { Accept: 'application/json,text/plain;q=0.9' },
+      });
+      if (!response.ok) throw new Error(`Could not fetch source file (HTTP ${response.status}).`);
+      const declaredSize = Number(response.headers.get('content-length') || 0);
+      if (declaredSize > 15 * 1024 * 1024) throw new Error('Source JSON must be smaller than 15 MB.');
+      const content = await response.text();
+      if (new Blob([content]).size > 15 * 1024 * 1024) throw new Error('Source JSON must be smaller than 15 MB.');
+      const parsed = parseJsonCatalogue(content);
+      setParsedRows(parsed.rows);
+      if (parsed.fileCategory && !defaultCategory) setDefaultCategory(parsed.fileCategory);
+      setFileName(parsedUrl.pathname.split('/').pop() || 'remote-catalogue.json');
+      setRowFilter('all');
+    } catch (e: any) {
+      setParsedRows([]);
+      setFileName('');
+      setError(e?.message || 'Could not load catalogue from URL.');
+    } finally {
+      setLoadingSourceUrl(false);
     }
   }
 
@@ -848,6 +899,25 @@ export function BulkCatalogueImporter({
               />
             </label>
           )}
+        </div>
+        <div className="bci-url-import" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: 12 }}>
+          <input
+            type="url"
+            aria-label="Raw GitHub JSON URL"
+            placeholder="Paste raw.githubusercontent.com JSON URL"
+            value={sourceUrl}
+            onChange={(e) => setSourceUrl(e.target.value)}
+            disabled={loadingSourceUrl || busy}
+            style={{ flex: '1 1 320px', minWidth: 0, padding: '11px 12px', border: '1px solid #cbd5e1', borderRadius: 9, font: 'inherit' }}
+          />
+          <button
+            type="button"
+            className="bci-btn-ghost"
+            onClick={() => void handleCatalogueUrl()}
+            disabled={loadingSourceUrl || busy || !sourceUrl.trim()}
+          >
+            {loadingSourceUrl ? 'Loading JSON…' : 'Load JSON from URL'}
+          </button>
         </div>
       </div>
 
